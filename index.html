@@ -122,10 +122,18 @@ textarea.in2{min-height:72px}
 .lg .acts{margin-top:18px}.lg .acts .btn{flex:1}
 .demo{margin-top:12px;border:1.5px dashed var(--amb);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--amb) 10%,transparent)}
 .demo b{font-family:Archivo,sans-serif;letter-spacing:.15em}
+.lg.soft{background:rgba(10,6,20,.55);backdrop-filter:blur(2px)}
+.lg .x{margin-left:auto;background:none;border:0;color:var(--mute);font-size:26px;line-height:1;cursor:pointer;padding:0 4px}
+/* Registro pendiente: todo borroso menos el logo y "Finalizar registro" */
+body.reg main,body.reg .nav,body.reg .hero,body.reg .kpis,body.reg .upd,body.reg .bar>span{filter:blur(6px);opacity:.4;pointer-events:none;user-select:none;transition:filter .3s,opacity .3s}
+body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,.25)}
+.brand .sub.cta{opacity:1;border:0;margin-left:4px;padding:8px 16px;border-radius:999px;background:#fff;color:var(--vi);font:700 15px Inter,sans-serif;animation:nettoPulso 1.8s ease-out infinite}
+@keyframes nettoPulso{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}70%{box-shadow:0 0 0 14px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@media(prefers-reduced-motion:reduce){.brand .sub.cta{animation:none;box-shadow:0 0 0 4px rgba(255,255,255,.4)}}
 </style>
 
 <header class="top pad"><div class="wrap">
-  <div class="bar"><div class="brand" aria-label="Netto"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span>Netto</span><button type="button" id="ttl" class="sub" title="Tu perfil">Tu comercio</button></div>
+  <div class="bar"><div class="brand" aria-label="Netto"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span>Netto</span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
   <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="ref" type="button">Actualizar</button></span></div>
   <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
   <div class="kpis" id="kpis"></div>
@@ -420,13 +428,15 @@ function googleSheets(){
 </script>
 
 <script>
-/* ===== Perfil del comercio (Netto) =====
-   Ingreso: SOLO con Google (botón "Entrar con Google" de arriba). Google ya confirma que el Gmail es de la persona.
-   La primera vez que entra un Gmail se piden el nombre del comercio y el del dueño; el comercio reemplaza a "Imprenta" en el encabezado.
-   El teléfono NO se pide acá: cuando la pyme escriba por primera vez al WhatsApp de Netto, el agente le pide su Gmail
-   y así vincula ese número con este perfil (el Gmail es la llave que une app y WhatsApp).
+/* ===== Registro del comercio (Netto) =====
+   1) Se entra SOLO con Google (botón "Entrar con Google" de arriba). Google ya confirma que el Gmail es de la persona.
+   2) Si ese Gmail todavía no terminó el registro, la app queda borrosa y bloqueada; solo resaltan el logo y "Finalizar registro".
+   3) "Finalizar registro" pide nombre del comercio, nombre del dueño y teléfono (sin validar). Al guardar se habilita toda la app
+      y el nombre del comercio reemplaza a "Finalizar registro" en el encabezado.
+   El teléfono queda SIN VALIDAR: se confirma cuando la pyme escriba por primera vez al WhatsApp de Netto (el agente le pide su Gmail
+   y compara con el teléfono cargado). El Gmail es la llave que une app y WhatsApp.
    HOY el perfil se guarda solo en este navegador (modo prueba). Con Supabase: tabla de perfiles con gmail (único), comercio, dueño,
-   teléfono (vacío hasta que escriba por WhatsApp) y fecha de alta. Para eso alcanza con reemplazar leer() y guardar(). */
+   teléfono, teléfono_validado (falso hasta WhatsApp) y fecha de alta. Para eso alcanza con reemplazar leer() y guardar(). */
 {
 const KEY="netto.perfiles",TOK="netto_tok",DEMO=true;
 const $=id=>document.getElementById(id);
@@ -436,37 +446,49 @@ const todos=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e)
 const leer=mail=>todos()[mail]||null;
 const guardar=async p=>{const t=todos();t[p.mail]=p;localStorage.setItem(KEY,JSON.stringify(t))};
 const token=()=>{try{const o=JSON.parse(localStorage.getItem(TOK)||"null");return o&&o.exp>Date.now()?o.tok:null}catch(e){return null}};
+const BLOQ=()=>[document.querySelector("main"),document.querySelector(".nav"),$("ref"),$("login")].filter(Boolean);
 let mail=null;
 
-function aplicar(p){const n=p?p.comercio:"Tu comercio";$("ttl").textContent=n;document.title=p?"Netto · "+n:"Netto"}
+/* Encabezado: sin entrar = vacío · entró pero falta registro = "Finalizar registro" resaltado · registrado = nombre del comercio */
+function estado(p){
+  const t=$("ttl"),pend=!!mail&&!p;
+  t.hidden=!mail;t.classList.toggle("cta",pend);t.textContent=p?p.comercio:"Finalizar registro";
+  t.title=p?"Tu perfil":"Completá los datos de tu comercio";
+  document.body.classList.toggle("reg",pend);BLOQ().forEach(el=>el.inert=pend);
+  document.title=p?"Netto · "+p.comercio:"Netto"}
 function salir(){try{localStorage.removeItem(TOK)}catch(e){}location.replace(location.origin+location.pathname)}
 
-function caja(html,onSubmit){
+function caja(html,onSubmit,suave){
   let ov=document.querySelector(".lg");if(!ov){ov=document.createElement("div");ov.className="lg";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");document.body.appendChild(ov)}
-  ov.innerHTML='<form class="box" novalidate><div class="hd">'+LOGO+'Netto</div>'+html+'<div class="err" id="lgErr" role="alert"></div></form>';
+  ov.classList.toggle("soft",!!suave);
+  ov.innerHTML='<form class="box" novalidate><div class="hd">'+LOGO+'Netto'+(suave?'<button type="button" class="x" id="lgX" aria-label="Cerrar">×</button>':'')+'</div>'+html+'<div class="err" id="lgErr" role="alert"></div></form>';
   const f=ov.querySelector("form");const i=f.querySelector("input");if(i)i.focus();
+  if(suave){$("lgX").onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()}}
   f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("[type=submit]");if(b)b.disabled=true;try{const m=await onSubmit(f);if(m){$("lgErr").textContent=m;if(b)b.disabled=false}}catch(x){$("lgErr").textContent="No se pudo guardar. Probá de nuevo.";if(b)b.disabled=false}};
   return ov}
 
-function altaComercio(){
-  caja('<div class="stp">Primera vez con este Gmail</div><h3>Tu comercio</h3><p>Entraste como <b>'+esc(mail)+'</b>. Contanos cómo se llama tu comercio y quién es el dueño.</p>'
+function finalizar(){
+  caja('<div class="stp">Último paso</div><h3>Finalizá tu registro</h3><p>Entraste como <b>'+esc(mail)+'</b>. Completá estos datos y se habilita toda la app.</p>'
     +'<label class="fl">Nombre del comercio<input class="in2" name="com" autocomplete="organization" maxlength="60" placeholder="Ej.: Librería del Centro" required></label>'
     +'<label class="fl">Nombre y apellido del dueño<input class="in2" name="due" autocomplete="name" maxlength="60" required></label>'
-    +'<p style="margin-top:12px;font-size:13px">Cuando escribas por primera vez al WhatsApp de Netto, te vamos a pedir este mismo Gmail para unir tu número con esta cuenta. Tus datos son solo tuyos y de Netto (Ley 25.326).</p>'
-    +'<div class="acts"><button class="btn" type="submit">Entrar a Netto</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
-    async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due");
+    +'<label class="fl">Teléfono<small>El que vas a usar para escribir al WhatsApp de Netto. Ej.: 362 4123456</small><input class="in2" name="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required></label>'
+    +'<p style="margin-top:12px;font-size:13px">Tus datos son solo tuyos y de Netto (Ley 25.326).</p>'
+    +'<div class="acts"><button class="btn" type="submit">Finalizar registro</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
+    async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due"),tel=v("tel");
       if(c.length<2)return"Escribí el nombre del comercio.";if(d.length<3)return"Escribí el nombre y apellido del dueño.";
-      const p={mail,comercio:c,dueno:d,telefono:"",alta:new Date().toISOString(),modoPrueba:DEMO};
-      await guardar(p);document.querySelector(".lg").remove();aplicar(p);return""});
+      if(tel.replace(/\D/g,"").length<8)return"Escribí el teléfono con código de área.";
+      const p={mail,comercio:c,dueno:d,telefono:tel,telefonoValidado:false,alta:new Date().toISOString(),modoPrueba:DEMO};
+      await guardar(p);document.querySelector(".lg").remove();estado(p);toast2("¡Listo! Ya podés usar toda la app.");return""},true);
   $("lgOut").onclick=salir}
 
 function volverAEntrar(){
   caja('<h3>Falta un permiso</h3><p>Para reconocer tu comercio necesitamos ver tu dirección de Gmail. Volvé a entrar con Google y aceptá el permiso.</p><div class="acts"><button class="btn" type="submit">Volver a entrar con Google</button></div>',async()=>{salir();return""})}
 
 function perfil(){
-  const p=mail&&leer(mail);if(!p){toast2("Primero tocá 'Entrar con Google' (arriba).");return}
+  const p=mail&&leer(mail);if(!mail)return;if(!p){finalizar();return}
   const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><h3>'+esc(p.comercio)+'</h3><div class="kv"><span>Dueño</span><b>'+esc(p.dueno)+'</b><span>Gmail</span><b>'+esc(p.mail)+'</b><span>WhatsApp</span><b>'+(p.telefono?esc(p.telefono):"Se vincula cuando escribas al WhatsApp de Netto")+'</b></div>'
+  ov.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><h3>'+esc(p.comercio)+'</h3><div class="kv"><span>Dueño</span><b>'+esc(p.dueno)+'</b><span>Gmail</span><b>'+esc(p.mail)+'</b><span>Teléfono</span><b>'+(p.telefono?esc(p.telefono)+(p.telefonoValidado?"":" · sin validar"):"—")+'</b></div>'
+    +(p.telefonoValidado?"":'<p class="note">El teléfono se valida cuando escribas por primera vez al WhatsApp de Netto.</p>')
     +(p.modoPrueba?'<div class="demo">Modo prueba: este perfil está guardado solo en este navegador.</div>':"")
     +'<div class="acts" style="margin-top:16px"><button class="btn sec" type="button" data-x="no">Cerrar</button><button class="btn r" type="button" data-x="out">Cerrar sesión</button></div></div>';
   document.body.appendChild(ov);
@@ -474,12 +496,11 @@ function perfil(){
 function toast2(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
 
 $("ttl").addEventListener("click",perfil);
-aplicar(null);
+estado(null);
 (async()=>{const tok=token();if(!tok)return;
   let r;try{r=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+tok}})}catch(e){return}
   const j=r.ok?await r.json():null;
   if(!j||!j.email||j.email_verified===false){volverAEntrar();return}
-  mail=String(j.email).toLowerCase();const p=leer(mail);
-  if(p)aplicar(p);else altaComercio()})();
+  mail=String(j.email).toLowerCase();estado(leer(mail))})();
 }
 </script>
