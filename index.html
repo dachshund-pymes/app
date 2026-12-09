@@ -147,6 +147,28 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .in2[readonly]{opacity:.7;cursor:not-allowed}
 .fixo{display:flex;gap:8px;align-items:flex-end}.fixo .fl{flex:1}
 .lg .lnk{background:none;border:0;color:var(--vi);font-weight:600;cursor:pointer;padding:10px 0 0;font-size:14px}
+/* Chat de Netto: botón abajo a la derecha y ventana compacta */
+.nc-btn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:25;width:58px;height:58px;border-radius:50%;border:0;background:var(--vi);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px color-mix(in srgb,var(--vi) 45%,transparent),0 2px 6px rgba(0,0,0,.2)}
+.nc-btn svg{width:30px;height:30px}.nc-btn:focus-visible{outline:3px solid var(--vi);outline-offset:3px}
+.nc-btn .nc-dot{position:absolute;top:4px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--grn);border:2px solid var(--card)}
+.nc-win{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(160px + env(safe-area-inset-bottom,0px));z-index:26;width:min(360px,calc(100vw - 32px));height:min(520px,calc(100dvh - 190px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}
+.nc-win[hidden]{display:none}
+.nc-hd{background:var(--vi);color:#fff;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:10px}
+.nc-hd .logo{width:34px;height:34px;border-radius:10px}.nc-hd .logo svg{width:22px;height:22px}
+.nc-hd b{display:block;font:700 15px Archivo,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nc-hd small{display:block;font-size:12px;opacity:.8}
+.nc-hd .t{flex:1;min-width:0}.nc-hd button{background:rgba(255,255,255,.16);border:0;color:#fff;width:32px;height:32px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer}
+.nc-msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.nc-m{max-width:85%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
+.nc-m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.nc-m.u{align-self:flex-end;background:var(--vi);color:#fff;border-bottom-right-radius:4px}
+.nc-m.esc{color:var(--mute);font-style:italic}
+.nc-sug{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:var(--bg)}
+.nc-sug button{border:1px solid var(--vi);color:var(--vi);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer}
+.nc-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
+.nc-in input{flex:1;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:15px}
+.nc-in button{width:42px;height:42px;border-radius:12px;border:0;background:var(--vi);color:#fff;cursor:pointer;display:grid;place-items:center}.nc-in button svg{width:20px;height:20px}
+.nc-pie{font-size:11px;color:var(--mute);text-align:center;padding:0 10px 8px;background:var(--card)}
+body.reg .nc-btn,body.reg .nc-win{display:none}
 </style>
 
 <header class="top pad"><div class="wrap">
@@ -207,6 +229,10 @@ function model(){
   const ent=mes.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),sal=mes.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
   return{jobs,caja,ven,cli,mes,ent,sal};
 }
+/* Para el chat de Netto: datos ya calculados (solo lectura) y lectura/escritura de las pestañas del agente en la planilla de la pyme. */
+window.nettoDatos=()=>({M:model(),listo:!!(D.T&&D.C&&D.V),fmt,dmy,days});
+window.nettoHoja={leer:range=>mcp?mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:false}).then(r=>rows(r.payload)):Promise.reject({code:"no_mcp"}),
+  agregar:(range,values)=>mcp?mcp.callTool(SV,"append_values",{spreadsheetId:SID,range,values}):Promise.reject({code:"no_mcp"})};
 const waLink=j=>j.wa?"https://wa.me/"+j.wa+"?text="+encodeURIComponent("¡Hola! Tu trabajo #"+j.nro+" ("+j.serv+") ya está listo para retirar."+(j.saldo>0?" Queda un saldo de "+fmt(j.saldo)+".":"")+" ¡Te esperamos!"):"";
 function ticket(j,c){const tags=[];if(j.atr)tags.push('<span class="tag r">Atrasado '+(-days(j.ent))+' d</span>');else if(j.ent&&j.est!=="Entregado")tags.push('<span class="tag">Para el '+esc(dmy(j.ent))+'</span>');
   if(j.saldo>0)tags.push('<span class="tag o">Falta '+esc(fmt(j.saldo))+'</span>');else if(j.conf&&j.pr>0)tags.push('<span class="tag v">Cobrado</span>');
@@ -477,7 +503,7 @@ function estado(p){
   t.hidden=!mail;t.classList.toggle("cta",pend);t.textContent=p?p.comercio:"Finalizar registro";
   t.title=p?"Tu perfil":"Completá los datos de tu comercio";
   document.body.classList.toggle("reg",pend);BLOQ().forEach(el=>el.inert=pend);
-  document.title=p?"Netto · "+p.comercio:"Netto";$("salir").hidden=!mail}
+  document.title=p?"Netto · "+p.comercio:"Netto";$("salir").hidden=!mail;chatPara(p)}
 function salir(){try{localStorage.removeItem(TOK)}catch(e){}location.replace(location.origin+location.pathname)}
 
 function caja(html,onSubmit,suave){
@@ -549,6 +575,94 @@ function portada(){
   [document.querySelector("header"),document.querySelector("main"),document.querySelector(".nav")].forEach(el=>{if(el)el.inert=true});
   const b=$("entG");b.focus();
   b.onclick=()=>{const lb=$("login");if(!lb||!lb.onclick){toast2("El ingreso con Google no está disponible ahora. Recargá la página.");return}b.disabled=true;b.lastChild.textContent="Abriendo Google…";lb.onclick()}}
+
+/* ===== Chat: el agente de cada pyme =====
+   El agente lleva el nombre del comercio. Responde SOLO con datos reales; nunca inventa números.
+   Fuentes, en este orden:
+     1) Lo que cargan los socios en la pestaña "Agente" de la planilla de la pyme
+        (columnas: Tema | Palabras clave | Respuesta | Cargó | Fecha). Es como cada socio "alimenta" al agente.
+     2) El perfil (comercio, dueño, Gmail, teléfono).
+     3) Los números que ya calcula la app (me deben, plata del mes, vencimientos, trabajos).
+   Lo que no sabe responder lo anota en la pestaña "Preguntas" (Fecha | Gmail | Pregunta | Estado) para que un socio lo vea,
+   y queda también en este navegador (netto.preguntas).
+   HOY es modo prueba sin IA: reglas fijas. Para conectar Claude, reemplazar responder() por una llamada a un servidor intermedio
+   (Supabase o Cloudflare) que guarde la clave y le pase al modelo el perfil, los números y la pestaña "Agente". */
+const N=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+let chatP=null,base=null,baseLeida=false,abierto=false;
+function chatPara(p){
+  chatP=p;let b=$("ncBtn");
+  if(!p){if(b)b.hidden=true;const w=$("ncWin");if(w)w.hidden=true;return}
+  if(!b){
+    b=document.createElement("button");b.id="ncBtn";b.className="nc-btn";b.type="button";b.setAttribute("aria-haspopup","dialog");
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg><span class="nc-dot"></span>';
+    document.body.appendChild(b);
+    const w=document.createElement("section");w.id="ncWin";w.className="nc-win";w.hidden=true;w.setAttribute("role","dialog");w.setAttribute("aria-label","Chat con tu asistente");
+    w.innerHTML='<div class="nc-hd">'+LOGO+'<div class="t"><b id="ncNom"></b><small>Asistente de Netto · modo prueba</small></div><button type="button" id="ncX" aria-label="Cerrar chat">×</button></div>'
+      +'<div class="nc-msgs" id="ncMsgs" aria-live="polite"></div><div class="nc-sug" id="ncSug"></div>'
+      +'<form class="nc-in" id="ncForm"><input id="ncTxt" autocomplete="off" maxlength="300" placeholder="Escribí tu pregunta…" aria-label="Tu mensaje"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>'
+      +'<div class="nc-pie">Te propongo; vos decidís. Tus datos son solo tuyos y de Netto.</div>';
+    document.body.appendChild(w);
+    b.onclick=()=>abrir(!abierto);$("ncX").onclick=()=>abrir(false);
+    $("ncForm").onsubmit=e=>{e.preventDefault();const t=$("ncTxt").value.trim();if(!t)return;$("ncTxt").value="";preguntar(t)};
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto)abrir(false)});
+  }
+  b.hidden=false;b.setAttribute("aria-label","Abrir el chat con "+p.comercio);b.title="Chat con "+p.comercio;$("ncNom").textContent=p.comercio}
+function abrir(si){
+  abierto=si;$("ncWin").hidden=!si;$("ncBtn").setAttribute("aria-expanded",si);
+  if(si){if(!$("ncMsgs").children.length)saludo();$("ncTxt").focus();cargarBase()}else $("ncBtn").focus()}
+function burbuja(txt,quien,extra){const m=document.createElement("div");m.className="nc-m "+quien+(extra?" "+extra:"");m.textContent=txt;const c=$("ncMsgs");c.appendChild(m);c.scrollTop=c.scrollHeight;return m}
+function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
+function saludo(){
+  const nom=(chatP.dueno||"").split(" ")[0];
+  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy "+chatP.comercio+", tu asistente en Netto. Te ayudo con los números de tu comercio: cuánto te deben, cómo venís este mes y qué vence.","a");
+  sugerir(["¿Cómo vengo este mes?","¿Cuánto me deben?","¿Qué vence esta semana?","¿Qué trabajos están atrasados?"])}
+async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
+async function preguntar(t){
+  burbuja(t,"u");$("ncSug").innerHTML="";const esp=burbuja("Escribiendo…","a","esc");
+  await new Promise(r=>setTimeout(r,350));if(!baseLeida)await cargarBase();
+  let r;try{r=await responder(t)}catch(e){r={txt:"Tuve un problema para leer tus datos. Probá de nuevo en un rato."}}
+  esp.remove();burbuja(r.txt,"a");if(r.sug)sugerir(r.sug)}
+
+async function responder(t){
+  const q=N(t),pal=q.split(/[^a-z0-9ñ]+/).filter(w=>w.length>2);
+  // 1) Lo que cargaron los socios
+  if(base&&base.length){let mejor=null,pts=0;
+    base.forEach(f=>{const claves=N((f["Palabras clave"]||"")+","+(f["Tema"]||"")).split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+      let s=0;claves.forEach(k=>{if(k.length>2&&q.includes(k))s+=k.split(" ").length*2;else k.split(" ").forEach(w=>{if(w.length>3&&pal.includes(w))s++})});
+      if(s>pts&&String(f["Respuesta"]||"").trim()){pts=s;mejor=f}});
+    if(mejor&&pts>=2)return{txt:String(mejor["Respuesta"]).trim()}}
+  const has=(...w)=>w.some(x=>q.includes(x));
+  if(has("hola","buen dia","buenas","buenos")&&q.length<25)return{txt:"¡Hola! ¿En qué te ayudo?",sug:["¿Cómo vengo este mes?","¿Cuánto me deben?"]};
+  if(has("ayuda","que podes","que sabes","que haces"))return{txt:"Por ahora te puedo decir:\n• Cómo venís este mes (lo que entró y salió)\n• Cuánto te deben y quiénes\n• Qué pagos vencen pronto\n• Qué trabajos están atrasados o en curso\n• Los datos de tu perfil\nLo que no sé, se lo paso a un socio de Netto."};
+  if(has("dueno","perfil","mis datos","telefono","gmail","correo","mail"))return{txt:"Tu perfil:\n• Comercio: "+chatP.comercio+"\n• Dueño: "+chatP.dueno+"\n• Gmail: "+chatP.mail+"\n• Teléfono: "+(chatP.telefono||"—")+(chatP.telefonoValidado?"":" (sin validar)")+"\nEl comercio y el dueño los cambiás tocando el nombre arriba; el Gmail y el teléfono, con «Solicitar edición»."};
+  const X=window.nettoDatos?window.nettoDatos():null;
+  const pideNum=has("deb","deuda","cobrar","cobro","mes","vengo","vendi","venta","gan","resultado","plata","caja","entro","salio","gasto","vence","venc","pagar","pago","impuesto","atras","demor","curso","trabajo","pedido","consejo","recomend");
+  if(pideNum&&(!X||!X.listo))return{txt:"Todavía no pude leer tu planilla. Tocá «Actualizar saldos» arriba (si hace falta, volvé a entrar con Google) y preguntame de nuevo."};
+  if(X&&X.listo){const {M,fmt,dmy,days}=X;
+    if(has("deb","deuda","cobrar","cobro","saldo")){const d=M.jobs.filter(j=>j.saldo>0).sort((a,b)=>b.saldo-a.saldo);const tot=d.reduce((a,j)=>a+j.saldo,0);
+      if(!d.length)return{txt:"Nadie te debe nada. 👍"};
+      return{txt:"Te deben "+fmt(tot)+" en "+d.length+(d.length===1?" trabajo":" trabajos")+".\n"+d.slice(0,3).map(j=>"• "+(j.cli||"Sin cliente")+": "+fmt(j.saldo)+" (trabajo #"+j.nro+")").join("\n")+(d.length>3?"\n…y "+(d.length-3)+" más.":"")+"\nPodés avisarles desde Trabajos.",sug:["¿Qué vence esta semana?","¿Cómo vengo este mes?"]}}
+    if(has("vence","venc","pagar","pago","impuesto")){const p=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<=7).sort((a,b)=>a.d-b.d);const venc=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<0);
+      if(!p.length)return{txt:"No tenés pagos que venzan en los próximos 7 días."};
+      return{txt:"Pagos de los próximos 7 días ("+fmt(p.reduce((a,v)=>a+v.monto,0))+"):\n"+p.map(v=>"• "+v.con+": "+fmt(v.monto)+" — "+(days(v.d)<0?"VENCIDO el "+dmy(v.d):days(v.d)===0?"vence HOY":"vence el "+dmy(v.d))).join("\n")+(venc.length?"\nOjo: "+venc.length+" ya "+(venc.length===1?"está vencido":"están vencidos")+".":""),sug:["¿Cuánto me deben?"]}}
+    if(has("atras","demor")){const a=M.jobs.filter(j=>j.atr);if(!a.length)return{txt:"No tenés trabajos atrasados. 👍"};
+      return{txt:a.length+(a.length===1?" trabajo atrasado":" trabajos atrasados")+":\n"+a.slice(0,5).map(j=>"• #"+j.nro+" "+(j.cli||"")+" — "+j.serv+", prometido el "+dmy(j.ent)).join("\n")}}
+    if(has("curso","trabajo","pedido")){const c={};M.jobs.forEach(j=>{if(["Presupuestado","En producción","Listo para retirar"].includes(j.est))c[j.est]=(c[j.est]||0)+1});const k=Object.keys(c);
+      if(!k.length)return{txt:"No tenés trabajos en curso."};return{txt:"Trabajos en curso:\n"+k.map(e=>"• "+e+": "+c[e]).join("\n")}}
+    if(has("consejo","recomend")){const l=[];const deb=M.jobs.reduce((a,j)=>a+j.saldo,0);
+      if(M.sal>M.ent)l.push("Este mes salió más plata ("+fmt(M.sal)+") de la que entró ("+fmt(M.ent)+"). Revisá los gastos grandes en Plata.");
+      if(deb>0)l.push("Tenés "+fmt(deb)+" por cobrar: cobrarlo es la forma más rápida de mejorar la caja.");
+      const ret=M.mes.filter(c=>c.cat==="Retiro del dueño").reduce((a,c)=>a+c.imp,0);if(ret>0)l.push("Este mes retiraste "+fmt(ret)+" para gastos personales. Conviene fijarte un monto por mes.");
+      if(!l.length)l.push("Con lo que veo este mes, venís en orden. Seguí cargando ventas y gastos para que pueda ayudarte mejor.");
+      return{txt:l.join("\n\n")+"\n\nEsto es una propuesta: la decisión es tuya."}}
+    if(has("mes","vengo","vendi","venta","gan","resultado","plata","caja","entro","salio","gasto")){const r=M.ent-M.sal;
+      return{txt:"Este mes entró "+fmt(M.ent)+" y salió "+fmt(M.sal)+": "+(r>=0?"te quedan ":"estás en ")+fmt(r)+".\n"+(r<0?"Salió más de lo que entró. ¿Querés un consejo?":"Vas bien."),sug:r<0?["Dame un consejo","¿Cuánto me deben?"]:["¿Cuánto me deben?","Dame un consejo"]}}
+  }
+  // No sabe: lo anota para los socios
+  const reg={fecha:new Date().toISOString(),gmail:chatP.mail,pregunta:t};
+  try{const l=JSON.parse(localStorage.getItem("netto.preguntas")||"[]");l.push(reg);localStorage.setItem("netto.preguntas",JSON.stringify(l.slice(-200)))}catch(e){}
+  try{await window.nettoHoja.agregar("Preguntas!A:D",[[new Date().toLocaleString("es-AR"),chatP.mail,t,"Sin responder"]])}catch(e){}
+  return{txt:"Todavía no sé responder eso. Lo anoté para que un socio de Netto lo vea y me enseñe la respuesta.",sug:["¿Qué podés hacer?"]}}
 
 $("ttl").addEventListener("click",perfil);
 $("salir").addEventListener("click",salir);
