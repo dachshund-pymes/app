@@ -1,0 +1,348 @@
+<title>Imprenta · Tablero</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday app for the print shop, billetera-virtual style
+   IDEA la app de AppSheet con el mismo contenido y acciones, en estilo billetera: banda violeta, cifras grandes, tickets
+   PICTURE la línea de producción de tickets y la banda de saldo
+   COLOUR violeta #6D28D9, fondo claro/oscuro, rojo deuda, ámbar atención, verde cobrado
+   TYPE Archivo + Inter
+   LAYOUT barra inferior Inicio · Trabajos · + Nuevo · Plata · Pagos (+ Clientes); contenido centrado hasta 1100px */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#0f0b1a);--card:light-dark(#ffffff,#181127);--ink:light-dark(#16121f,#f3f0fa);--mute:light-dark(#5b5670,#a9a3bd);--line:light-dark(#e6e2ef,#2a2340);--vi:#6D28D9;--vi2:light-dark(#ede7fb,#2a1d4d);--red:light-dark(#DC2626,#f87171);--amb:light-dark(#D97706,#fbbf24);--grn:light-dark(#059669,#34d399);--blu:light-dark(#2563EB,#60a5fa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--vi);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:22px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif}
+.logo{width:36px;height:36px;border-radius:11px;background:#fff;color:var(--vi);display:grid;place-items:center;font:800 20px Archivo,sans-serif}
+.ic{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;min-height:40px;padding:0 14px;cursor:pointer;font-weight:600}
+.hero{margin-top:18px}
+.hero .l{opacity:.85;font-size:14px}
+.hero .num{font-size:clamp(36px,6vw,52px);font-weight:800;margin-top:4px}
+.hero .h{opacity:.85;font-size:14px;margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin-top:16px}
+.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px}
+.kpi .l{font-size:13px;opacity:.9}.kpi .num{font-size:24px;font-weight:800;margin-top:2px;white-space:nowrap}
+.upd{font-size:12px;opacity:.75;margin-top:10px}
+main{padding-block:20px}
+.sech{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin:22px 0 12px}
+h2{font-size:22px;font-weight:800}
+.note{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:180px}
+.colh{display:flex;justify-content:space-between;align-items:center;font:700 15px Archivo,sans-serif;padding:2px 4px}
+.colh b{border:1px solid var(--line);border-radius:999px;padding:1px 10px;font:600 13px Inter,sans-serif}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.tk{position:relative;text-align:left;width:100%;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--c,var(--vi));border-radius:10px;padding:10px 12px 10px 14px}
+.tk::after{content:"";position:absolute;right:56px;top:8px;bottom:8px;border-right:2px dashed var(--line)}
+.tk .t{font-weight:600;font-size:15px;padding-right:64px;overflow-wrap:anywhere}
+.tk .s{color:var(--mute);font-size:13px;padding-right:64px}
+.tk .n{position:absolute;right:10px;top:10px;font:800 15px Archivo,sans-serif;color:var(--mute)}
+.tk .m{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.tk:hover{border-color:var(--vi)}
+.tag{border-radius:6px;padding:1px 8px;font-weight:600;white-space:nowrap;font-size:13px;background:var(--vi2)}
+.tag.r{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.tag.o{background:color-mix(in srgb,var(--amb) 16%,transparent);color:var(--amb)}
+.tag.v{background:color-mix(in srgb,var(--grn) 14%,transparent);color:var(--grn)}
+.empty{color:var(--mute);font-size:14px;text-align:center;padding:16px 6px;border:1.5px dashed var(--line);border-radius:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+.row:first-child{border-top:0}
+.row .a{font-weight:600;overflow-wrap:anywhere}.row .b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .c{grid-column:1/-1;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row.clk{cursor:pointer}.row.clk:hover .a{color:var(--vi)}
+.bar2{grid-column:1/-1;height:10px;border-radius:5px;background:var(--vi2)}.bar2 i{display:block;height:100%;border-radius:5px;background:var(--vi)}
+.todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:10px}
+.it{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);cursor:pointer;text-align:left;width:100%}
+.it .d{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font:800 16px Archivo,sans-serif;color:#fff;background:var(--c)}
+.it .x{flex:1}.it .x b{display:block;font-weight:600;overflow-wrap:anywhere}.it .x span{color:var(--mute);font-size:13px}
+.ok{border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--grn);font-weight:600;background:var(--card)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:12px;border:0;cursor:pointer;font-weight:600;text-decoration:none;background:var(--vi);color:#fff}
+.btn.sec{background:var(--vi2);color:var(--ink)}
+.btn.g{background:var(--grn)}.btn.b{background:var(--blu)}.btn.a{background:var(--amb)}.btn.r{background:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.chip:focus-visible,.nav a:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.nav .in{display:flex;gap:2px;width:100%;max-width:640px}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600}
+.nav a svg{width:22px;height:22px}
+.nav a.on{color:var(--vi);background:var(--vi2)}
+.nav a.plus span.p{width:44px;height:44px;margin-top:-18px;border-radius:14px;background:var(--vi);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px color-mix(in srgb,var(--vi) 40%,transparent)}
+.ov{position:fixed;inset:0;background:rgba(10,6,20,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:20px}}
+.sheet h3{font-size:22px;font-weight:800;margin-bottom:12px}
+.fl{display:block;margin-top:12px;font-size:14px;font-weight:600}
+.fl small{display:block;color:var(--mute);font-weight:400}
+.in2{width:100%;margin-top:6px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+textarea.in2{min-height:72px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.chip.on{background:var(--vi);border-color:var(--vi);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--red);font-size:14px;margin-top:10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin:10px 0 14px}.kv span{color:var(--mute)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;font-weight:600;max-width:90vw}
+.state{border:1px dashed var(--line);border-radius:12px;padding:12px;color:var(--mute);font-size:14px;background:var(--card);margin-bottom:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.foot{color:var(--mute);font-size:12px;margin-top:28px}
+@media(max-width:900px){.line{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.line{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:1fr}}
+</style>
+
+<header class="top pad"><div class="wrap">
+  <div class="bar"><div class="brand"><span class="logo">D</span><span id="ttl">Imprenta</span></div>
+  <button class="ic" id="ref" type="button">Actualizar</button></div>
+  <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="upd" id="upd"></div>
+</div></header>
+
+<main class="pad"><div class="wrap" id="view"></div></main>
+
+<nav class="nav"><div class="in">
+  <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+  <a href="#trabajos" data-v="trabajos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Trabajos</a>
+  <a href="#nuevo" data-v="nuevo" class="plus"><span class="p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg></span>Nuevo</a>
+  <a href="#plata" data-v="plata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg>Plata</a>
+  <a href="#pagos" data-v="pagos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Pagos</a>
+  <a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6 0 4.6 1.6 5.5 4.5"/></svg>Clientes</a>
+</div></nav>
+
+<script>
+{
+const SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY",SV="Google Sheets";
+const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:H500",L:"Clientes!A1:C800"};
+const SERV=["Talonarios","Sellos automáticos","Recambio de goma de sello","Etiquetas y rótulos","Remitos y facturas","Tarjetas personales","Impresión digital","Diseño","Troquelado","Otros"];
+const EST=["Presupuestado","En producción","Listo para retirar","Entregado","Cancelado"];
+const CAT_IN=["Seña","Cobro de trabajo","Otro ingreso"],CAT_OUT=["Papel e insumos","Tercerizados","Alquiler","Servicios (luz, internet)","Impuestos","Sueldos","Mantenimiento","Retiro del dueño","Otros gastos"];
+const MED=["Efectivo","Transferencia","Mercado Pago","Tarjeta","Cuenta corriente"];
+const ORG=["ARCA","Rentas","Municipalidad","Banco","Otro"],TIPCLI=["Comercio","Empresa","Institución","Estado","Particular"];
+const STAGES=[["Presupuestado","Presupuesto","var(--mute)"],["En producción","En máquina","var(--blu)"],["Listo para retirar","Listo","var(--amb)"],["Entregado","Entregado","var(--grn)"]];
+const D={T:null,C:null,V:null,L:null},ERR={};let mcp=null,busy=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>{if(typeof v==="number")return v;const s=String(v??"").trim();if(!s||s==="-")return 0;const n=Number(s.replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",","."));return isNaN(n)?0:n};
+const fmt=n=>(n<0?"-":"")+"$"+Math.round(Math.abs(n)).toLocaleString("es-AR");
+const pd=v=>{const m=String(v??"").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1]):null};
+const today=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
+const days=d=>Math.round((d-today)/864e5);
+const dmy=d=>d?d.toLocaleDateString("es-AR",{day:"numeric",month:"short"}):"sin fecha";
+const ddmmyyyy=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
+const iso2dmy=s=>{if(!s)return"";const [y,m,d]=s.split("-");return d+"/"+m+"/"+y};
+const dmy2iso=d=>d?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):"";
+const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>b.toString(16).padStart(2,"0")).join("");
+function rows(p){const v=p&&(p.values||p.payload?.values);if(!Array.isArray(v)||!v.length)return[];const h=v[0].map(x=>String(x).trim());const out=[];v.slice(1).forEach((r,i)=>{if(!r.some(c=>String(c).trim()))return;const o=Object.fromEntries(h.map((k,j)=>[k,r[j]??""]));o._r=i+2;out.push(o)});return out}
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
+
+function model(){
+  const T=D.T||[],C=D.C||[],V=D.V||[],L=D.L||[];
+  const cob={};C.forEach(c=>{if(String(c["Tipo"]).trim()==="Ingreso"){const k=String(c["Nro trabajo"]).trim();if(k)cob[k]=(cob[k]||0)+money(c["Importe"])}});
+  const wa={};L.forEach(c=>{const n=String(c["WhatsApp"]).replace(/\D/g,"");if(n.length>=10)wa[String(c["Cliente"]).trim()]=n});
+  const jobs=T.map(t=>{const est=String(t["Estado"]).trim(),pr=money(t["Precio"]),nro=String(t["Nro"]).trim(),ent=pd(t["Entrega prometida"]);const conf=!["Presupuestado","Cancelado"].includes(est);const cli=String(t["Cliente"]).trim();
+    return{_r:t._r,raw:t,nro,cli,serv:String(t["Servicio"]).trim(),desc:String(t["Descripción"]).trim(),cant:String(t["Cantidad"]).trim(),est,pr,mat:money(t["Costo materiales"]),ter:money(t["Tercerizado"]),notas:String(t["Notas"]).trim(),cob:cob[nro]||0,saldo:conf?Math.max(0,pr-(cob[nro]||0)):0,conf,ent,fecha:pd(t["Fecha"]),wa:wa[cli]||"",atr:!!ent&&ent<today&&["En producción","Listo para retirar"].includes(est)}});
+  const caja=C.map(c=>({_r:c._r,d:pd(c["Fecha"]),tipo:String(c["Tipo"]).trim(),cat:String(c["Categoría"]).trim(),nro:String(c["Nro trabajo"]).trim(),quien:String(c["Cliente o proveedor"]).trim(),med:String(c["Medio de pago"]).trim(),imp:money(c["Importe"])}));
+  const ven=V.map(v=>({_r:v._r,con:String(v["Concepto"]).trim(),org:String(v["Organismo"]).trim(),d:pd(v["Vencimiento"]),monto:money(v["Monto"]),cuota:String(v["Cuota"]).trim(),est:String(v["Estado"]).trim()||"Pendiente",notas:String(v["Notas"]).trim()})).filter(v=>v.con);
+  const cli=L.map(c=>({_r:c._r,n:String(c["Cliente"]).trim(),wa:String(c["WhatsApp"]).replace(/\D/g,""),tipo:String(c["Tipo"]).trim()})).filter(c=>c.n);
+  const m0=new Date(today.getFullYear(),today.getMonth(),1);const mes=caja.filter(c=>c.d&&c.d>=m0);
+  const ent=mes.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),sal=mes.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
+  return{jobs,caja,ven,cli,mes,ent,sal};
+}
+const waLink=j=>j.wa?"https://wa.me/"+j.wa+"?text="+encodeURIComponent("¡Hola! Tu trabajo #"+j.nro+" ("+j.serv+") ya está listo para retirar."+(j.saldo>0?" Queda un saldo de "+fmt(j.saldo)+".":"")+" ¡Te esperamos!"):"";
+function ticket(j,c){const tags=[];if(j.atr)tags.push('<span class="tag r">Atrasado '+(-days(j.ent))+' d</span>');else if(j.ent&&j.est!=="Entregado")tags.push('<span class="tag">Para el '+esc(dmy(j.ent))+'</span>');
+  if(j.saldo>0)tags.push('<span class="tag o">Falta '+esc(fmt(j.saldo))+'</span>');else if(j.conf&&j.pr>0)tags.push('<span class="tag v">Cobrado</span>');
+  return '<button class="tk" type="button" data-job="'+esc(j.nro)+'" style="--c:'+(j.atr?"var(--red)":c)+'"><span class="n">#'+esc(j.nro)+'</span><div class="t">'+esc(j.cli||"Sin cliente")+'</div><div class="s">'+esc(j.serv)+' · '+esc(fmt(j.pr))+'</div><div class="m">'+tags.join("")+'</div></button>'}
+function sem(v){if(v.est==="Pagado")return["Pagado","v"];const n=days(v.d);if(v.d&&n<0)return["Vencido","r"];if(v.d&&n<=3)return["Vence pronto","o"];return["En término",""]}
+
+function header(M){
+  const view=cur();const deb=M.jobs.reduce((a,j)=>a+j.saldo,0);
+  if(view==="plata"){$("hl").textContent="Plata del mes";$("hn").textContent=D.C?fmt(M.ent-M.sal):"—";$("hh").textContent=D.C?"Entró "+fmt(M.ent)+" · salió "+fmt(M.sal):"Leyendo…"}
+  else if(view==="pagos"){const p=M.ven.filter(v=>v.est==="Pendiente");$("hl").textContent="Pagos pendientes";$("hn").textContent=D.V?fmt(p.reduce((a,v)=>a+v.monto,0)):"—";$("hh").textContent=D.V?p.length+(p.length===1?" pago":" pagos")+" por hacer":"Leyendo…"}
+  else{$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):"Leyendo la planilla…"}
+  const act=M.jobs.filter(j=>["Presupuestado","En producción","Listo para retirar"].includes(j.est)).length,atr=M.jobs.filter(j=>j.atr).length;
+  const pv=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<=7).length;
+  $("kpis").innerHTML=[["Plata del mes",D.C?fmt(M.ent-M.sal):"—"],["En curso",D.T?act:"—"],["Atrasados",D.T?atr:"—"],["Pagos 7 días",D.V?pv:"—"]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="num">'+esc(k[1])+'</div></div>').join("");
+}
+const msgs=()=>Object.values(ERR).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(m=>'<div class="state">'+esc(m)+'</div>').join("");
+
+const VIEWS={
+inicio(M){
+  const it=[];
+  M.jobs.filter(j=>j.atr).forEach(j=>it.push({c:"var(--red)",i:"!",t:"#"+j.nro+" "+j.cli+" está atrasado",s:j.serv+" · se prometió para el "+dmy(j.ent),job:j.nro}));
+  M.jobs.filter(j=>j.est==="Listo para retirar").forEach(j=>it.push({c:"var(--amb)",i:"✓",t:"Avisar a "+j.cli+" que el #"+j.nro+" está listo",s:j.wa?"Tocá para avisar por WhatsApp":"Falta su WhatsApp en Clientes",job:j.nro}));
+  M.jobs.filter(j=>j.est==="Entregado"&&j.saldo>0).forEach(j=>it.push({c:"var(--vi)",i:"$",t:"Cobrar "+fmt(j.saldo)+" a "+j.cli,s:"#"+j.nro+" ya entregado",job:j.nro}));
+  M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<=3).sort((a,b)=>a.d-b.d).forEach(v=>{const n=days(v.d);it.push({c:n<0?"var(--red)":"var(--amb)",i:"⏰",t:"Pagar "+v.con+(v.monto?" · "+fmt(v.monto):""),s:(v.org?v.org+" · ":"")+(n<0?"venció hace "+(-n)+" d":n===0?"vence hoy":n===1?"vence mañana":"vence en "+n+" días"),ven:v._r})});
+  const deb={};M.jobs.filter(j=>j.saldo>0).forEach(j=>deb[j.cli]=(deb[j.cli]||0)+j.saldo);
+  const vs={};M.jobs.filter(j=>j.conf).forEach(j=>vs[j.serv||"Otros"]=(vs[j.serv||"Otros"]||0)+j.pr);const VS=Object.entries(vs).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=VS.length?VS[0][1]:1;
+  const pend=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||0)-(b.d||0)).slice(0,6);
+  return '<div class="sech"><h2>Para hacer hoy</h2><span class="note">'+(it.length?it.length+(it.length===1?" cosa":" cosas"):"")+'</span></div>'+
+   (it.length?'<div class="todo">'+it.slice(0,8).map(x=>'<button class="it" type="button" style="--c:'+x.c+'" '+(x.job?'data-job="'+esc(x.job)+'"':'data-ven="'+x.ven+'"')+'><span class="d">'+esc(x.i)+'</span><span class="x"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></span></button>').join("")+'</div>':'<div class="ok">✓ Todo al día: nada atrasado, nada por cobrar ni por pagar hoy.</div>')+
+   '<div class="grid3" style="margin-top:22px">'+
+   '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Pagos que vencen</h2>'+(pend.map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+'</span></div>'}).join("")||'<div class="empty">Sin pagos pendientes.</div>')+'</div>'+
+   '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Me deben</h2>'+(Object.entries(deb).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([c,s])=>'<div class="row"><span class="a">'+esc(c)+'</span><span class="b" style="color:var(--red)">'+esc(fmt(s))+'</span></div>').join("")||'<div class="empty">Nadie te debe.</div>')+'</div>'+
+   '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Qué vendí más</h2>'+(VS.map(([s,v])=>'<div class="row"><span class="a">'+esc(s)+'</span><span class="b">'+esc(fmt(v))+'</span><div class="bar2"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%"></i></div></div>').join("")||'<div class="empty">Todavía no hay ventas confirmadas.</div>')+'</div></div>';
+},
+trabajos(M){
+  return '<div class="sech"><h2>Trabajos</h2><a class="btn" href="#nuevo">＋ Nuevo trabajo</a></div><div class="line">'+STAGES.map(([k,l,c])=>{let js=M.jobs.filter(j=>j.est===k);const n=js.length;
+    js=k==="Entregado"?js.sort((a,b)=>(b.fecha||0)-(a.fecha||0)).slice(0,8):js.sort((a,b)=>(a.ent||9e15)-(b.ent||9e15));
+    return '<div class="col"><div class="colh"><span><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+n+'</b></div>'+(js.map(j=>ticket(j,c)).join("")||'<div class="empty">Sin trabajos acá</div>')+'</div>'}).join("")+'</div>'+
+   (()=>{const can=M.jobs.filter(j=>j.est==="Cancelado");return can.length?'<p class="note" style="margin-top:12px">'+can.length+' cancelado(s): '+can.map(j=>'<a href="#" data-job="'+esc(j.nro)+'">#'+esc(j.nro)+'</a>').join(", ")+'</p>':""})();
+},
+nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+[["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]].map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
+plata(M){
+  const L=M.mes.slice().sort((a,b)=>(b.d||0)-(a.d||0));
+  return '<div class="sech"><h2>Plata de este mes</h2><div class="acts"><button class="btn g" type="button" data-new="cobro">＋ Entró plata</button><button class="btn r" type="button" data-new="mov">＋ Salió plata</button></div></div><div class="card">'+(L.map(c=>'<div class="row"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">Todavía no hay movimientos este mes.</div>')+'</div>'+
+   '<p class="note" style="margin-top:10px">Saldo de caja total: '+esc(fmt(M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)))+' (sin el saldo inicial de Ajustes).</p>';
+},
+pagos(M){
+  const g={};M.ven.forEach(v=>{const s=sem(v)[0];(g[s]=g[s]||[]).push(v)});
+  return '<div class="sech"><h2>Pagos</h2><button class="btn a" type="button" data-new="ven">＋ Nuevo pago a vencer</button></div>'+["Vencido","Vence pronto","En término","Pagado"].filter(k=>g[k]).map(k=>'<h3 style="font-size:16px;margin:16px 0 8px">'+k+'</h3><div class="card">'+g[k].sort((a,b)=>(a.d||0)-(b.d||0)).map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+(v.cuota?" · cuota "+esc(v.cuota):"")+'</span></div>'}).join("")+'</div>').join("")+(M.ven.length?"":'<div class="empty">No hay pagos cargados. Cargá los planes de pago, IVA y Rentas con "Nuevo pago a vencer".</div>');
+},
+clientes(M){
+  return '<div class="sech"><h2>Clientes</h2><button class="btn b" type="button" data-new="cli">＋ Nuevo cliente</button></div><div class="card">'+(M.cli.map(c=>{const js=M.jobs.filter(j=>j.cli===c.n);const debe=js.reduce((a,j)=>a+j.saldo,0),comp=js.filter(j=>j.conf).reduce((a,j)=>a+j.pr,0);
+    return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
+}};
+const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:"inicio"};
+function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en la planilla Control Imprenta con tu conexión de Google Sheets. Es la misma información que la app de AppSheet.</p>'}
+addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+
+/* ---------- formularios ---------- */
+function open(html,onSubmit){
+  const ov=document.createElement("div");ov.className="ov";ov.innerHTML='<form class="sheet" novalidate>'+html+'<div class="err" id="ferr"></div><div class="acts" style="margin-top:16px"><button class="btn" type="submit" id="fok">Guardar</button><button class="btn sec" type="button" id="fx">Cancelar</button></div></form>';
+  document.body.appendChild(ov);const f=ov.querySelector("form");
+  const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#fx").onclick=close;
+  f.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const g=c.parentElement;g.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));g.dataset.val=c.dataset.v;g.dispatchEvent(new Event("change",{bubbles:true}))});
+  f.addEventListener("submit",async e=>{e.preventDefault();if(busy)return;const val=n=>{const el=f.querySelector('[name="'+n+'"]');return el?(el.dataset.val!==undefined&&el.classList.contains("chips")?el.dataset.val:el.value.trim()):""};
+    $("ferr").textContent="";busy=true;$("fok").disabled=true;$("fok").textContent="Guardando…";
+    try{const r=await onSubmit(val,f);if(r!==false){close();toast("Guardado en la planilla ✓");await refresh()}}
+    catch(err){$("ferr").textContent=werr(err)}
+    finally{busy=false;const b=$("fok");if(b){b.disabled=false;b.textContent="Guardar"}}});
+  return f;
+}
+const chips=(name,opts,sel)=>'<div class="chips" name="'+name+'" data-val="'+esc(sel||"")+'">'+opts.map(o=>'<button type="button" class="chip'+(o===sel?" on":"")+'" data-v="'+esc(o)+'">'+esc(o)+'</button>').join("")+'</div>';
+const fld=(lab,inner,help)=>'<label class="fl">'+lab+(help?'<small>'+help+'</small>':'')+inner+'</label>';
+const inp=(name,type,val,extra)=>'<input class="in2" name="'+name+'" type="'+type+'" value="'+esc(val??"")+'" '+(extra||"")+'>';
+function need(v,msg){if(!v)throw{code:"form",message:msg}}
+
+function formJob(j){
+  const M=model();const clis=M.cli.map(c=>c.n);
+  const f=open('<h3>'+(j?"Editar trabajo #"+esc(j.nro):"Nuevo trabajo")+'</h3>'+
+    fld("Cliente",'<input class="in2" name="cli" list="dlcli" value="'+esc(j?.cli||"")+'" autocomplete="off"><datalist id="dlcli">'+clis.map(c=>'<option value="'+esc(c)+'">').join("")+'</datalist>',"Si es nuevo, se agrega a Clientes")+
+    fld("Servicio",chips("serv",SERV,j?.serv))+
+    fld("Descripción",'<textarea class="in2" name="desc">'+esc(j?.desc||"")+'</textarea>')+
+    '<div class="two">'+fld("Cantidad",inp("cant","number",j?.cant,'inputmode="numeric" min="0"'))+fld("Precio ($)",inp("pr","number",j?j.pr:"",'inputmode="decimal" min="0"'),"Lo que le cobrás al cliente")+'</div>'+
+    fld("Para cuándo",inp("ent","date",j?dmy2iso(j.ent):""),"Día que le prometiste el trabajo")+
+    fld("Estado",chips("est",EST,j?.est||"Presupuestado"))+
+    '<div class="two">'+fld("Gasté en materiales ($)",inp("mat","number",j?j.mat:0,'inputmode="decimal" min="0"'))+fld("Pagué a terceros ($)",inp("ter","number",j?j.ter:0,'inputmode="decimal" min="0"'))+'</div>'+
+    fld("Notas",'<textarea class="in2" name="notas">'+esc(j?.notas||"")+'</textarea>'),
+  async val=>{
+    const cli=val("cli"),serv=val("serv"),est=val("est"),pr=Number(val("pr"));
+    need(cli,"Falta el cliente.");need(serv,"Elegí el servicio.");need(val("pr")!==""&&pr>=0,"Falta el precio.");need(est,"Elegí el estado.");
+    const fresh=await readAll();
+    if(!fresh.L.some(c=>String(c["Cliente"]).trim().toLowerCase()===cli.toLowerCase()))await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[cli,"","Particular"]]});
+    const rowv=n=>[n,j?(j.raw["Fecha"]||ddmmyyyy(today)):ddmmyyyy(today),cli,serv,val("desc"),val("cant")===""?"":Number(val("cant")),iso2dmy(val("ent")),est,pr,Number(val("mat")||0),Number(val("ter")||0)];
+    if(j){await checkRow("Trabajos",j._r,"A",j.nro);await call("update_values",{spreadsheetId:SID,range:"Trabajos!A"+j._r+":K"+j._r,values:[rowv(isNaN(+j.nro)?j.nro:+j.nro)]});await call("update_values",{spreadsheetId:SID,range:"Trabajos!M"+j._r,values:[[val("notas")]]})}
+    else{const nro=Math.max(0,...fresh.T.map(t=>Number(String(t["Nro"]).trim())||0))+1;const r=rowv(nro);r.push("",val("notas"));await call("append_values",{spreadsheetId:SID,range:"Trabajos!A1",values:[r]})}
+  });
+}
+function formCaja(pre){
+  pre=pre||{};const M=model();const tipo=pre.tipo||"Ingreso";
+  const jobs=M.jobs.filter(j=>j.conf||j.est==="Presupuestado").sort((a,b)=>(+b.nro||0)-(+a.nro||0));
+  const f=open('<h3>'+(tipo==="Ingreso"?"Entró plata":"Salió plata")+'</h3>'+
+    fld("¿Entra o sale plata?",chips("tipo",["Ingreso","Egreso"],tipo))+
+    fld("¿Por qué?",'<div id="catw">'+chips("cat",tipo==="Ingreso"?CAT_IN:CAT_OUT,pre.cat)+'</div>',"Elegí el motivo")+
+    fld("Importe ($)",inp("imp","number",pre.imp??"",'inputmode="decimal" min="0"'))+
+    fld("Medio de pago",chips("med",MED,pre.med||"Efectivo"))+
+    '<div id="jobw">'+fld("Trabajo (si es un cobro)",'<select class="in2" name="nro"><option value="">— Ninguno —</option>'+jobs.map(j=>'<option value="'+esc(j.nro)+'"'+(pre.nro===j.nro?" selected":"")+'>#'+esc(j.nro)+' · '+esc(j.cli)+(j.saldo>0?' · falta '+esc(fmt(j.saldo)):'')+'</option>').join("")+'</select>')+'</div>'+
+    fld("¿Quién?",inp("quien","text",pre.quien||""),"Cliente o proveedor")+
+    fld("Fecha",inp("fecha","date",dmy2iso(today))),
+  async val=>{const t=val("tipo"),c=val("cat"),imp=Number(val("imp"));need(t,"Elegí si entra o sale.");need(c,"Elegí el motivo.");need(imp>0,"El importe tiene que ser mayor a 0.");need(val("med"),"Elegí el medio de pago.");
+    const nro=t==="Ingreso"?val("nro"):"";let quien=val("quien");if(!quien&&nro){const j=model().jobs.find(x=>x.nro===nro);if(j)quien=j.cli}
+    await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[iso2dmy(val("fecha"))||ddmmyyyy(today),t,c,nro===""?"":(isNaN(+nro)?nro:+nro),quien,val("med"),imp,uid(),""]]});
+  });
+  f.addEventListener("change",e=>{const g=e.target.closest('.chips[name="tipo"]');if(g){const t=g.dataset.val;$("catw").innerHTML=chips("cat",t==="Ingreso"?CAT_IN:CAT_OUT,t==="Ingreso"?"Cobro de trabajo":"");$("jobw").hidden=t!=="Ingreso";f.querySelector("h3").textContent=t==="Ingreso"?"Entró plata":"Salió plata"}
+    if(e.target.name==="nro"){const j=model().jobs.find(x=>x.nro===e.target.value);if(j){const q=f.querySelector('[name="quien"]');if(!q.value)q.value=j.cli;const im=f.querySelector('[name="imp"]');if(!im.value&&j.saldo>0)im.value=Math.round(j.saldo)}}});
+  if(tipo!=="Ingreso")$("jobw").hidden=true;
+}
+function formVen(v){
+  open('<h3>'+(v?"Editar pago":"Nuevo pago a vencer")+'</h3>'+fld("Qué hay que pagar",inp("con","text",v?.con||""),'Ej: "Plan de pago 8 cuotas", "IVA noviembre"')+
+    fld("Organismo",chips("org",ORG,v?.org))+'<div class="two">'+fld("Vence el",inp("d","date",v?dmy2iso(v.d):""))+fld("Monto ($)",inp("monto","number",v?v.monto:"",'inputmode="decimal" min="0"'))+'</div>'+
+    fld("Cuota",inp("cuota","text",v?.cuota||""),'Ej: "3 de 8"')+fld("Notas",'<textarea class="in2" name="notas">'+esc(v?.notas||"")+'</textarea>'),
+  async val=>{need(val("con"),"Falta qué hay que pagar.");need(val("d"),"Falta la fecha de vencimiento.");
+    const r=[val("con"),val("org"),iso2dmy(val("d")),val("monto")===""?"":Number(val("monto")),val("cuota"),v?.est||"Pendiente",val("notas")];
+    if(v){await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!B"+v._r+":H"+v._r,values:[r]})}
+    else await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),...r]]});
+  });
+}
+function formCli(){
+  open('<h3>Nuevo cliente</h3>'+fld("Nombre",inp("n","text",""))+fld("WhatsApp",inp("wa","tel","",'inputmode="numeric"'),"Formato internacional sin espacios. Ej: 5493624000000")+fld("Tipo",chips("tipo",TIPCLI,"Particular")),
+  async val=>{const n=val("n"),wa=val("wa").replace(/\D/g,"");need(n,"Falta el nombre.");need(!wa||(wa.startsWith("549")&&wa.length>=12),"El WhatsApp tiene que empezar con 549 y tener al menos 12 números.");
+    const fresh=await readAll();need(!fresh.L.some(c=>String(c["Cliente"]).trim().toLowerCase()===n.toLowerCase()),"Ese cliente ya existe.");
+    await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[n,wa,val("tipo")]]});
+  });
+}
+function detailJob(nro){
+  const j=model().jobs.find(x=>x.nro===nro);if(!j)return;
+  const next={"Presupuestado":["En producción","Empezar","b"],"En producción":["Listo para retirar","Está listo","a"],"Listo para retirar":["Entregado","Entregado","g"]}[j.est];
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML='<div class="sheet"><h3>#'+esc(j.nro)+' · '+esc(j.cli)+'</h3><div class="kv"><span>Estado</span><b>'+esc(j.est)+(j.atr?' <span class="tag r">Atrasado</span>':'')+'</b><span>Servicio</span><b>'+esc(j.serv)+'</b>'+(j.desc?'<span>Descripción</span><b>'+esc(j.desc)+'</b>':'')+(j.cant?'<span>Cantidad</span><b>'+esc(j.cant)+'</b>':'')+'<span>Para cuándo</span><b>'+esc(j.ent?dmy(j.ent):"—")+'</b><span>Precio</span><b>'+esc(fmt(j.pr))+'</b><span>Ya cobré</span><b>'+esc(fmt(j.cob))+'</b><span>Falta cobrar</span><b style="color:'+(j.saldo>0?"var(--red)":"inherit")+'">'+esc(fmt(j.saldo))+'</b><span>Me queda</span><b>'+esc(fmt(j.pr-j.mat-j.ter))+(j.pr>0?' ('+Math.round((j.pr-j.mat-j.ter)/j.pr*100)+'%)':'')+'</b>'+(j.notas?'<span>Notas</span><b>'+esc(j.notas)+'</b>':'')+'</div>'+
+    '<div class="acts">'+(next?'<button class="btn '+next[2]+'" id="dn">'+next[1]+'</button>':'')+(j.saldo>0?'<button class="btn g" id="dc">Cobrar</button>':'')+(j.est==="Listo para retirar"&&j.wa?'<a class="btn g" href="'+esc(waLink(j))+'" target="_blank" rel="noopener">Avisar al cliente</a>':'')+'<button class="btn sec" id="de">Editar</button>'+(j.est!=="Cancelado"&&j.est!=="Entregado"?'<button class="btn sec" id="dk">Cancelar trabajo</button>':'')+'<button class="btn sec" id="dx">Cerrar</button></div><div class="err" id="derr"></div></div>';
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#dx").onclick=close;
+  const setEst=async(e,btn)=>{if(busy)return;busy=true;btn.disabled=true;btn.textContent="Guardando…";try{await checkRow("Trabajos",j._r,"A",j.nro);await call("update_values",{spreadsheetId:SID,range:"Trabajos!H"+j._r,values:[[e]]});close();toast(e+" ✓");await refresh()}catch(err){ov.querySelector("#derr").textContent=werr(err);btn.disabled=false;btn.textContent="Reintentar"}finally{busy=false}};
+  if(next)ov.querySelector("#dn").onclick=e=>setEst(next[0],e.currentTarget);
+  const dk=ov.querySelector("#dk");if(dk)dk.onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){setEst("Cancelado",b)}else{b.dataset.sure=1;b.textContent="¿Seguro? Tocá de nuevo";b.classList.remove("sec");b.classList.add("r")}};
+  const dc=ov.querySelector("#dc");if(dc)dc.onclick=()=>{close();formCaja({tipo:"Ingreso",cat:"Cobro de trabajo",nro:j.nro,quien:j.cli,imp:Math.round(j.saldo)})};
+  ov.querySelector("#de").onclick=()=>{close();formJob(j)};
+}
+function detailVen(r){
+  const v=model().ven.find(x=>x._r===+r);if(!v)return;const s=sem(v);
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML='<div class="sheet"><h3>'+esc(v.con)+'</h3><div class="kv"><span>Estado</span><b><span class="tag '+s[1]+'">'+esc(s[0])+'</span></b><span>Organismo</span><b>'+esc(v.org||"—")+'</b><span>Vence el</span><b>'+esc(v.d?dmy(v.d):"—")+(v.d&&v.est!=="Pagado"?' ('+(days(v.d)<0?"hace "+(-days(v.d))+" d":"en "+days(v.d)+" d")+')':'')+'</b><span>Monto</span><b>'+esc(v.monto?fmt(v.monto):"—")+'</b>'+(v.cuota?'<span>Cuota</span><b>'+esc(v.cuota)+'</b>':'')+(v.notas?'<span>Notas</span><b>'+esc(v.notas)+'</b>':'')+'</div><div class="acts">'+(v.est==="Pendiente"?'<button class="btn g" id="vp">Ya lo pagué</button>':'')+'<button class="btn sec" id="ve">Editar</button><button class="btn sec" id="vx">Cerrar</button></div><div class="err" id="verr"></div></div>';
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#vx").onclick=close;
+  ov.querySelector("#ve").onclick=()=>{close();formVen(v)};
+  const vp=ov.querySelector("#vp");if(vp)vp.onclick=async()=>{if(busy)return;busy=true;vp.disabled=true;vp.textContent="Guardando…";try{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});close();toast("Marcado como pagado ✓");await refresh();formCaja({tipo:"Egreso",cat:"Impuestos",quien:v.org,imp:v.monto||""})}catch(err){ov.querySelector("#verr").textContent=werr(err);vp.disabled=false;vp.textContent="Reintentar"}finally{busy=false}};
+}
+
+/* ---------- conexión con la planilla ---------- */
+async function call(tool,input){if(!mcp)throw{code:"no_mcp"};return mcp.callTool(SV,tool,input)}
+async function readAll(){const out={};for(const [k,range] of Object.entries(RANGES)){const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}return out}
+async function checkRow(sheet,r,col,expect){const res=await call("get_values",{spreadsheetId:SID,range:sheet+"!"+col+r},{cache:false});const v=res.payload?.values?.[0]?.[0];if(String(v??"").trim()!==String(expect).trim())throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
+function werr(e){const c=e&&e.code;
+  if(c==="form"||c==="moved")return e.message;
+  if(c==="no_mcp")return"Esta vista no puede escribir en la planilla. Abrila en claude.ai con tu cuenta.";
+  if(c==="server_not_connected")return"Conectá Google Sheets en claude.ai → Configuración → Conectores.";
+  if(c==="needs_reauth")return"Tu conexión con Google Sheets venció: volvé a conectarla en claude.ai → Configuración → Conectores.";
+  if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required")return"Hace falta tu permiso para escribir en la planilla. Volvé a tocar Guardar y aceptá el aviso de Claude.";
+  if(c==="tool_error")return"La planilla rechazó el cambio. Puede que tu cuenta no tenga permiso de edición en Control Imprenta.";
+  if(c==="server_unavailable"||c==="upstream_error")return"Google no respondió. Puede que se haya guardado igual: tocá Actualizar antes de reintentar.";
+  return"No se pudo guardar ("+(c||"error")+").";}
+function rerr(c){return c==="server_not_connected"?"Para ver los datos, conectá Google Sheets en claude.ai → Configuración → Conectores.":c==="needs_reauth"?"Tu conexión con Google Sheets venció. Volvé a conectarla en claude.ai → Configuración → Conectores.":c==="selection_required"?"Tenés más de una conexión de Google Sheets: elegí cuál usar en el aviso de Claude.":(c==="not_in_manifest"||c==="approval_required")?"Esta app necesita tu permiso para leer la planilla. Tocá Actualizar y aceptá el aviso.":c==="tool_error"?"No se pudo leer la planilla: puede que tu cuenta no tenga acceso a Control Imprenta.":c==="server_unavailable"?"Google Sheets no responde ahora. Probá Actualizar en un rato.":"No se pudo leer la planilla ("+(c||"error")+")."}
+function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent="Planilla Control Imprenta · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+const unsub=[];
+function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
+async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";for(const [k,range] of Object.entries(RANGES)){try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}render()}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-job],[data-ven],[data-new]");if(!t)return;
+  if(t.tagName==="A")e.preventDefault();
+  if(t.dataset.job){detailJob(t.dataset.job);return}
+  if(t.dataset.ven){detailVen(t.dataset.ven);return}
+  const n=t.dataset.new;if(!mcp){toast("Abrí la app en claude.ai con tu cuenta para cargar datos.");return}
+  if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso"});else if(n==="ven")formVen();else if(n==="cli")formCli();
+});
+$("ref").addEventListener("click",()=>{if(!mcp){toast("Esta vista no puede leer la planilla.");return}refresh()});
+render();
+(async()=>{try{mcp=await window.claude?.use?.("mcp")}catch(e){mcp=null}
+  if(!mcp){ERR.x="Para ver y cargar datos, abrí esta app en claude.ai con una cuenta que tenga Google Sheets conectado.";$("hh").textContent="Sin conexión a la planilla";render();return}
+  watchAll();})();
+}
+</script>
