@@ -123,6 +123,7 @@ textarea.in2{min-height:72px}
 .demo{margin-top:12px;border:1.5px dashed var(--amb);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink);background:color-mix(in srgb,var(--amb) 10%,transparent)}
 .demo b{font-family:Archivo,sans-serif;letter-spacing:.15em}
 .lg.soft{background:rgba(10,6,20,.55);backdrop-filter:blur(2px)}
+.lg .box{margin:auto}
 .lg .x{margin-left:auto;background:none;border:0;color:var(--mute);font-size:26px;line-height:1;cursor:pointer;padding:0 4px}
 /* Registro pendiente: todo borroso menos el logo y "Finalizar registro" */
 body.reg main,body.reg .nav,body.reg .hero,body.reg .kpis,body.reg .upd,body.reg .bar>span{filter:blur(6px);opacity:.4;pointer-events:none;user-select:none;transition:filter .3s,opacity .3s}
@@ -142,11 +143,15 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .ent .gbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ent small{display:block;margin-top:14px;font-size:12px;opacity:.7}
 .ent~.toast{z-index:50}
+.bar>span{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.in2[readonly]{opacity:.7;cursor:not-allowed}
+.fixo{display:flex;gap:8px;align-items:flex-end}.fixo .fl{flex:1}
+.lg .lnk{background:none;border:0;color:var(--vi);font-weight:600;cursor:pointer;padding:10px 0 0;font-size:14px}
 </style>
 
 <header class="top pad"><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Netto"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span>Netto</span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
-  <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="ref" type="button">Actualizar</button></span></div>
+  <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="ref" type="button">Actualizar saldos</button> <button class="ic" id="salir" type="button" hidden>Cerrar sesión</button></span></div>
   <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
   <div class="kpis" id="kpis"></div>
   <div class="upd" id="upd"></div>
@@ -459,7 +464,11 @@ const todos=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e)
 const leer=mail=>todos()[mail]||null;
 const guardar=async p=>{const t=todos();t[p.mail]=p;localStorage.setItem(KEY,JSON.stringify(t))};
 const token=()=>{try{const o=JSON.parse(localStorage.getItem(TOK)||"null");return o&&o.exp>Date.now()?o.tok:null}catch(e){return null}};
-const BLOQ=()=>[document.querySelector("main"),document.querySelector(".nav"),$("ref"),$("login")].filter(Boolean);
+const BLOQ=()=>[document.querySelector("main"),document.querySelector(".nav"),$("ref"),$("login"),$("salir")].filter(Boolean);
+/* Correo de los socios para los pedidos de cambio de correo o teléfono. TODAVÍA NO EXISTE: cuando lo creen, ponerlo acá.
+   Mientras esté vacío, el pedido queda guardado en el navegador (netto.solicitudes) y se avisa que está en modo prueba.
+   Con correo: se abre el mail del usuario con el pedido listo para enviar. Con Supabase: guardarlo en una tabla y mandar el mail desde el servidor. */
+const MAIL_SOCIOS="";
 let mail=null;
 
 /* Encabezado: sin entrar = vacío · entró pero falta registro = "Finalizar registro" resaltado · registrado = nombre del comercio */
@@ -468,7 +477,7 @@ function estado(p){
   t.hidden=!mail;t.classList.toggle("cta",pend);t.textContent=p?p.comercio:"Finalizar registro";
   t.title=p?"Tu perfil":"Completá los datos de tu comercio";
   document.body.classList.toggle("reg",pend);BLOQ().forEach(el=>el.inert=pend);
-  document.title=p?"Netto · "+p.comercio:"Netto"}
+  document.title=p?"Netto · "+p.comercio:"Netto";$("salir").hidden=!mail}
 function salir(){try{localStorage.removeItem(TOK)}catch(e){}location.replace(location.origin+location.pathname)}
 
 function caja(html,onSubmit,suave){
@@ -497,15 +506,37 @@ function finalizar(){
 function volverAEntrar(){
   caja('<h3>Falta un permiso</h3><p>Para reconocer tu comercio necesitamos ver tu dirección de Gmail. Volvé a entrar con Google y aceptá el permiso.</p><div class="acts"><button class="btn" type="submit">Volver a entrar con Google</button></div>',async()=>{salir();return""})}
 
+/* Perfil: se editan comercio y dueño. Correo y teléfono quedan fijos; para cambiarlos se pide a los socios. */
 function perfil(){
   const p=mail&&leer(mail);if(!mail)return;if(!p){finalizar();return}
-  const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><h3>'+esc(p.comercio)+'</h3><div class="kv"><span>Dueño</span><b>'+esc(p.dueno)+'</b><span>Gmail</span><b>'+esc(p.mail)+'</b><span>Teléfono</span><b>'+(p.telefono?esc(p.telefono)+(p.telefonoValidado?"":" · sin validar"):"—")+'</b></div>'
-    +(p.telefonoValidado?"":'<p class="note">El teléfono se valida cuando escribas por primera vez al WhatsApp de Netto.</p>')
+  caja('<div class="stp">Tu perfil</div><h3>Datos del comercio</h3>'
+    +'<label class="fl">Nombre del comercio<input class="in2" name="com" autocomplete="organization" maxlength="60" value="'+esc(p.comercio)+'" required></label>'
+    +'<label class="fl">Nombre y apellido del dueño<input class="in2" name="due" autocomplete="name" maxlength="60" value="'+esc(p.dueno)+'" required></label>'
+    +'<label class="fl">Gmail<input class="in2" value="'+esc(p.mail)+'" readonly aria-readonly="true"></label>'
+    +'<label class="fl">Teléfono<small>'+(p.telefonoValidado?"Validado por WhatsApp":"Sin validar: se valida cuando escribas por primera vez al WhatsApp de Netto")+'</small><input class="in2" value="'+esc(p.telefono||"")+'" readonly aria-readonly="true"></label>'
+    +'<button type="button" class="lnk" id="pfSol">Solicitar edición del Gmail o del teléfono</button>'
     +(p.modoPrueba?'<div class="demo">Modo prueba: este perfil está guardado solo en este navegador.</div>':"")
-    +'<div class="acts" style="margin-top:16px"><button class="btn sec" type="button" data-x="no">Cerrar</button><button class="btn r" type="button" data-x="out">Cerrar sesión</button></div></div>';
-  document.body.appendChild(ov);
-  ov.onclick=e=>{const a=e.target===ov?"no":e.target.closest("[data-x]")?.dataset.x;if(!a)return;ov.remove();if(a==="out")salir()}}
+    +'<div class="acts"><button class="btn" type="submit">Guardar cambios</button></div>',
+    async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due");
+      if(c.length<2)return"Escribí el nombre del comercio.";if(d.length<3)return"Escribí el nombre y apellido del dueño.";
+      const n={...p,comercio:c,dueno:d,editado:new Date().toISOString()};await guardar(n);document.querySelector(".lg").remove();estado(n);toast2("Cambios guardados.");return""},true);
+  $("pfSol").onclick=()=>solicitar(p)}
+
+function solicitar(p){
+  caja('<div class="stp">Pedido a los socios de Netto</div><h3>Solicitar edición</h3><p>El Gmail y el teléfono identifican a tu comercio en la app y en WhatsApp, por eso los cambia un socio de Netto.</p>'
+    +'<label class="fl">Qué querés cambiar<select class="in2" name="que"><option>Teléfono</option><option>Gmail</option><option>Los dos</option></select></label>'
+    +'<label class="fl">Dato nuevo<small>El teléfono o el Gmail que querés que quede.</small><input class="in2" name="nuevo" maxlength="80" required></label>'
+    +'<label class="fl">Motivo (opcional)<textarea class="in2" name="mot" maxlength="300"></textarea></label>'
+    +'<div class="acts"><button class="btn" type="submit">Enviar pedido</button><button class="btn sec" type="button" id="solVolver">Volver</button></div>',
+    async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),nuevo=v("nuevo");if(nuevo.length<5)return"Escribí el dato nuevo.";
+      const s={fecha:new Date().toISOString(),comercio:p.comercio,dueno:p.dueno,gmail:p.mail,telefono:p.telefono||"",cambiar:v("que"),nuevo,motivo:v("mot")};
+      let l=[];try{l=JSON.parse(localStorage.getItem("netto.solicitudes")||"[]")}catch(e){}l.push(s);localStorage.setItem("netto.solicitudes",JSON.stringify(l));
+      document.querySelector(".lg").remove();
+      if(MAIL_SOCIOS){const cuerpo="Pedido de cambio de datos en Netto\n\nComercio: "+s.comercio+"\nDueño: "+s.dueno+"\nGmail actual: "+s.gmail+"\nTeléfono actual: "+(s.telefono||"—")+"\nQuiere cambiar: "+s.cambiar+"\nDato nuevo: "+s.nuevo+"\nMotivo: "+(s.motivo||"—");
+        location.href="mailto:"+MAIL_SOCIOS+"?subject="+encodeURIComponent("Netto · pedido de cambio de datos · "+s.comercio)+"&body="+encodeURIComponent(cuerpo);toast2("Se abrió tu correo con el pedido listo: tocá Enviar.")}
+      else toast2("Pedido registrado. Modo prueba: todavía falta el correo de los socios, así que no se envió.");
+      return""},true);
+  $("solVolver").onclick=()=>perfil()}
 function toast2(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
 
 /* Portada: lo primero que ve quien no entró con Google. El botón usa el ingreso de Maxi (#login). */
@@ -520,6 +551,7 @@ function portada(){
   b.onclick=()=>{const lb=$("login");if(!lb||!lb.onclick){toast2("El ingreso con Google no está disponible ahora. Recargá la página.");return}b.disabled=true;b.lastChild.textContent="Abriendo Google…";lb.onclick()}}
 
 $("ttl").addEventListener("click",perfil);
+$("salir").addEventListener("click",salir);
 estado(null);
 (async()=>{const tok=token();if(!tok){portada();return}
   let r;try{r=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+tok}})}catch(e){return}
