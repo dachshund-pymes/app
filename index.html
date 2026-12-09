@@ -1,5 +1,15 @@
-<title>Netto · Imprenta</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='7' fill='%236D28D9'/%3E%3Cpath d='M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='17.5' cy='5' r='1.7' fill='%23fff'/%3E%3C/svg%3E">
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6D28D9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dachshund">
+<title>Imprenta · Tablero</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -22,9 +32,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top{background:var(--vi);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:22px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif}
-.logo{width:36px;height:36px;border-radius:11px;background:#fff;color:var(--vi);display:grid;place-items:center;flex:none}
-.logo svg{width:24px;height:24px;display:block}
-.brand .sub{font:600 14px Inter,sans-serif;opacity:.75;padding-left:10px;border-left:1px solid rgba(255,255,255,.35)}
+.logo{width:36px;height:36px;border-radius:11px;background:#fff;color:var(--vi);display:grid;place-items:center;font:800 20px Archivo,sans-serif}
 .ic{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;min-height:40px;padding:0 14px;cursor:pointer;font-weight:600}
 .hero{margin-top:18px}
 .hero .l{opacity:.85;font-size:14px}
@@ -100,11 +108,12 @@ textarea.in2{min-height:72px}
 .foot{color:var(--mute);font-size:12px;margin-top:28px}
 @media(max-width:900px){.line{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.line{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:1fr}}
+#login{background:#fff;color:#6D28D9;border-color:#fff}
 </style>
 
 <header class="top pad"><div class="wrap">
-  <div class="bar"><div class="brand" aria-label="Netto"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span>Netto</span><span id="ttl" class="sub">Imprenta</span></div>
-  <button class="ic" id="ref" type="button">Actualizar</button></div>
+  <div class="bar"><div class="brand"><span class="logo">D</span><span id="ttl">Imprenta</span></div>
+  <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="ref" type="button">Actualizar</button></span></div>
   <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
   <div class="kpis" id="kpis"></div>
   <div class="upd" id="upd"></div>
@@ -121,6 +130,7 @@ textarea.in2{min-height:72px}
   <a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6 0 4.6 1.6 5.5 4.5"/></svg>Clientes</a>
 </div></nav>
 
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 {
 const SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY",SV="Google Sheets";
@@ -321,14 +331,14 @@ async function readAll(){const out={};for(const [k,range] of Object.entries(RANG
 async function checkRow(sheet,r,col,expect){const res=await call("get_values",{spreadsheetId:SID,range:sheet+"!"+col+r},{cache:false});const v=res.payload?.values?.[0]?.[0];if(String(v??"").trim()!==String(expect).trim())throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
 function werr(e){const c=e&&e.code;
   if(c==="form"||c==="moved")return e.message;
-  if(c==="no_mcp")return"Esta vista no puede escribir en la planilla. Abrila en claude.ai con tu cuenta.";
-  if(c==="server_not_connected")return"Conectá Google Sheets en claude.ai → Configuración → Conectores.";
-  if(c==="needs_reauth")return"Tu conexión con Google Sheets venció: volvé a conectarla en claude.ai → Configuración → Conectores.";
+  if(c==="no_mcp")return"Primero tocá 'Entrar con Google' (arriba).";
+  if(c==="server_not_connected")return"Primero tocá 'Entrar con Google' (arriba).";
+  if(c==="needs_reauth")return"Tu sesión de Google venció (dura 1 hora). Tocá 'Entrar con Google' arriba y volvé a Guardar.";
   if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required")return"Hace falta tu permiso para escribir en la planilla. Volvé a tocar Guardar y aceptá el aviso de Claude.";
   if(c==="tool_error")return"La planilla rechazó el cambio. Puede que tu cuenta no tenga permiso de edición en Control Imprenta.";
   if(c==="server_unavailable"||c==="upstream_error")return"Google no respondió. Puede que se haya guardado igual: tocá Actualizar antes de reintentar.";
   return"No se pudo guardar ("+(c||"error")+").";}
-function rerr(c){return c==="server_not_connected"?"Para ver los datos, conectá Google Sheets en claude.ai → Configuración → Conectores.":c==="needs_reauth"?"Tu conexión con Google Sheets venció. Volvé a conectarla en claude.ai → Configuración → Conectores.":c==="selection_required"?"Tenés más de una conexión de Google Sheets: elegí cuál usar en el aviso de Claude.":(c==="not_in_manifest"||c==="approval_required")?"Esta app necesita tu permiso para leer la planilla. Tocá Actualizar y aceptá el aviso.":c==="tool_error"?"No se pudo leer la planilla: puede que tu cuenta no tenga acceso a Control Imprenta.":c==="server_unavailable"?"Google Sheets no responde ahora. Probá Actualizar en un rato.":"No se pudo leer la planilla ("+(c||"error")+")."}
+function rerr(c){return c==="server_not_connected"?"Tocá 'Entrar con Google' (arriba) para ver los datos.":c==="needs_reauth"?"Tu sesión de Google venció (dura 1 hora). Tocá 'Entrar con Google' arriba.":c==="selection_required"?"Tenés más de una conexión de Google Sheets: elegí cuál usar en el aviso de Claude.":(c==="not_in_manifest"||c==="approval_required")?"Esta app necesita tu permiso para leer la planilla. Tocá Actualizar y aceptá el aviso.":c==="tool_error"?"No se pudo leer la planilla: puede que tu cuenta no tenga acceso a Control Imprenta.":c==="server_unavailable"?"Google Sheets no responde ahora. Probá Actualizar en un rato.":"No se pudo leer la planilla ("+(c||"error")+")."}
 function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent="Planilla Control Imprenta · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 const unsub=[];
 function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
@@ -339,13 +349,46 @@ document.addEventListener("click",e=>{
   if(t.tagName==="A")e.preventDefault();
   if(t.dataset.job){detailJob(t.dataset.job);return}
   if(t.dataset.ven){detailVen(t.dataset.ven);return}
-  const n=t.dataset.new;if(!mcp){toast("Abrí la app en claude.ai con tu cuenta para cargar datos.");return}
+  const n=t.dataset.new;if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}
   if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso"});else if(n==="ven")formVen();else if(n==="cli")formCli();
 });
-$("ref").addEventListener("click",()=>{if(!mcp){toast("Esta vista no puede leer la planilla.");return}refresh()});
+$("ref").addEventListener("click",()=>{if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}refresh()});
 render();
-(async()=>{try{mcp=await window.claude?.use?.("mcp")}catch(e){mcp=null}
-  if(!mcp){ERR.x="Para ver y cargar datos, abrí esta app en claude.ai con una cuenta que tenga Google Sheets conectado.";$("hh").textContent="Sin conexión a la planilla";render();return}
-  watchAll();})();
+/* ---------- ingreso con Google + Sheets API (versión GitHub Pages) ---------- */
+const GCID="937690472557-l6hfnhbs2b35rds5n1h0e70u17tc9k2h.apps.googleusercontent.com";
+function googleSheets(){
+  let tok=null,exp=0,tc=null;
+  const BASE="https://sheets.googleapis.com/v4/spreadsheets/"+SID+"/values/",W="?valueInputOption=USER_ENTERED";
+  const lost=()=>{tok=null;const b=$("login");if(b)b.hidden=false};
+  function init(){return new Promise((res,rej)=>{let n=0;const t=setInterval(()=>{if(window.google?.accounts?.oauth2){clearInterval(t);tc=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:"https://www.googleapis.com/auth/spreadsheets",callback:()=>{}});res()}else if(++n>150){clearInterval(t);rej({code:"gis_missing"})}},100)})}
+  function login(){return new Promise((res,rej)=>{
+    tc.callback=r=>{if(r&&r.access_token){tok=r.access_token;exp=Date.now()+((+r.expires_in||3600)-120)*1000;res()}else rej({code:"needs_reauth"})};
+    tc.error_callback=e=>rej({code:e&&e.type==="popup_closed"?"cancelled":"needs_reauth"});
+    tc.requestAccessToken({prompt:""})})}
+  async function api(method,range,suffix,body){
+    if(!tok||Date.now()>exp){lost();throw{code:"needs_reauth"}}
+    let r;try{r=await fetch(BASE+encodeURIComponent(range)+(suffix||""),{method,headers:body?{Authorization:"Bearer "+tok,"Content-Type":"application/json"}:{Authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:"server_unavailable"}}
+    if(r.status===401){lost();throw{code:"needs_reauth"}}
+    if(r.status===403||r.status===404)throw{code:"tool_error"};
+    if(!r.ok)throw{code:"upstream_error"};
+    return r.json()}
+  function callTool(_s,tool,i){
+    if(tool==="get_values")return api("GET",i.range).then(j=>({payload:{values:j.values||[]}}));
+    if(tool==="update_values")return api("PUT",i.range,W,{values:i.values}).then(j=>({payload:j}));
+    if(tool==="append_values")return api("POST",i.range,":append"+W+"&insertDataOption=INSERT_ROWS",{values:i.values}).then(j=>({payload:j}));
+    return Promise.reject({code:"tool_error"})}
+  function watchTool(s,tool,i,cb,o){let on=true;const run=()=>callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})});run();const t=setInterval(run,(o&&o.refetchInterval)||120000);return()=>{on=false;clearInterval(t)}}
+  return{init,login,callTool,watchTool}
+}
+(async()=>{
+  const lb=$("login");
+  if(!/\.apps\.googleusercontent\.com$/.test(GCID)){ERR.x="El ingreso con Google se está terminando de configurar. Mientras tanto, usá tu copia de la app en Claude (link en ▶ INICIO).";$("hh").textContent="Ingreso en preparación";render();return}
+  const g=googleSheets();
+  try{await g.init()}catch(e){ERR.x="No se pudo cargar el ingreso de Google. Revisá la conexión a internet y recargá la página.";$("hh").textContent="Sin conexión";render();return}
+  mcp=g;
+  lb.onclick=async()=>{lb.disabled=true;try{await g.login();lb.hidden=true;delete ERR.x;$("hh").textContent="Leyendo la planilla…";render();watchAll()}catch(e){if(e.code!=="cancelled"){ERR.x="No se pudo entrar con Google. Usá el Gmail que tiene acceso a la planilla Control Imprenta.";render()}}finally{lb.disabled=false}};
+  lb.hidden=false;
+  ERR.x="Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";$("hh").textContent="Falta entrar con Google";render();
+})();
 }
 </script>
