@@ -130,7 +130,6 @@ textarea.in2{min-height:72px}
   <a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6 0 4.6 1.6 5.5 4.5"/></svg>Clientes</a>
 </div></nav>
 
-<script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 {
 const SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY",SV="Google Sheets";
@@ -357,14 +356,26 @@ render();
 /* ---------- ingreso con Google + Sheets API (versión GitHub Pages) ---------- */
 const GCID="937690472557-l6hfnhbs2b35rds5n1h0e70u17tc9k2h.apps.googleusercontent.com";
 function googleSheets(){
-  let tok=null,exp=0,tc=null;
+  /* Ingreso por redirección (sin ventana emergente): Google vuelve a esta misma página con el permiso en la dirección. */
+  let tok=null,exp=0;const KEY="netto_tok",SCOPE="https://www.googleapis.com/auth/spreadsheets";
   const BASE="https://sheets.googleapis.com/v4/spreadsheets/"+SID+"/values/",W="?valueInputOption=USER_ENTERED";
-  const lost=()=>{tok=null;const b=$("login");if(b)b.hidden=false};
-  function init(){return new Promise((res,rej)=>{let n=0;const t=setInterval(()=>{if(window.google?.accounts?.oauth2){clearInterval(t);tc=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:"https://www.googleapis.com/auth/spreadsheets",callback:()=>{}});res()}else if(++n>150){clearInterval(t);rej({code:"gis_missing"})}},100)})}
-  function login(){return new Promise((res,rej)=>{
-    tc.callback=r=>{if(r&&r.access_token){tok=r.access_token;exp=Date.now()+((+r.expires_in||3600)-120)*1000;res()}else rej({code:"needs_reauth"})};
-    tc.error_callback=e=>rej({code:e&&e.type==="popup_closed"?"cancelled":"needs_reauth"});
-    tc.requestAccessToken({prompt:""})})}
+  const REDIR=location.origin+location.pathname;
+  const lost=()=>{tok=null;try{localStorage.removeItem(KEY)}catch(e){};const b=$("login");if(b)b.hidden=false};
+  let backErr=null;
+  function init(){
+    const h=new URLSearchParams(location.hash.replace(/^#/,""));
+    if(h.get("access_token")||h.get("error")){
+      let st=null;try{st=sessionStorage.getItem("netto_state");sessionStorage.removeItem("netto_state")}catch(e){}
+      if(h.get("access_token")&&st&&h.get("state")===st){tok=h.get("access_token");exp=Date.now()+((+h.get("expires_in")||3600)-120)*1000;try{localStorage.setItem(KEY,JSON.stringify({tok,exp}))}catch(e){}}
+      else backErr=h.get("error")||"state";
+      history.replaceState(null,"",REDIR+"#inicio");
+    }else{try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
+    return Promise.resolve()}
+  function login(){
+    const st=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem("netto_state",st)}catch(e){}
+    const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE,include_granted_scopes:"true",state:st});
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString());
+    return new Promise(()=>{})}
   async function api(method,range,suffix,body){
     if(!tok||Date.now()>exp){lost();throw{code:"needs_reauth"}}
     let r;try{r=await fetch(BASE+encodeURIComponent(range)+(suffix||""),{method,headers:body?{Authorization:"Bearer "+tok,"Content-Type":"application/json"}:{Authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:"server_unavailable"}}
@@ -378,7 +389,7 @@ function googleSheets(){
     if(tool==="append_values")return api("POST",i.range,":append"+W+"&insertDataOption=INSERT_ROWS",{values:i.values}).then(j=>({payload:j}));
     return Promise.reject({code:"tool_error"})}
   function watchTool(s,tool,i,cb,o){let on=true;const run=()=>callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})});run();const t=setInterval(run,(o&&o.refetchInterval)||120000);return()=>{on=false;clearInterval(t)}}
-  return{init,login,callTool,watchTool}
+  return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr}
 }
 (async()=>{
   const lb=$("login");
@@ -386,9 +397,11 @@ function googleSheets(){
   const g=googleSheets();
   try{await g.init()}catch(e){ERR.x="No se pudo cargar el ingreso de Google. Revisá la conexión a internet y recargá la página.";$("hh").textContent="Sin conexión";render();return}
   mcp=g;
-  lb.onclick=async()=>{lb.disabled=true;try{await g.login();lb.hidden=true;delete ERR.x;$("hh").textContent="Leyendo la planilla…";render();watchAll()}catch(e){if(e.code!=="cancelled"){ERR.x="No se pudo entrar con Google. Usá el Gmail que tiene acceso a la planilla Control Imprenta.";render()}}finally{lb.disabled=false}};
+  lb.onclick=()=>{lb.disabled=true;lb.textContent="Abriendo Google…";g.login()};
+  if(g.signedIn()){lb.hidden=true;$("hh").textContent="Leyendo la planilla…";render();watchAll();return}
   lb.hidden=false;
-  ERR.x="Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";$("hh").textContent="Falta entrar con Google";render();
+  ERR.x=g.backErr()==="access_denied"?"No se dio el permiso. Tocá 'Entrar con Google' y aceptá ver y editar las hojas de cálculo.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";
+  $("hh").textContent="Falta entrar con Google";render();
 })();
 }
 </script>
