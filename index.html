@@ -577,7 +577,7 @@ function portada(){
   b.onclick=()=>{const lb=$("login");if(!lb||!lb.onclick){toast2("El ingreso con Google no está disponible ahora. Recargá la página.");return}b.disabled=true;b.lastChild.textContent="Abriendo Google…";lb.onclick()}}
 
 /* ===== Chat: el agente de cada pyme =====
-   El agente lleva el nombre del comercio. Responde SOLO con datos reales; nunca inventa números.
+   El agente siempre se llama y se presenta como Netto, y es el asesor del comercio con el que entró el cliente. Responde SOLO con datos reales; nunca inventa números.
    Fuentes, en este orden:
      1) Lo que cargan los socios en la pestaña "Agente" de la planilla de la pyme
         (columnas: Tema | Palabras clave | Respuesta | Cargó | Fecha). Es como cada socio "alimenta" al agente.
@@ -596,8 +596,8 @@ function chatPara(p){
     b=document.createElement("button");b.id="ncBtn";b.className="nc-btn";b.type="button";b.setAttribute("aria-haspopup","dialog");
     b.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg><span class="nc-dot"></span>';
     document.body.appendChild(b);
-    const w=document.createElement("section");w.id="ncWin";w.className="nc-win";w.hidden=true;w.setAttribute("role","dialog");w.setAttribute("aria-label","Chat con tu asistente");
-    w.innerHTML='<div class="nc-hd">'+LOGO+'<div class="t"><b id="ncNom"></b><small>Asistente de Netto · modo prueba</small></div><button type="button" id="ncX" aria-label="Cerrar chat">×</button></div>'
+    const w=document.createElement("section");w.id="ncWin";w.className="nc-win";w.hidden=true;w.setAttribute("role","dialog");w.setAttribute("aria-label","Chat con Netto");
+    w.innerHTML='<div class="nc-hd">'+LOGO+'<div class="t"><b>Netto</b><small id="ncNom"></small></div><button type="button" id="ncX" aria-label="Cerrar chat">×</button></div>'
       +'<div class="nc-msgs" id="ncMsgs" aria-live="polite"></div><div class="nc-sug" id="ncSug"></div>'
       +'<form class="nc-in" id="ncForm"><input id="ncTxt" autocomplete="off" maxlength="300" placeholder="Escribí tu pregunta…" aria-label="Tu mensaje"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>'
       +'<div class="nc-pie">Te propongo; vos decidís. Tus datos son solo tuyos y de Netto.</div>';
@@ -606,7 +606,7 @@ function chatPara(p){
     $("ncForm").onsubmit=e=>{e.preventDefault();const t=$("ncTxt").value.trim();if(!t)return;$("ncTxt").value="";preguntar(t)};
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto)abrir(false)});
   }
-  b.hidden=false;b.setAttribute("aria-label","Abrir el chat con "+p.comercio);b.title="Chat con "+p.comercio;$("ncNom").textContent=p.comercio}
+  b.hidden=false;b.setAttribute("aria-label","Abrir el chat con Netto");b.title="Chat con Netto";$("ncNom").textContent="Asesor de "+p.comercio+" · modo prueba"}
 function abrir(si){
   abierto=si;$("ncWin").hidden=!si;$("ncBtn").setAttribute("aria-expanded",si);
   if(si){if(!$("ncMsgs").children.length)saludo();$("ncTxt").focus();cargarBase()}else $("ncBtn").focus()}
@@ -614,7 +614,7 @@ function burbuja(txt,quien,extra){const m=document.createElement("div");m.classN
 function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
 function saludo(){
   const nom=(chatP.dueno||"").split(" ")[0];
-  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy "+chatP.comercio+", tu asistente en Netto. Te ayudo con los números de tu comercio: cuánto te deben, cómo venís este mes y qué vence.","a");
+  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+". Te ayudo con los números del comercio: cuánto te deben, cómo venís este mes y qué vence.","a");
   sugerir(["¿Cómo vengo este mes?","¿Cuánto me deben?","¿Qué vence esta semana?","¿Qué trabajos están atrasados?"])}
 async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
 async function preguntar(t){
