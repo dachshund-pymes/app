@@ -229,7 +229,7 @@ function vAgente(c,x){
   if(!x.agente)return`<p class="warn">La planilla de este cliente todavía no tiene las pestañas “Agente” y “Preguntas”.</p>`;
   const pend=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado));
   const ed=puede("agente");
-  return `<p class="mute" style="margin-top:0">El agente se presenta como Netto, asesor de este comercio, y responde solo con lo que está acá, con el perfil y con los números de su app. Cuando no sabe algo, les llega un mail a los administradores con el nombre del comercio como asunto.</p>
+  return `<p class="mute" style="margin-top:0">El agente se llama como el comercio y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
   ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3>${pend.map(p=>`<div class="note"><div class="h">${esc(p.Fecha)} · ${esc(p.Gmail)}</div>${esc(p.Preg)}${ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="responder" data-f="${p._fila}">Responder</button></div>`:""}</div>`).join("")}`:""}
   ${ed?`<div class="grid" style="margin-top:10px"><label>Tema<input id="aTema" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="aClaves" placeholder="horario, abren, cierran"></label></div>
   <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button>`:""}
