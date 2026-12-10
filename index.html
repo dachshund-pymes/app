@@ -108,6 +108,31 @@ textarea.in2{min-height:72px}
 .state{border:1px dashed var(--line);border-radius:12px;padding:12px;color:var(--mute);font-size:14px;background:var(--card);margin-bottom:12px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .foot{color:var(--mute);font-size:12px;margin-top:28px}
+/* Filtros por fecha */
+.fil{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.fil-r{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.fil-s{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--mute);flex:1 1 120px}
+.fil-s select,.fil-s input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;color:var(--ink);width:100%}
+.fil-s select:disabled{opacity:.5}
+.fil-b,.fil-x{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--vi);background:var(--card);color:var(--vi);font-weight:600;font-size:14px;cursor:pointer;flex:none}
+.fil-b.on{background:var(--vi);color:#fff}.fil-x{border-color:var(--line);color:var(--mute)}
+.fil-n{margin:0 0 10px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.res>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column}
+.res span{font-size:12px;color:var(--mute)}.res b{font:800 18px Archivo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.fil-b,.fil-x{flex:1 1 auto}.res b{font-size:15px}}
+/* Celular: los indicadores en una sola fila deslizable (antes ocupaban media pantalla) y lugar abajo para el botón del chat */
+@media(max-width:600px){
+  .top{padding-bottom:16px}.hero{margin-top:14px}
+  .kpis{display:flex;overflow-x:auto;gap:8px;margin:12px calc(-1*max(4vw,16px)) 0;padding:0 max(4vw,16px);scroll-snap-type:x proximity;scrollbar-width:none}
+  .kpis::-webkit-scrollbar{display:none}
+  .kpi{flex:0 0 auto;min-width:112px;padding:8px 12px;border-radius:12px;scroll-snap-align:start}
+  .kpi .l{font-size:12px}.kpi .num{font-size:19px}
+  body{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+  .sech .btn{min-height:40px;padding:0 14px}
+}
+/* Con un formulario o ventana abierta, el botón del chat no tapa los campos */
+body:has(.ov) .nc-btn,body:has(.lg) .nc-btn,body:has(.ent) .nc-btn{display:none}
 @media(max-width:900px){.line{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.line{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:1fr}}
 #login{background:#fff;color:#6D28D9;border-color:#fff}
@@ -281,13 +306,41 @@ function sem(v){if(v.est==="Pagado")return["Pagado","v"];const n=days(v.d);if(v.
 
 function header(M){
   const view=cur();const deb=M.jobs.reduce((a,j)=>a+j.saldo,0);
-  if(view==="plata"){$("hl").textContent="Plata del mes";$("hn").textContent=D.C?fmt(M.ent-M.sal):"—";$("hh").textContent=D.C?"Entró "+fmt(M.ent)+" · salió "+fmt(M.sal):"Leyendo…"}
+  if(view==="plata"){const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)),e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
+    const t=filTxt(f),mesAct=!f.r&&f.y===today.getFullYear()&&f.m===today.getMonth();
+    $("hl").textContent=mesAct?"Plata del mes":t==="todo"?"Plata · todas las fechas":"Plata · "+t;$("hn").textContent=D.C?fmt(e-s):"—";$("hh").textContent=D.C?"Entró "+fmt(e)+" · salió "+fmt(s):"Leyendo…"}
   else if(view==="pagos"){const p=M.ven.filter(v=>v.est==="Pendiente");$("hl").textContent="Pagos pendientes";$("hn").textContent=D.V?fmt(p.reduce((a,v)=>a+v.monto,0)):"—";$("hh").textContent=D.V?p.length+(p.length===1?" pago":" pagos")+" por hacer":"Leyendo…"}
   else{$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):"Leyendo la planilla…"}
   const act=M.jobs.filter(j=>["Presupuestado","En producción","Listo para retirar"].includes(j.est)).length,atr=M.jobs.filter(j=>j.atr).length;
   const pv=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<=7).length;
   $("kpis").innerHTML=[["Plata del mes",D.C?fmt(M.ent-M.sal):"—"],["En curso",D.T?act:"—"],["Atrasados",D.T?atr:"—"],["Pagos 7 días",D.V?pv:"—"]].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="num">'+esc(k[1])+'</div></div>').join("");
 }
+/* ---------- Filtros por fecha (Plata, Trabajos y Pagos): año, mes o rango de fechas ----------
+   Plata arranca en el mes actual (como antes); Trabajos y Pagos arrancan mostrando todo.
+   Plata filtra por la fecha del movimiento, Pagos por el vencimiento y Trabajos por la fecha de carga. */
+const MESN=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const FIL={plata:{y:today.getFullYear(),m:today.getMonth(),r:false,d:"",h:""},trabajos:{y:"",m:"",r:false,d:"",h:""},pagos:{y:"",m:"",r:false,d:"",h:""}};
+const filActivo=f=>f.r?!!(f.d||f.h):f.y!=="";
+function enFil(d,f){if(!filActivo(f))return true;if(!d)return false;
+  if(f.r){const a=f.d?dmy2date(f.d):null,b=f.h?dmy2date(f.h):null;return(!a||d>=a)&&(!b||d<=b)}
+  return d.getFullYear()===+f.y&&(f.m===""||d.getMonth()===+f.m)}
+const dmy2date=iso=>{const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+function filTxt(f){if(!filActivo(f))return"todo";if(f.r){const a=f.d?ddmmyyyy(dmy2date(f.d)):"",b=f.h?ddmmyyyy(dmy2date(f.h)):"";return a&&b?"del "+a+" al "+b:a?"desde el "+a:"hasta el "+b}
+  return(f.m===""?"":MESN[+f.m]+" ")+f.y}
+function filtro(sec,fechas){const f=FIL[sec];const ys=[...new Set(fechas.filter(Boolean).map(d=>d.getFullYear()).concat(today.getFullYear()))].sort((a,b)=>b-a);
+  const o=(v,t,s)=>'<option value="'+v+'"'+(String(s)===String(v)?" selected":"")+'>'+t+'</option>';
+  return '<div class="fil" data-fil="'+sec+'" role="group" aria-label="Filtrar por fecha">'+
+    '<div class="fil-r"><label class="fil-s"><span>Año</span><select data-k="y"'+(f.r?" disabled":"")+'>'+o("","Todos",f.y)+ys.map(y=>o(y,y,f.y)).join("")+'</select></label>'+
+    '<label class="fil-s"><span>Mes</span><select data-k="m"'+(f.r||f.y===""?" disabled":"")+'>'+o("","Todos",f.m)+MESN.map((n,i)=>o(i,n,f.m)).join("")+'</select></label>'+
+    '<button type="button" class="fil-b'+(f.r?" on":"")+'" data-k="r" aria-pressed="'+f.r+'">Rango de fechas</button>'+
+    (filActivo(f)?'<button type="button" class="fil-x" data-k="x">Ver todo</button>':'')+'</div>'+
+    (f.r?'<div class="fil-r"><label class="fil-s"><span>Desde</span><input type="date" data-k="d" value="'+esc(f.d)+'"'+(f.h?' max="'+esc(f.h)+'"':'')+'></label><label class="fil-s"><span>Hasta</span><input type="date" data-k="h" value="'+esc(f.h)+'"'+(f.d?' min="'+esc(f.d)+'"':'')+'></label></div>':'')+
+    '</div>'}
+document.addEventListener("change",e=>{const w=e.target.closest(".fil");if(!w)return;const f=FIL[w.dataset.fil],k=e.target.dataset.k;
+  if(k==="y"){f.y=e.target.value===""?"":+e.target.value;if(f.y==="")f.m=""}else if(k==="m")f.m=e.target.value===""?"":+e.target.value;else if(k==="d"||k==="h")f[k]=e.target.value;render()});
+document.addEventListener("click",e=>{const b=e.target.closest(".fil button");if(!b)return;const w=b.closest(".fil"),f=FIL[w.dataset.fil];
+  if(b.dataset.k==="r"){f.r=!f.r;if(!f.r){f.d="";f.h=""}}else if(b.dataset.k==="x")Object.assign(f,{y:"",m:"",r:false,d:"",h:""});render()});
+
 const msgs=()=>Object.values(ERR).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(m=>'<div class="state">'+esc(m)+'</div>').join("");
 
 const VIEWS={
@@ -308,20 +361,29 @@ inicio(M){
    '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Qué vendí más</h2>'+(VS.map(([s,v])=>'<div class="row"><span class="a">'+esc(s)+'</span><span class="b">'+esc(fmt(v))+'</span><div class="bar2"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%"></i></div></div>').join("")||'<div class="empty">Todavía no hay ventas confirmadas.</div>')+'</div></div>';
 },
 trabajos(M){
-  return '<div class="sech"><h2>Trabajos</h2><a class="btn" href="#nuevo">＋ Nuevo trabajo</a></div><div class="line">'+STAGES.map(([k,l,c])=>{let js=M.jobs.filter(j=>j.est===k);const n=js.length;
+  const f=FIL.trabajos,J=M.jobs.filter(j=>enFil(j.fecha,f));
+  return '<div class="sech"><h2>Trabajos</h2><a class="btn" href="#nuevo">＋ Nuevo trabajo</a></div>'+
+   (M.jobs.length?filtro("trabajos",M.jobs.map(j=>j.fecha))+'<p class="note fil-n">'+J.length+(J.length===1?" trabajo":" trabajos")+' · cargados '+esc(filTxt(f)==="todo"?"en cualquier fecha":filTxt(f))+'</p>':'')+
+   '<div class="line">'+STAGES.map(([k,l,c])=>{let js=J.filter(j=>j.est===k);const n=js.length;
     js=k==="Entregado"?js.sort((a,b)=>(b.fecha||0)-(a.fecha||0)).slice(0,8):js.sort((a,b)=>(a.ent||9e15)-(b.ent||9e15));
     return '<div class="col"><div class="colh"><span><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+n+'</b></div>'+(js.map(j=>ticket(j,c)).join("")||'<div class="empty">Sin trabajos acá</div>')+'</div>'}).join("")+'</div>'+
-   (()=>{const can=M.jobs.filter(j=>j.est==="Cancelado");return can.length?'<p class="note" style="margin-top:12px">'+can.length+' cancelado(s): '+can.map(j=>'<a href="#" data-job="'+esc(j.nro)+'">#'+esc(j.nro)+'</a>').join(", ")+'</p>':""})();
+   (()=>{const can=J.filter(j=>j.est==="Cancelado");return can.length?'<p class="note" style="margin-top:12px">'+can.length+' cancelado(s): '+can.map(j=>'<a href="#" data-job="'+esc(j.nro)+'">#'+esc(j.nro)+'</a>').join(", ")+'</p>':""})();
 },
 nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+[["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]].map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
 plata(M){
-  const L=M.mes.slice().sort((a,b)=>(b.d||0)-(a.d||0));
-  return '<div class="sech"><h2>Plata de este mes</h2><div class="acts"><button class="btn g" type="button" data-new="cobro">＋ Entró plata</button><button class="btn r" type="button" data-new="mov">＋ Salió plata</button></div></div><div class="card">'+(L.map(c=>'<div class="row"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">Todavía no hay movimientos este mes.</div>')+'</div>'+
+  const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)).sort((a,b)=>(b.d||0)-(a.d||0));
+  const e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
+  return '<div class="sech"><h2>Plata</h2><div class="acts"><button class="btn g" type="button" data-new="cobro">＋ Entró plata</button><button class="btn r" type="button" data-new="mov">＋ Salió plata</button></div></div>'+
+   filtro("plata",M.caja.map(c=>c.d))+
+   '<div class="res"><div><span>Entró</span><b style="color:var(--grn)">'+esc(fmt(e))+'</b></div><div><span>Salió</span><b style="color:var(--red)">'+esc(fmt(s))+'</b></div><div><span>Quedó</span><b>'+esc(fmt(e-s))+'</b></div></div>'+
+   '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f)==="todo"?"todas las fechas":filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
    '<p class="note" style="margin-top:10px">Saldo de caja total: '+esc(fmt(M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)))+' (sin el saldo inicial de Ajustes).</p>';
 },
 pagos(M){
-  const g={};M.ven.forEach(v=>{const s=sem(v)[0];(g[s]=g[s]||[]).push(v)});
-  return '<div class="sech"><h2>Pagos</h2><button class="btn a" type="button" data-new="ven">＋ Nuevo pago a vencer</button></div>'+["Vencido","Vence pronto","En término","Pagado"].filter(k=>g[k]).map(k=>'<h3 style="font-size:16px;margin:16px 0 8px">'+k+'</h3><div class="card">'+g[k].sort((a,b)=>(a.d||0)-(b.d||0)).map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+(v.cuota?" · cuota "+esc(v.cuota):"")+'</span></div>'}).join("")+'</div>').join("")+(M.ven.length?"":'<div class="empty">No hay pagos cargados. Cargá los planes de pago, IVA y Rentas con "Nuevo pago a vencer".</div>');
+  const f=FIL.pagos,V=M.ven.filter(v=>enFil(v.d,f));const g={};V.forEach(v=>{const s=sem(v)[0];(g[s]=g[s]||[]).push(v)});
+  return '<div class="sech"><h2>Pagos</h2><button class="btn a" type="button" data-new="ven">＋ Nuevo pago a vencer</button></div>'+
+   (M.ven.length?filtro("pagos",M.ven.map(v=>v.d))+'<p class="note fil-n">'+V.length+(V.length===1?" pago":" pagos")+' · vencen '+esc(filTxt(f)==="todo"?"en cualquier fecha":filTxt(f))+(V.length?' · '+esc(fmt(V.reduce((a,v)=>a+v.monto,0))):'')+'</p>'+(V.length?"":'<div class="empty">No hay pagos que venzan en esas fechas.</div>'):'')+
+   ["Vencido","Vence pronto","En término","Pagado"].filter(k=>g[k]).map(k=>'<h3 style="font-size:16px;margin:16px 0 8px">'+k+'</h3><div class="card">'+g[k].sort((a,b)=>(a.d||0)-(b.d||0)).map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+(v.cuota?" · cuota "+esc(v.cuota):"")+'</span></div>'}).join("")+'</div>').join("")+(M.ven.length?"":'<div class="empty">No hay pagos cargados. Cargá los planes de pago, IVA y Rentas con "Nuevo pago a vencer".</div>');
 },
 clientes(M){
   return '<div class="sech"><h2>Clientes</h2><button class="btn b" type="button" data-new="cli">＋ Nuevo cliente</button></div><div class="card">'+(M.cli.map(c=>{const js=M.jobs.filter(j=>j.cli===c.n);const debe=js.reduce((a,j)=>a+j.saldo,0),comp=js.filter(j=>j.conf).reduce((a,j)=>a+j.pr,0);
