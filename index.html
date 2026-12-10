@@ -691,7 +691,8 @@ function portada(){
         (columnas: Tema | Palabras clave | Respuesta | Cargó | Fecha). Es como cada socio "alimenta" al agente.
      2) El perfil (comercio, dueño, Gmail, teléfono).
      3) Los números que ya calcula la app (me deben, plata del mes, vencimientos, trabajos).
-   Lo que no sabe responder lo anota en la pestaña "Preguntas" (Fecha | Gmail | Pregunta | Estado) para que un socio lo vea,
+   Lo que no sabe responder lo anota en la pestaña "Preguntas" (Fecha | Gmail | Pregunta | Estado | Comercio | Avisado); un Apps Script del backoffice
+   les manda un mail a los administradores con el asunto = nombre del comercio, y se responde desde el backoffice,
    y queda también en este navegador (netto.preguntas).
    HOY es modo prueba sin IA: reglas fijas. Para conectar Claude, reemplazar responder() por una llamada a un servidor intermedio
    (Supabase o Cloudflare) que guarde la clave y le pase al modelo el perfil, los números y la pestaña "Agente". */
@@ -792,8 +793,9 @@ async function responder(t){
   // No sabe: lo anota para los socios
   const reg={fecha:new Date().toISOString(),gmail:chatP.mail,pregunta:t};
   try{const l=JSON.parse(localStorage.getItem("netto.preguntas")||"[]");l.push(reg);localStorage.setItem("netto.preguntas",JSON.stringify(l.slice(-200)))}catch(e){}
-  try{await window.nettoHoja.agregar("Preguntas!A:D",[[new Date().toLocaleString("es-AR"),chatP.mail,t,"Sin responder"]])}catch(e){}
-  return{txt:"Todavía no sé responder eso. Lo anoté para que un socio de Netto lo vea y me enseñe la respuesta.",sug:["¿Qué podés hacer?"]}}
+  // Columna E = comercio. La columna F (Avisado) la completa el aviso por mail del backoffice (Apps Script).
+  try{await window.nettoHoja.agregar("Preguntas!A:E",[[new Date().toLocaleString("es-AR"),chatP.mail,t,"Sin responder",chatP.comercio]])}catch(e){}
+  return{txt:"Todavía no sé responder eso. Ya les avisé a los socios de Netto: apenas me enseñen la respuesta, te la puedo dar.",sug:["¿Qué podés hacer?"]}}
 
 $("ttl").addEventListener("click",perfil);
 $("salir").addEventListener("click",salir);
