@@ -153,7 +153,10 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
   .brand .sub:not(.cta) .nom{display:none}
   .brand .sub:not(.cta) .ini{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.55);font:700 17px Archivo,sans-serif}
   .brand .sub.cta{font-size:13px;padding:7px 12px;margin-left:0;white-space:nowrap}
-  .bar{align-items:center}
+  /* Botones de la derecha: misma altura total que el bloque logo + Netto (uno arriba del otro, mismo estilo) */
+  .bar{align-items:stretch}
+  .bar>span{flex-direction:column;flex-wrap:nowrap;gap:4px;justify-content:space-between}
+  .bar>span .ic{flex:1;min-height:0;padding:0 10px;font-size:12px;line-height:1;border-radius:8px}
 }
 .in2[readonly]{opacity:.7;cursor:not-allowed}
 .fixo{display:flex;gap:8px;align-items:flex-end}.fixo .fl{flex:1}
