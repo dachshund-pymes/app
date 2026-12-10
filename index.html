@@ -121,6 +121,18 @@ textarea.in2{min-height:72px}
 .res>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column}
 .res span{font-size:12px;color:var(--mute)}.res b{font:800 18px Archivo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.fil-b,.fil-x{flex:1 1 auto}.res b{font-size:15px}}
+/* Celular: los indicadores en una sola fila deslizable (antes ocupaban media pantalla) y lugar abajo para el botón del chat */
+@media(max-width:600px){
+  .top{padding-bottom:16px}.hero{margin-top:14px}
+  .kpis{display:flex;overflow-x:auto;gap:8px;margin:12px calc(-1*max(4vw,16px)) 0;padding:0 max(4vw,16px);scroll-snap-type:x proximity;scrollbar-width:none}
+  .kpis::-webkit-scrollbar{display:none}
+  .kpi{flex:0 0 auto;min-width:112px;padding:8px 12px;border-radius:12px;scroll-snap-align:start}
+  .kpi .l{font-size:12px}.kpi .num{font-size:19px}
+  body{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+  .sech .btn{min-height:40px;padding:0 14px}
+}
+/* Con un formulario o ventana abierta, el botón del chat no tapa los campos */
+body:has(.ov) .nc-btn,body:has(.lg) .nc-btn,body:has(.ent) .nc-btn{display:none}
 @media(max-width:900px){.line{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.line{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:1fr}}
 #login{background:#fff;color:#6D28D9;border-color:#fff}
