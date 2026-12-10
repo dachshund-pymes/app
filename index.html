@@ -176,6 +176,16 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .nc-m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
 .nc-m.u{align-self:flex-end;background:var(--vi);color:#fff;border-bottom-right-radius:4px}
 .nc-m.esc{color:var(--mute);font-style:italic}
+.nc-card{align-self:stretch;background:var(--card);border:1.5px solid var(--vi);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.nc-card h4{margin:0;font:700 15px Archivo,sans-serif;color:var(--vi)}
+.nc-card label{display:flex;flex-direction:column;gap:3px;font-weight:600;color:var(--mute);font-size:12px;min-width:0}
+.nc-card input:not([type=checkbox]),.nc-card select{min-height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font:inherit;font-size:16px;color:inherit;width:100%;box-sizing:border-box}
+.nc-card .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nc-card label.chk{flex-direction:row;align-items:center;gap:8px;color:inherit;font-size:13px}.nc-card label.chk input{width:18px;height:18px;accent-color:var(--vi)}
+.nc-card .sub{margin:0;color:var(--mute);font-size:12px}.nc-card .er{color:#b42318;font-size:12px}.nc-card .er:empty{display:none}
+.nc-card .acts{display:flex;gap:8px}.nc-card .acts button{flex:1;min-height:40px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;border:1.5px solid var(--vi)}
+.nc-card .ok{background:var(--vi);color:#fff}.nc-card .no{background:var(--card);color:var(--vi)}
+.nc-card.hecho{opacity:.7;border-color:var(--line)}
 .nc-sug{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:var(--bg)}
 .nc-sug button{border:1px solid var(--vi);color:var(--vi);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .nc-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
@@ -418,6 +428,32 @@ function detailVen(r){
 
 /* ---------- conexión con la planilla ---------- */
 async function call(tool,input){if(!mcp)throw{code:"no_mcp"};return mcp.callTool(SV,tool,input)}
+/* Para el chat: el agente registra lo que le cuenta el cliente, con el MISMO formato que los formularios de la app.
+   Google Calendar: se pide el permiso calendar.events recién cuando el cliente quiere agendar algo. */
+const CAL_SCOPE="https://www.googleapis.com/auth/calendar.events";
+window.nettoRegistrar={
+  listo:()=>!!mcp,
+  listas:{SERV,EST,CAT_IN,CAT_OUT,MED,ORG,TIPCLI},
+  error:e=>werr(e),
+  caja:async m=>{await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[m.fecha,m.tipo,m.cat,m.nro||"",m.quien||"",m.med,Number(m.imp),uid(),""]]});await refresh()},
+  vencimiento:async v=>{await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",v.fecha,v.monto===""||v.monto==null?"":Number(v.monto),v.cuota||"","Pendiente",v.notas||""]]});await refresh()},
+  pagarVencimiento:async v=>{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]})},
+  trabajo:async t=>{const fresh=await readAll();
+    if(!fresh.L.some(c=>String(c["Cliente"]).trim().toLowerCase()===t.cli.toLowerCase()))await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[t.cli,"","Particular"]]});
+    const nro=Math.max(0,...fresh.T.map(x=>Number(String(x["Nro"]).trim())||0))+1;
+    await call("append_values",{spreadsheetId:SID,range:"Trabajos!A1",values:[[nro,ddmmyyyy(today),t.cli,t.serv,t.desc||"",t.cant===""||t.cant==null?"":Number(t.cant),t.ent||"",t.est,Number(t.pr),0,0,"",t.notas||""]]});
+    await refresh();return nro},
+  cliente:async c=>{const fresh=await readAll();if(fresh.L.some(x=>String(x["Cliente"]).trim().toLowerCase()===c.n.toLowerCase()))throw{code:"form",message:"Ese cliente ya está cargado."};
+    await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[c.n,c.wa||"",c.tipo||"Particular"]]});await refresh()},
+  calendario:async ev=>{const t=mcp&&mcp.token&&mcp.token();if(!t)throw{code:"needs_reauth"};
+    let r;try{r=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(ev)})}catch(e){throw{code:"server_unavailable"}}
+    if(r.ok)return r.json();let s="";try{s=await r.text()}catch(e){}
+    if(r.status===401)throw{code:"needs_reauth"};
+    if(/accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i.test(s))throw{code:"api_off"};
+    if(r.status===403)throw{code:"sin_permiso"};
+    throw{code:"upstream_error"}},
+  pedirCalendario:()=>{if(mcp)mcp.login(CAL_SCOPE)}
+};
 async function readAll(){const out={};for(const [k,range] of Object.entries(RANGES)){const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}return out}
 async function checkRow(sheet,r,col,expect){const res=await call("get_values",{spreadsheetId:SID,range:sheet+"!"+col+r},{cache:false});const v=res.payload?.values?.[0]?.[0];if(String(v??"").trim()!==String(expect).trim())throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
 function werr(e){const c=e&&e.code;
@@ -459,13 +495,13 @@ function googleSheets(){
     if(h.get("access_token")||h.get("error")){
       let st=null;try{st=sessionStorage.getItem("netto_state");sessionStorage.removeItem("netto_state")}catch(e){}
       if(h.get("access_token")&&st&&h.get("state")===st){tok=h.get("access_token");exp=Date.now()+((+h.get("expires_in")||3600)-120)*1000;try{localStorage.setItem(KEY,JSON.stringify({tok,exp}))}catch(e){}}
-      else backErr=h.get("error")||"state";
+      else{backErr=h.get("error")||"state";/* si no dio un permiso extra (por ejemplo Calendar), sigue con el ingreso que ya tenía */try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
       history.replaceState(null,"",REDIR+"#inicio");
     }else{try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
     return Promise.resolve()}
-  function login(){
+  function login(extra){
     const st=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem("netto_state",st)}catch(e){}
-    const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE,include_granted_scopes:"true",state:st});
+    const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE+(typeof extra==="string"&&extra?" "+extra:""),include_granted_scopes:"true",state:st});
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString());
     return new Promise(()=>{})}
   async function api(method,range,suffix,body){
@@ -481,7 +517,7 @@ function googleSheets(){
     if(tool==="append_values")return api("POST",i.range,":append"+W+"&insertDataOption=INSERT_ROWS",{values:i.values}).then(j=>({payload:j}));
     return Promise.reject({code:"tool_error"})}
   function watchTool(s,tool,i,cb,o){let on=true;const run=()=>callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})});run();const t=setInterval(run,(o&&o.refetchInterval)||120000);return()=>{on=false;clearInterval(t)}}
-  return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr}
+  return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
 }
 (async()=>{
   const lb=$("login");
@@ -729,14 +765,15 @@ function burbuja(txt,quien,extra){const m=document.createElement("div");m.classN
 function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
 function saludo(){
   const nom=(chatP.dueno||"").split(" ")[0];
-  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+". Te ayudo con los números del comercio: cuánto te deben, cómo venís este mes y qué vence.","a");
-  sugerir(["¿Cómo vengo este mes?","¿Cuánto me deben?","¿Qué vence esta semana?","¿Qué trabajos están atrasados?"])}
+  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+". Te ayudo con los números del comercio: cuánto te deben, cómo venís este mes y qué vence. También podés contarme lo que pasó («vendí hoy 150.000 a Tanza», «pagué la luz 30 mil», «el 20 vence el IVA») y lo anoto por vos.","a");
+  sugerir(["¿Cómo vengo este mes?","¿Cuánto me deben?","¿Qué vence esta semana?","¿Qué podés hacer?"])}
 async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
 async function preguntar(t){
   burbuja(t,"u");$("ncSug").innerHTML="";const esp=burbuja("Escribiendo…","a","esc");
   await new Promise(r=>setTimeout(r,350));if(!baseLeida)await cargarBase();
   let r;try{r=await responder(t)}catch(e){r={txt:"Tuve un problema para leer tus datos. Probá de nuevo en un rato."}}
-  esp.remove();burbuja(r.txt,"a");if(r.sug)sugerir(r.sug)}
+  esp.remove();if(r.card){tarjeta(r.card);return}if(r.txt)burbuja(r.txt,"a");if(r.sug)sugerir(r.sug);
+  if(r.permisoCal){const s=$("ncSug");s.innerHTML='<button type="button">Dar permiso a Google Calendar</button>';s.querySelector("button").onclick=()=>window.nettoRegistrar.pedirCalendario()}}
 
 /* Enseñarle a Netto con un Excel (.xlsx) o CSV: se lee en el navegador (NettoExcel), se muestra qué aprendería y,
    si el dueño confirma, se agrega a la pestaña "Agente" de su planilla (Tema | Palabras clave | Respuesta | Cargó | Fecha). */
@@ -760,6 +797,11 @@ async function excelAlChat(f){
 
 async function responder(t){
   const q=N(t),pal=q.split(/[^a-z0-9ñ]+/).filter(w=>w.length>2);
+  // 0) Lo que el cliente le cuenta para registrar (ingreso, gasto, pago a vencer, cobro, trabajo, cliente): se propone y él confirma
+  const it=interpretar(t);
+  if(it){if(!window.nettoRegistrar.listo())return{txt:"Para anotarlo necesito entrar a tu planilla. Tocá «Actualizar saldos» arriba (si hace falta, volvé a entrar con Google) y contámelo de nuevo."};
+    if(it.tipo==="permisoCal")return{txt:"Con tu permiso agendo en tu Google Calendar los vencimientos, deudas y cobros que me cuentes, en la fecha que elijas, con aviso. Solo creo eventos: no leo tu agenda.",permisoCal:true};
+    return{card:it}}
   // 1) Lo que cargaron los socios
   if(base&&base.length){let mejor=null,pts=0;
     base.forEach(f=>{const claves=N((f["Palabras clave"]||"")+","+(f["Tema"]||"")).split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
@@ -768,7 +810,7 @@ async function responder(t){
     if(mejor&&pts>=2)return{txt:String(mejor["Respuesta"]).trim()}}
   const has=(...w)=>w.some(x=>q.includes(x));
   if(has("hola","buen dia","buenas","buenos")&&q.length<25)return{txt:"¡Hola! ¿En qué te ayudo?",sug:["¿Cómo vengo este mes?","¿Cuánto me deben?"]};
-  if(has("ayuda","que podes","que sabes","que haces"))return{txt:"Por ahora te puedo decir:\n• Cómo venís este mes (lo que entró y salió)\n• Cuánto te deben y quiénes\n• Qué pagos vencen pronto\n• Qué trabajos están atrasados o en curso\n• Los datos de tu perfil\nLo que no sé, se lo paso a un socio de Netto."};
+  if(has("ayuda","que podes","que sabes","que haces"))return{txt:"Por ahora te puedo decir:\n• Cómo venís este mes (lo que entró y salió)\n• Cuánto te deben y quiénes\n• Qué pagos vencen pronto\n• Qué trabajos están atrasados o en curso\n• Los datos de tu perfil\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí hoy 150.000 a Tanza por transferencia» → ingreso\n• «Pagué 30 mil de luz» → gasto\n• «El 20/12 vence el IVA, 80.000» → pago a vencer, y lo agendo en tu Google Calendar\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga 50.000 el viernes» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n• «Nuevo cliente: Tanza» → cliente\nLo que no sé, se lo paso a un socio de Netto.",sug:["Vendí hoy 150.000","Conectar Google Calendar"]};
   if(has("dueno","perfil","mis datos","telefono","gmail","correo","mail"))return{txt:"Tu perfil:\n• Comercio: "+chatP.comercio+"\n• Dueño: "+chatP.dueno+"\n• Gmail: "+chatP.mail+"\n• Teléfono: "+(chatP.telefono||"—")+(chatP.telefonoValidado?"":" (sin validar)")+"\nEl comercio y el dueño los cambiás tocando el nombre arriba; el Gmail y el teléfono, con «Solicitar edición»."};
   const X=window.nettoDatos?window.nettoDatos():null;
   const pideNum=has("deb","deuda","cobrar","cobro","mes","vengo","vendi","venta","gan","resultado","plata","caja","entro","salio","gasto","vence","venc","pagar","pago","impuesto","atras","demor","curso","trabajo","pedido","consejo","recomend");
@@ -800,6 +842,186 @@ async function responder(t){
   try{await window.nettoHoja.agregar("Preguntas!A:E",[[new Date().toLocaleString("es-AR"),chatP.mail,t,"Sin responder",chatP.comercio]])}catch(e){}
   return{txt:"Todavía no sé responder eso. Ya les avisé a los socios de Netto: apenas me enseñen la respuesta, te la puedo dar.",sug:["¿Qué podés hacer?"]}}
 
+/* ===== El agente registra lo que le cuenta el cliente =====
+   "Vendí hoy 150.000 a Tanza por transferencia", "pagué 30 mil de luz", "el 20/12 vence el IVA, 80.000",
+   "ya pagué el IVA", "Juan me paga 50.000 el viernes", "me encargaron 500 tarjetas para Tanza por 40.000", "nuevo cliente ...".
+   El agente PROPONE una tarjeta con los datos que entendió; el dueño los corrige y confirma (nunca se guarda sin confirmar).
+   Se guarda con el mismo formato que los formularios de la app (window.nettoRegistrar). Los vencimientos y cobros
+   se pueden agendar en el Google Calendar del dueño, en la fecha que él elija; el permiso se pide la primera vez. */
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DIAS=["domingo","lunes","martes","miercoles","jueves","viernes","sabado"];
+const hoy0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const masDias=(x,n)=>{const y=new Date(x);y.setDate(y.getDate()+n);return y};
+const aDMY=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
+const aISO=d=>d?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):"";
+const deISO=s=>{const m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+const pesos=n=>"$"+Math.round(n).toLocaleString("es-AR");
+const AVISOS=[["El mismo día (9 h)",0],["1 día antes",1440],["3 días antes",4320],["1 semana antes",10080]];
+
+function sacarFecha(q,futuro){
+  const H=hoy0();
+  const conAnio=(dd,mm,aa)=>{const y=aa?(+aa<100?2000+ +aa:+aa):H.getFullYear();let r=new Date(y,mm,dd);
+    if(!aa){if(futuro&&r<H)r=new Date(y+1,mm,dd);if(!futuro&&r>masDias(H,1))r=new Date(y-1,mm,dd)}return r};
+  const semana=w=>{let d=w-H.getDay();if(futuro){if(d<=0)d+=7}else if(d>0)d-=7;return masDias(H,d)};
+  const delMes=dd=>{let r=new Date(H.getFullYear(),H.getMonth(),dd);if(futuro&&r<H)r=new Date(H.getFullYear(),H.getMonth()+1,dd);if(!futuro&&r>H)r=new Date(H.getFullYear(),H.getMonth()-1,dd);return r};
+  const reglas=[[/\bpasado manana\b/,()=>masDias(H,2)],[/\banteayer\b/,()=>masDias(H,-2)],[/\bayer\b/,()=>masDias(H,-1)],[/\bmanana\b/,()=>masDias(H,1)],[/\bhoy\b/,()=>new Date(H)],
+    [/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/,m=>conAnio(+m[1],+m[2]-1,m[3])],
+    [new RegExp("\\b(\\d{1,2}) de ("+MESES.join("|")+")(?: de (\\d{4}))?"),m=>conAnio(+m[1],MESES.indexOf(m[2]),m[3])],
+    [new RegExp("\\b(?:el |este |el proximo |proximo |el pasado )?("+DIAS.join("|")+")\\b"),m=>semana(DIAS.indexOf(m[1]))],
+    [/\b(?:el|para el|hasta el) (\d{1,2})\b(?!\s*(?:mil|k|lucas?|millon|millones|[.,]\d|%|tarjeta|unidad|hoja|sello|talonario))/,m=>delMes(+m[1])]];
+  for(const [r,f] of reglas){const m=q.match(r);if(m){const d=f(m);if(d&&!isNaN(d))return{d,q:q.replace(m[0]," ")}}}
+  return{d:null,q}}
+function sacarMonto(q){
+  const r=/(\$\s*)?(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,(\d{1,2}))?\s*(millones|millon|mil|lucas|luca|k)?\b/g;let m,mejor=null;
+  while((m=r.exec(q))){let n=parseFloat(m[2].replace(/[.\s]/g,"")+(m[3]?"."+m[3]:""));const u=m[4]||"";
+    if(/^millon/.test(u))n*=1e6;else if(u==="mil"||u==="k"||/^luca/.test(u))n*=1000;
+    if(!(m[1]||u||n>=100))continue;if(!mejor||n>mejor)mejor=n}
+  return mejor}
+function sacarMedio(q){if(/mercado ?pago|\bmp\b/.test(q))return"Mercado Pago";if(/transf/.test(q))return"Transferencia";if(/tarjeta|debito|credito|posnet/.test(q))return"Tarjeta";
+  if(/cuenta corriente|fiado|a cuenta|cta cte/.test(q))return"Cuenta corriente";if(/efectivo|cash|en mano/.test(q))return"Efectivo";return""}
+const NO_NOMBRE=new Set(["iva","iibb","arca","afip","rentas","ganancias","monotributo","mercado pago","netto","hoy","ayer"].concat(MESES,DIAS));
+function sacarQuien(t,lista){const q=N(t);
+  const k=(lista||[]).filter(c=>c&&c.length>2&&q.includes(N(c))).sort((a,b)=>b.length-a.length)[0];if(k)return k;
+  const rx=/\b(?:a|al|a la|para|de|del|me pag[oó]|me pagaron|le pagu[eé] a)\s+([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.&'-]*(?:\s+(?:[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.&'-]*|de|del|y))*)/g;let m;
+  while((m=rx.exec(t))){const n=m[1].replace(/\s+(de|del|y)$/,"").trim();if(!NO_NOMBRE.has(N(n)))return n}
+  const m2=t.match(/^\s*([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)*)\s+me\s+(?:debe|paga|pag[oó]|va a pagar)/);
+  return m2&&!NO_NOMBRE.has(N(m2[1]))?m2[1]:""}
+function enLista(v,l,def){return l.includes(v)?v:(def!==undefined?def:l[l.length-1])}
+function catIngreso(q,L){return enLista(/\bsena\b|anticipo|adelanto/.test(q)?"Seña":/cobr|vend|venta|trabajo|factur|me pag/.test(q)?"Cobro de trabajo":"Otro ingreso",L.CAT_IN)}
+function catGasto(q,L){const R=[[/papel|insumo|tinta|toner|resma|material|mercader|stock/,"Papel e insumos"],[/tercer/,"Tercerizados"],[/alquiler/,"Alquiler"],
+  [/\bluz\b|internet|\bagua\b|\bgas\b|telefono|celular|servicio/,"Servicios (luz, internet)"],[/impuesto|\biva\b|iibb|ingresos brutos|arca|afip|monotributo|ganancias|rentas|\btasa\b|municip/,"Impuestos"],
+  [/sueldo|empleado|aguinaldo|jornal/,"Sueldos"],[/mantenimiento|arregl|repar/,"Mantenimiento"],[/retir|para mi\b|personal|para casa/,"Retiro del dueño"]];
+  for(const [r,c] of R)if(r.test(q))return enLista(c,L.CAT_OUT);return L.CAT_OUT[L.CAT_OUT.length-1]}
+function organismo(q,L){return enLista(/\biva\b|arca|afip|monotributo|ganancias|autonomo/.test(q)?"ARCA":/iibb|ingresos brutos|rentas|\batp\b/.test(q)?"Rentas":/municip|\btasa\b/.test(q)?"Municipalidad":/banco|prestamo|tarjeta|credito/.test(q)?"Banco":"Otro",L.ORG)}
+function concepto(q,t,quien){const I=[[/\biva\b/,"IVA"],[/iibb|ingresos brutos/,"Ingresos Brutos"],[/monotributo/,"Monotributo"],[/ganancias/,"Ganancias"],[/autonomo/,"Autónomos"],[/plan de pago/,"Plan de pago"],
+  [/alquiler/,"Alquiler"],[/\bluz\b/,"Luz"],[/internet/,"Internet"],[/\btasa\b|municip/,"Tasa municipal"],[/prestamo/,"Préstamo"],[/tarjeta/,"Tarjeta de crédito"],[/sueldo/,"Sueldos"]];
+  let c="";for(const [r,n] of I)if(r.test(q)){c=n;break}
+  const cu=q.match(/cuota\s*(\d+)\s*(?:de|\/)\s*(\d+)/);if(cu)c=(c||"Cuota")+" "+cu[1]+"/"+cu[2];
+  if(!c&&quien)c=(/\bdebo\b|deuda/.test(q)?"Deuda con ":"Pago a ")+quien;return c||"Pago pendiente"}
+
+function interpretar(t){
+  const L=window.nettoRegistrar&&window.nettoRegistrar.listas;if(!L)return null;
+  const q0=N(t).trim();
+  if(/^(que|cuanto|cuantos|cuantas|cual|cuales|como|cuando|hay|tengo)\b.*\?\s*$|^(cuanto|cuantos|que|cual|cuales|como)\b/.test(q0)&&!/registr|anot|carg|agend/.test(q0))return null;
+  if(/(conectar|vincular|usar|dar permiso|activar).*(calendar|calendario)|^(google )?calendar$/.test(q0))return{tipo:"permisoCal"};
+  const X=window.nettoDatos?window.nettoDatos():null,M=X&&X.listo?X.M:null;
+  const clientes=M?M.cli.map(c=>c.n):[];
+  // Cliente nuevo
+  if(/(nuevo cliente|cliente nuevo|agrega(r|me)? (a )?(un )?cliente|anota(r|me)? (a )?(un )?cliente|carga(r|me)? (a )?(un )?cliente)/.test(q0)){
+    const n=(t.match(/cliente(?:\s+nuevo)?[:,]?\s+([^\d,.;]+?)(?=[,.;]|\s+(?:tel|wsp|whatsapp|cel|que|es)\b|\s*\d|$)/i)||[])[1]||"";
+    const wa=(t.replace(/[\s-]/g,"").match(/\+?\d{10,13}/)||[""])[0].replace(/\D/g,"");
+    const tipo=/empresa|\bs\.?a\.?\b|srl/.test(q0)?"Empresa":/comercio|negocio|local/.test(q0)?"Comercio":/municip|gobierno|estado|ministerio/.test(q0)?"Estado":/escuela|club|iglesia|institu/.test(q0)?"Institución":"Particular";
+    return{tipo:"cliente",d:{n:n.trim(),wa,tipo:enLista(tipo,L.TIPCLI,"Particular")}}}
+  const fut=/(vence|vencimiento|tengo que|hay que|debo|deuda|cuota|plan de pago|a pagar|pagar el|me paga|me va a pagar|me pagan|me debe|cobrar|para el|entrega|encarg|pedido|presupuest)/.test(q0);
+  const {d,q}=sacarFecha(q0,fut);const imp=sacarMonto(q);const med=sacarMedio(q);
+  // Trabajo nuevo
+  if(/(me encarg|encargaron|encargo|nuevo trabajo|trabajo nuevo|me pidi|pedido de|presupuest)/.test(q0)){
+    const cant=(q.match(/\b(\d+(?:[.]\d{3})*)\s+(?!mil|k\b|lucas?|pesos|\$)[a-z]/)||[])[1];
+    const pr=(q.match(/(?:por|a|\$|precio|cobro|cobrar)\s*\$?\s*(\d{1,3}(?:[.\s]\d{3})+|\d+)\s*(mil|k|lucas?)?/)||[]);
+    let precio=pr[1]?parseFloat(pr[1].replace(/[.\s]/g,""))*(pr[2]?1000:1):imp;if(cant&&precio===Number(String(cant).replace(/\./g,"")))precio=null;
+    const serv=L.SERV.find(s=>N(s).split(" ").some(w=>w.length>4&&q0.includes(w.slice(0,w.length-1))))||"";
+    return{tipo:"trabajo",d:{cli:sacarQuien(t,clientes),serv,desc:t,cant:cant?String(cant).replace(/\./g,""):"",pr:precio||"",ent:d,est:/presupuest/.test(q0)?"Presupuestado":enLista("En producción",L.EST,L.EST[0])}}}
+  // Me tienen que pagar (recordatorio de cobro)
+  if(/(me debe|me deben|me va a pagar|me paga el|me pagan el|me paga\b|me pagan\b|tengo que cobrar|a cobrar|cobrar el)/.test(q0)&&imp&&!/me pag[oó]\b|me pagaron/.test(q0))
+    return{tipo:"cobrar",d:{quien:sacarQuien(t,clientes),imp,fecha:d}};
+  // Pagó un vencimiento que ya estaba cargado
+  if(/\b(ya )?(pague|pagamos|abone|aboné|cancele)\b/.test(q0)&&M){
+    const pend=M.ven.filter(v=>v.est==="Pendiente");
+    const v=pend.map(v=>({v,s:N(v.con).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!/^(de|del|las?|los?|plan|pago|mes)$/.test(w)).filter(w=>q0.includes(w)).length})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||((a.v.d||0)-(b.v.d||0)))[0];
+    if(v)return{tipo:"pagoVen",d:{v:v.v,imp:imp||v.v.monto||"",med,fecha:d&&d<=hoy0()?d:hoy0()}}}
+  // Vencimiento o deuda a pagar
+  if(/(vence|vencimiento|tengo que pagar|hay que pagar|tengo que abonar|\bdebo\b|deuda|cuota|plan de pago|a pagar|pagar el)/.test(q0)&&(imp||d)){
+    const quien=sacarQuien(t,[]);return{tipo:"ven",d:{con:concepto(q0,t,quien),org:organismo(q0,L),monto:imp||"",fecha:d}}}
+  // Gasto
+  if(imp&&/(pague|pagamos|gaste|gastamos|compre|compramos|abone|retire|saque|le pague|transferi a|gasto de|un gasto|egreso|salida)/.test(q0))
+    return{tipo:"caja",d:{tipo:"Egreso",imp,cat:catGasto(q0,L),quien:sacarQuien(t,clientes),med,fecha:d||hoy0()}};
+  // Ingreso
+  if(imp&&/(vend|venta|cobr|me pag|ingres|entro|entraron|entrada|sena|factur|recib|deposit)/.test(q0))
+    return{tipo:"caja",d:{tipo:"Ingreso",imp,cat:catIngreso(q0,L),quien:sacarQuien(t,clientes),med,fecha:d||hoy0()}};
+  return null}
+
+/* --- Tarjeta de confirmación dentro del chat --- */
+const opt=(l,sel)=>l.map(o=>'<option'+(o===sel?" selected":"")+'>'+esc(o)+'</option>').join("");
+const campo=(lab,html)=>'<label>'+esc(lab)+html+'</label>';
+function tarjeta(p){
+  const L=window.nettoRegistrar.listas,d=p.d||{},c=document.createElement("form");c.className="nc-card";c.noValidate=true;
+  const fecha=(n,v)=>'<input name="'+n+'" type="date" value="'+esc(aISO(v))+'">';
+  const monto=(n,v)=>'<input name="'+n+'" type="number" inputmode="decimal" min="0" step="any" value="'+esc(v===""||v==null?"":Math.round(v*100)/100)+'">';
+  const texto=(n,v,ph)=>'<input name="'+n+'" type="text" value="'+esc(v||"")+'"'+(ph?' placeholder="'+esc(ph)+'"':"")+'>';
+  const agenda=(on)=>'<label class="chk"><input type="checkbox" name="cal"'+(on?" checked":"")+'> Agendarlo en mi Google Calendar</label>'+campo("Aviso",'<select name="aviso">'+AVISOS.map(([t,m],i)=>'<option value="'+m+'"'+(i===1?" selected":"")+'>'+t+'</option>').join("")+'</select>');
+  let h="",ok="Registrar",intro="";
+  if(p.tipo==="caja"){intro=d.tipo==="Ingreso"?"Entendí que entró plata. Revisá y confirmá:":"Entendí que salió plata. Revisá y confirmá:";
+    h='<h4>'+(d.tipo==="Ingreso"?"Ingreso":"Gasto")+'</h4><div class="dos">'+campo("Tipo",'<select name="tipo">'+opt(["Ingreso","Egreso"],d.tipo)+'</select>')+campo("Importe ($)",monto("imp",d.imp))+'</div>'
+      +campo("Motivo",'<select name="cat">'+opt(d.tipo==="Ingreso"?L.CAT_IN:L.CAT_OUT,d.cat)+'</select>')+campo(d.tipo==="Ingreso"?"¿Quién te pagó?":"¿A quién le pagaste?",texto("quien",d.quien,"Cliente o proveedor (opcional)"))
+      +'<div class="dos">'+campo("Medio de pago",'<select name="med">'+opt(L.MED,d.med||"Efectivo")+'</select>')+campo("Fecha",fecha("fecha",d.fecha))+'</div>'}
+  else if(p.tipo==="ven"){intro="Lo anoto como un pago a vencer. Elegí la fecha y si querés que te lo agende:";
+    h='<h4>Pago a vencer</h4>'+campo("Qué hay que pagar",texto("con",d.con))+'<div class="dos">'+campo("Organismo",'<select name="org">'+opt(L.ORG,d.org)+'</select>')+campo("Monto ($)",monto("monto",d.monto))+'</div>'
+      +campo("Vence el",fecha("fecha",d.fecha))+agenda(true)}
+  else if(p.tipo==="pagoVen"){const v=d.v;intro="Lo marco como pagado y lo anoto como gasto:";ok="Marcar pagado";
+    h='<h4>Pagar: '+esc(v.con)+'</h4><p class="sub">'+esc((v.org?v.org+" · ":"")+(v.monto?pesos(v.monto):"sin monto")+(v.d?" · vencía el "+aDMY(v.d):""))+'</p>'
+      +'<div class="dos">'+campo("Importe pagado ($)",monto("imp",d.imp))+campo("Fecha",fecha("fecha",d.fecha))+'</div>'+campo("Medio de pago",'<select name="med">'+opt(L.MED,d.med||"Efectivo")+'</select>')}
+  else if(p.tipo==="cobrar"){intro="Te lo agendo para acordarte de cobrarlo:";ok="Agendar";
+    h='<h4>Recordatorio de cobro</h4>'+campo("¿Quién te tiene que pagar?",texto("quien",d.quien))+'<div class="dos">'+campo("Monto ($)",monto("imp",d.imp))+campo("¿Cuándo?",fecha("fecha",d.fecha))+'</div>'
+      +agenda(true).replace(/<label class="chk">.*?<\/label>/,"")+'<p class="sub">Queda en tu Google Calendar. Lo que te deben por trabajos ya lo sigo en Trabajos.</p>'}
+  else if(p.tipo==="trabajo"){intro="Lo cargo como trabajo nuevo. Revisá y confirmá:";
+    h='<h4>Trabajo nuevo</h4>'+campo("Cliente",texto("cli",d.cli))+campo("Servicio",'<select name="serv"><option value="">Elegí…</option>'+opt(L.SERV,d.serv)+'</select>')+campo("Descripción",texto("desc",d.desc))
+      +'<div class="dos">'+campo("Cantidad",'<input name="cant" type="number" inputmode="numeric" min="0" value="'+esc(d.cant)+'">')+campo("Precio ($)",monto("pr",d.pr))+'</div>'
+      +'<div class="dos">'+campo("Para cuándo",fecha("ent",d.ent))+campo("Estado",'<select name="est">'+opt(L.EST,d.est)+'</select>')+'</div>'}
+  else if(p.tipo==="cliente"){intro="Lo agrego a tus clientes:";
+    h='<h4>Cliente nuevo</h4>'+campo("Nombre",texto("n",d.n))+campo("WhatsApp",'<input name="wa" type="tel" inputmode="numeric" value="'+esc(d.wa)+'" placeholder="5493624000000">')+campo("Tipo",'<select name="tipo">'+opt(L.TIPCLI,d.tipo)+'</select>')}
+  burbuja(intro,"a");
+  c.innerHTML=h+'<div class="er" role="alert"></div><div class="acts"><button type="submit" class="ok">'+ok+'</button><button type="button" class="no">Cancelar</button></div>';
+  const box=$("ncMsgs");box.appendChild(c);box.scrollTop=box.scrollHeight;
+  const val=n=>{const e=c.querySelector('[name="'+n+'"]');return!e?"":e.type==="checkbox"?e.checked:e.value.trim()};
+  if(p.tipo==="caja")c.querySelector('[name="tipo"]').onchange=e=>{const i=e.target.value==="Ingreso";c.querySelector('[name="cat"]').innerHTML=opt(i?L.CAT_IN:L.CAT_OUT,i?"Cobro de trabajo":"");c.querySelector("h4").textContent=i?"Ingreso":"Gasto"};
+  const cerrar=(msg)=>{c.classList.add("hecho");c.querySelectorAll("input,select,button").forEach(e=>e.disabled=true);c.querySelector(".acts").innerHTML='<span class="sub">'+esc(msg)+'</span>'};
+  c.querySelector(".no").onclick=()=>{cerrar("Cancelado");burbuja("Listo, no guardé nada.","a")};
+  c.onsubmit=async e=>{e.preventDefault();const er=c.querySelector(".er");er.textContent="";const b=c.querySelector(".ok");if(b.disabled)return;
+    const need=(x,m)=>{if(!x)throw{code:"form",message:m}};const R=window.nettoRegistrar;
+    try{b.disabled=true;b.textContent="Guardando…";let msg="",ev=null;
+      if(p.tipo==="caja"){const imp=+val("imp"),f=deISO(val("fecha"));need(imp>0,"El importe tiene que ser mayor a 0.");need(f,"Falta la fecha.");
+        await R.caja({fecha:aDMY(f),tipo:val("tipo"),cat:val("cat"),quien:val("quien"),med:val("med"),imp});
+        msg="Listo: registré "+(val("tipo")==="Ingreso"?"un ingreso":"un gasto")+" de "+pesos(imp)+(val("quien")?(val("tipo")==="Ingreso"?" de ":" a ")+val("quien"):"")+" ("+val("cat")+", "+val("med")+") el "+aDMY(f)+". Ya está en Plata."}
+      else if(p.tipo==="ven"){const f=deISO(val("fecha"));need(val("con"),"Falta qué hay que pagar.");need(f,"Falta la fecha de vencimiento.");
+        await R.vencimiento({con:val("con"),org:val("org"),fecha:aDMY(f),monto:val("monto")});
+        msg="Listo: anoté "+val("con")+(val("monto")?" por "+pesos(+val("monto")):"")+", vence el "+aDMY(f)+". Ya está en Pagos.";
+        if(val("cal"))ev=eventoCal("Vence: "+val("con")+(val("monto")?" "+pesos(+val("monto")):""),"Pago a vencer de "+chatP.comercio+(val("org")?" ("+val("org")+")":"")+".",f,+val("aviso"))}
+      else if(p.tipo==="pagoVen"){const imp=+val("imp"),f=deISO(val("fecha"));need(imp>0,"El importe tiene que ser mayor a 0.");need(f,"Falta la fecha.");const v=d.v;
+        await R.pagarVencimiento(v);await R.caja({fecha:aDMY(f),tipo:"Egreso",cat:enLista(["ARCA","Rentas","Municipalidad"].includes(v.org)?"Impuestos":"Otros gastos",L.CAT_OUT),quien:v.org||v.con,med:val("med"),imp});
+        msg="Listo: "+v.con+" quedó pagado y anoté el gasto de "+pesos(imp)+" el "+aDMY(f)+"."}
+      else if(p.tipo==="cobrar"){const imp=+val("imp"),f=deISO(val("fecha"));need(val("quien"),"Falta quién te tiene que pagar.");need(f,"Falta la fecha.");
+        ev=eventoCal("Cobrar a "+val("quien")+(imp?" "+pesos(imp):""),"Recordatorio de cobro de "+chatP.comercio+".",f,+val("aviso"));msg=""}
+      else if(p.tipo==="trabajo"){const pr=val("pr");need(val("cli"),"Falta el cliente.");need(val("serv"),"Elegí el servicio.");need(pr!==""&&+pr>=0,"Falta el precio.");
+        const f=deISO(val("ent"));const nro=await R.trabajo({cli:val("cli"),serv:val("serv"),desc:val("desc"),cant:val("cant"),pr:+pr,ent:f?aDMY(f):"",est:val("est")});
+        msg="Listo: cargué el trabajo #"+nro+" para "+val("cli")+" por "+pesos(+pr)+(f?", para el "+aDMY(f):"")+". Ya está en Trabajos."}
+      else if(p.tipo==="cliente"){need(val("n"),"Falta el nombre.");const wa=val("wa").replace(/\D/g,"");need(!wa||wa.length>=10,"El WhatsApp tiene que tener código de país y de área (ej.: 5493624000000).");
+        await R.cliente({n:val("n"),wa,tipo:val("tipo")});msg="Listo: agregué a "+val("n")+" a tus clientes."}
+      cerrar(p.tipo==="cobrar"?"Agendando…":"Guardado ✓");if(msg)burbuja(msg,"a");
+      if(ev)await agendar(ev,p.tipo==="cobrar")}
+    catch(err){b.disabled=false;b.textContent=ok;er.textContent=err&&err.code==="form"?err.message:window.nettoRegistrar.error(err)}}}
+
+function eventoCal(titulo,desc,d,aviso){const iso=aISO(d),tz="America/Argentina/Buenos_Aires";
+  return{summary:titulo,description:desc+"\n\nAgendado desde Netto: https://dachshund-pymes.github.io/app/",start:{dateTime:iso+"T09:00:00",timeZone:tz},end:{dateTime:iso+"T09:30:00",timeZone:tz},
+    reminders:{useDefault:false,overrides:[{method:"popup",minutes:aviso||0},{method:"email",minutes:aviso||0}]},extendedProperties:{private:{netto:"1"}}}}
+const PEND="netto_cal_pend";
+async function agendar(ev,soloCal){
+  const cuando=ev.start.dateTime.slice(0,10).split("-").reverse().join("/");
+  try{await window.nettoRegistrar.calendario(ev);burbuja("📅 "+(soloCal?"Listo: ":"Además, ")+"lo agendé en tu Google Calendar para el "+cuando+" a las 9, con aviso.","a")}
+  catch(e){const c=e&&e.code;
+    if(c==="sin_permiso"){let l=[];try{l=JSON.parse(sessionStorage.getItem(PEND)||"[]")}catch(x){}l.push(ev);try{sessionStorage.setItem(PEND,JSON.stringify(l))}catch(x){}
+      burbuja("Para agendarlo necesito permiso para tu Google Calendar (solo para crear eventos). Te llevo a Google y volvés acá; apenas vuelvas, lo agendo."+(soloCal?"":" Lo demás ya quedó guardado."),"a");
+      const s=$("ncSug");s.innerHTML='<button type="button">Dar permiso a Google Calendar</button><button type="button">Ahora no</button>';const [si,no]=s.querySelectorAll("button");
+      si.onclick=()=>window.nettoRegistrar.pedirCalendario();no.onclick=()=>{s.innerHTML="";try{sessionStorage.removeItem(PEND)}catch(x){}burbuja("Dale, no lo agendo.","a")}}
+    else if(c==="api_off")burbuja("No lo pude agendar: Google Calendar todavía no está habilitado en Netto. Ya está pedido a los socios."+(soloCal?"":" Lo demás quedó guardado."),"a");
+    else burbuja("No pude agendarlo en tu Google Calendar ("+window.nettoRegistrar.error(e)+")."+(soloCal?"":" Lo demás quedó guardado."),"a")}}
+async function agendarPendientes(){let l=null;try{l=JSON.parse(sessionStorage.getItem(PEND)||"null")}catch(e){}if(!l||!l.length)return;
+  sessionStorage.removeItem(PEND);for(let i=0;i<30&&!(window.nettoRegistrar&&window.nettoRegistrar.listo());i++)await new Promise(r=>setTimeout(r,200));
+  let ok=0,falla=null;for(const ev of l){try{await window.nettoRegistrar.calendario(ev);ok++}catch(e){falla=e}}
+  if(ok)toast2("📅 Agendado en tu Google Calendar ("+ok+(ok===1?" evento":" eventos")+").");
+  else if(falla&&falla.code==="sin_permiso")toast2("No se dio el permiso para Google Calendar. Lo demás quedó guardado en Netto.");
+  else if(falla&&falla.code==="api_off")toast2("Google Calendar todavía no está habilitado en Netto. Lo demás quedó guardado.");
+  else if(falla)toast2("No pude agendarlo en Google Calendar. Lo demás quedó guardado en Netto.")}
+
 $("ttl").addEventListener("click",perfil);
 $("salir").addEventListener("click",salir);
 estado(null);
@@ -807,6 +1029,6 @@ estado(null);
   let r;try{r=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+tok}})}catch(e){return}
   const j=r.ok?await r.json():null;
   if(!j||!j.email||j.email_verified===false){volverAEntrar();return}
-  mail=String(j.email).toLowerCase();estado(leer(mail))})();
+  mail=String(j.email).toLowerCase();estado(leer(mail));agendarPendientes()})();
 }
 </script>
