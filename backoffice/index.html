@@ -359,7 +359,13 @@ function csv(){
   const txt="﻿"+[COLS.map(q).join(";")].concat(lista.map(c=>COLS.map(k=>q(c[k])).join(";"))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download="netto-clientes-"+hoy().replace(/\//g,"-")+".csv";a.click();
 }
-function sinAcceso(){$("app").innerHTML=`<div class="msg err"><b>Sin acceso.</b> El backoffice de Netto es solo para administradores y operadores autorizados. Si te tienen que dar acceso, pedíselo a un administrador.</div>`;$("salir").hidden=false}
+async function sinAcceso(){
+  /* ¿Falta el permiso de hojas de cálculo en el ingreso? (pasa si en Google no se tildó esa casilla) */
+  let faltaPermiso=false;try{const r=await fetch("https://oauth2.googleapis.com/tokeninfo?access_token="+encodeURIComponent(tok||""));if(r.ok){const j=await r.json();faltaPermiso=!String(j.scope||"").includes("auth/spreadsheets")}}catch(e){}
+  $("app").innerHTML=faltaPermiso
+   ?`<div class="msg err"><b>Falta un permiso.</b> Entraste con Google pero sin tildar <b>“Ver, editar, crear y eliminar tus hojas de cálculo”</b>. Tocá <b>Salir</b>, después “Entrar con Google” y, en la pantalla de Google, tildá esa casilla antes de Continuar.</div>`
+   :`<div class="msg err"><b>Sin acceso.</b> El backoffice de Netto es solo para administradores y operadores autorizados. Si te tienen que dar acceso, pedíselo a un administrador.</div>`;
+  $("salir").hidden=false}
 function falla(e){
   const c=e&&e.code;
   if(c==="auth"){mostrarLogin("Se venció el ingreso. Tocá 'Entrar con Google'.");return}
