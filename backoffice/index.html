@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Netto · Backoffice</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#0f0b1a);--card:light-dark(#ffffff,#181127);--ink:light-dark(#16121f,#f3f0fa);--mute:light-dark(#5b5670,#a9a3bd);--line:light-dark(#e6e2ef,#2a2340);--vi:#6D28D9;--vi2:light-dark(#ede7fb,#2a1d4d);--red:light-dark(#DC2626,#f87171);--grn:light-dark(#059669,#34d399);--amb:light-dark(#D97706,#fbbf24)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--vi);color:#fff}
+.logo{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#fff;color:var(--vi);flex:none}
+.logo svg{width:22px;height:22px}
+header h1{font-size:17px;margin:0;font-weight:700}
+header small{opacity:.8;font-weight:500}
+header .sp{flex:1}
+header .who{font-size:13px;opacity:.9;text-align:right;line-height:1.2}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;background:var(--vi);color:#fff;font-weight:600;text-decoration:none;display:inline-block}
+button.sec{background:var(--vi2);color:var(--ink)}
+button.chico{padding:4px 10px;font-size:13px}
+header button{background:#fff;color:var(--vi)}
+button:disabled{opacity:.5;cursor:default}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:transparent;color:var(--mute);border:1px solid var(--line)}
+.tabs button.on{background:var(--vi);color:#fff;border-color:var(--vi)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+textarea{width:100%;min-height:70px;resize:vertical}
+#q{flex:1;min-width:220px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
+tbody tr[data-id]{cursor:pointer}
+tbody tr[data-id]:hover{background:var(--vi2)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--vi2)}
+.pill.Activo{color:var(--grn)}.pill.Baja,.pill.Inactivo{color:var(--red)}.pill.Pausado{color:var(--amb)}
+.mute{color:var(--mute)}
+.msg{padding:14px;border-radius:12px;background:var(--vi2);margin-bottom:12px}
+.msg.err{background:light-dark(#fde8e8,#3a1414);color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 14px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.grid label input,.grid label select{color:var(--ink)}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--vi);margin:4px 0 10px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 14px;margin:0}
+dl div{border-bottom:1px dashed var(--line);padding-bottom:6px}
+dt{font-size:12px;color:var(--mute)}dd{margin:0;word-break:break-word}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--vi2);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:20px}
+.kpi span{font-size:12px;color:var(--mute)}
+.kpi.mal b{color:var(--red)}
+.note{border-left:3px solid var(--vi);padding:6px 10px;margin:8px 0;background:var(--vi2);border-radius:0 10px 10px 0}
+.note .h{font-size:12px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.warn{color:var(--amb);font-size:13px}
+.chk{display:flex;gap:14px;flex-wrap:wrap}
+.chk label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16121f;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:9}
+.count{font-size:13px;color:var(--mute);margin:0 0 8px}
+@media (max-width:700px){.hide-m{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span>
+  <h1>Netto <small>· Backoffice</small></h1>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <button id="login" hidden>Entrar con Google</button>
+  <button id="salir" hidden>Salir</button>
+</header>
+<main id="app"><div class="msg">Cargando…</div></main>
+<div id="toast"></div>
+
+<script>
+/* ===== Netto · Backoffice =====
+   Qué es: el lugar donde están todos los perfiles de los clientes de Netto. Solo entran los usuarios
+   cargados en la pestaña "Usuarios" de la planilla "Netto · Backoffice":
+     - Administrador: puede todo, incluido crear operadores y decidir qué puede hacer cada uno.
+     - Operador: solo lo que tenga tildado (editar clientes, notas, agente).
+   Cada cliente tiene: resumen (números de su planilla), ficha fiscal, contacto y servicio, su AGENTE
+   (pestañas "Agente" y "Preguntas" de la planilla del cliente) y notas de seguimiento.
+   SEGURIDAD HOY: la planilla está compartida solo con los socios; Google no devuelve datos a otro Gmail (403).
+   Los permisos de operador se aplican en esta página; para que sean inviolables hace falta el servidor
+   (Supabase, etapa 2): ahí se reemplazan get/put/add por consultas con políticas por rol. */
+(()=>{
+const SID="1pNpI4g6FiWEAJNC7QF_Q4jo3Sft-TUUOwqeWcRkbMJo";
+const GCID="937690472557-l6hfnhbs2b35rds5n1h0e70u17tc9k2h.apps.googleusercontent.com";
+const SCOPE="https://www.googleapis.com/auth/spreadsheets email";
+const TOK="netto_tok";
+const COLS=["ID","Nombre","CUIT","Razón social","Condición IVA","IIBB","Domicilio","Actividad","Fecha de alta","Dueño","Gmail","Teléfono","Rubro","Etapa","Referente","Honorario","Planilla (link)","Estado","Cargó","Actualizado","Origen"];
+const FISCAL=["CUIT","Razón social","Condición IVA","IIBB","Domicilio","Actividad","Fecha de alta"];
+const SERV=["Dueño","Gmail","Teléfono","Rubro","Etapa","Referente","Honorario","Planilla (link)","Estado","Origen"];
+const OPC={"Condición IVA":["","Responsable Inscripto","Monotributo","Exento","Consumidor Final"],"Etapa":["","1. Diagnóstico","2. Orden básico","3. Control","4. Automatización e IA","5. Seguimiento"],"Estado":["Activo","Prospecto","Pausado","Baja"],"Referente":["","Guido","Agustín","Maxi"],"Origen":["Carga manual","Registro en Netto"]};
+const TIPOS=["Nota","Visita","Llamada / WhatsApp","Pedido del dueño","Tarea"];
+const PERMISOS=[["editar","Editar clientes"],["notas","Cargar notas"],["agente","Nutrir al agente"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const digits=s=>String(s??"").replace(/\D/g,"");
+const hoy=()=>{const d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()};
+const fecha=s=>{const m=String(s||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],+m[2]-1,+m[1]):null};
+const plata=s=>{const t=String(s??"").replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",",".");const n=parseFloat(t);return isNaN(n)?0:n};
+const pesos=n=>"$"+Math.round(n).toLocaleString("es-AR");
+const toast=t=>{const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3500)};
+function cuitOk(c){const d=digits(c);if(d.length!==11)return false;const m=[5,4,3,2,7,6,5,4,3,2];let s=0;for(let i=0;i<10;i++)s+=m[i]*+d[i];let v=11-s%11;if(v===11)v=0;if(v===10)v=9;return v===+d[10]}
+function cuitFmt(c){const d=digits(c);return d.length===11?d.slice(0,2)+"-"+d.slice(2,10)+"-"+d.slice(10):String(c??"").trim()}
+const idPlanilla=link=>{const m=String(link||"").match(/\/spreadsheets\/d\/([\w-]+)/);return m?m[1]:""};
+
+/* ---------- ingreso con Google (mismo proyecto que la app Netto) ---------- */
+let tok=null,exp=0,me="";
+const REDIR=location.origin+location.pathname;
+function init(){
+  const h=new URLSearchParams(location.hash.replace(/^#/,""));
+  if(h.get("access_token")||h.get("error")){
+    let st=null;try{st=sessionStorage.getItem("netto_bo_state");sessionStorage.removeItem("netto_bo_state")}catch(e){}
+    if(h.get("access_token")&&st&&h.get("state")===st){tok=h.get("access_token");exp=Date.now()+((+h.get("expires_in")||3600)-120)*1000;try{localStorage.setItem(TOK,JSON.stringify({tok,exp}))}catch(e){}}
+    else init.err=h.get("error")||"state";
+    history.replaceState(null,"",REDIR);
+  }else{try{const o=JSON.parse(localStorage.getItem(TOK)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
+}
+function login(){
+  const st=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem("netto_bo_state",st)}catch(e){}
+  const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE,include_granted_scopes:"true",state:st,prompt:"select_account"});
+  location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q);
+}
+function salir(){tok=null;try{localStorage.removeItem(TOK)}catch(e){};location.reload()}
+async function api(sid,method,range,suffix,body){
+  if(!tok||Date.now()>exp){tok=null;throw{code:"auth"}}
+  const url="https://sheets.googleapis.com/v4/spreadsheets/"+sid+"/values/"+encodeURIComponent(range)+(suffix||"");
+  let r;try{r=await fetch(url,{method,headers:body?{Authorization:"Bearer "+tok,"Content-Type":"application/json"}:{Authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:"red"}}
+  if(r.status===401){tok=null;try{localStorage.removeItem(TOK)}catch(e){};throw{code:"auth"}}
+  if(r.status===403||r.status===404)throw{code:"sinacceso"};
+  if(r.status===400)throw{code:"rango"};
+  if(!r.ok)throw{code:"error"};
+  return r.json();
+}
+const RAW="?valueInputOption=RAW";
+const get=(range,sid=SID)=>api(sid,"GET",range).then(j=>j.values||[]);
+const put=(range,values,sid=SID)=>api(sid,"PUT",range,RAW,{values});
+const add=(range,values,sid=SID)=>api(sid,"POST",range,":append"+RAW+"&insertDataOption=INSERT_ROWS",{values});
+
+/* ---------- datos ---------- */
+let CLI=[],NOT=[],USU=[],YO=null,vista="clientes",filtro={q:"",estado:"",etapa:"",ref:"",origen:""},abierto=null,editUsu=null;
+const EXTRA={}; /* por cliente: {estado:"cargando"|"ok"|"sin"|"error", kpi, agente, preguntas, sid} */
+const puede=p=>!!YO&&YO.Estado==="Activo"&&(YO.Rol==="Administrador"||YO.Permisos.split(",").map(s=>s.trim()).includes(p));
+const esAdmin=()=>!!YO&&YO.Estado==="Activo"&&YO.Rol==="Administrador";
+async function cargar(){
+  const [u,c,n]=await Promise.all([get("Usuarios!A1:G"),get("Clientes!A1:U"),get("Notas!A1:F")]);
+  USU=u.slice(1).map((r,i)=>({_fila:i+2,Gmail:(r[0]||"").trim(),Nombre:r[1]||"",Rol:r[2]||"",Permisos:r[3]||"",Estado:r[4]||"",Alta:r[5]||"",Cargo:r[6]||""})).filter(x=>x.Gmail);
+  CLI=c.slice(1).map((r,i)=>{const o={_fila:i+2};COLS.forEach((k,j)=>o[k]=r[j]??"");return o}).filter(o=>o.ID||o.Nombre);
+  NOT=n.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]??"",ID:r[1]??"",Cliente:r[2]??"",Tipo:r[3]??"",Detalle:r[4]??"",Cargo:r[5]??""})).filter(o=>o.Detalle);
+  YO=USU.find(x=>norm(x.Gmail)===norm(me))||null;
+}
+async function cargarExtra(c,forzar){
+  const sid=idPlanilla(c["Planilla (link)"]);
+  if(!sid){EXTRA[c.ID]={estado:"sin"};return}
+  if(EXTRA[c.ID]&&EXTRA[c.ID].estado==="ok"&&!forzar)return;
+  EXTRA[c.ID]={estado:"cargando",sid};
+  const opt=r=>get(r,sid).catch(e=>e&&(e.code==="rango")?null:Promise.reject(e));
+  try{
+    const [tr,cj,ag,pr]=await Promise.all([opt("Trabajos!A1:M"),opt("Caja!A1:I"),opt("Agente!A1:E"),opt("Preguntas!A1:D")]);
+    const k={};
+    if(tr){const H=tr[0]||[],ix=n=>H.indexOf(n),rows=tr.slice(1).filter(r=>r.length);
+      const cerrado=r=>/entregad|cancel|anulad/i.test(r[ix("Estado")]||"");
+      const cobrado={};(cj||[]).slice(1).forEach(r=>{const H2=cj[0];if(/ingreso/i.test(r[H2.indexOf("Tipo")]||"")){const n=r[H2.indexOf("Nro trabajo")]||"";cobrado[n]=(cobrado[n]||0)+plata(r[H2.indexOf("Importe")])}});
+      const h0=new Date();h0.setHours(0,0,0,0);
+      k.trabajos=rows.length;k.curso=rows.filter(r=>!cerrado(r)).length;
+      k.atrasados=rows.filter(r=>{const f=fecha(r[ix("Entrega prometida")]);return !cerrado(r)&&f&&f<h0}).length;
+      k.deben=rows.filter(r=>!/cancel|anulad/i.test(r[ix("Estado")]||"")).reduce((s,r)=>s+Math.max(0,plata(r[ix("Precio")])-(cobrado[r[ix("Nro")]]||0)),0);
+    }
+    if(cj){const H=cj[0]||[],m=new Date();let ing=0,egr=0;cj.slice(1).forEach(r=>{const f=fecha(r[H.indexOf("Fecha")]);if(!f||f.getMonth()!==m.getMonth()||f.getFullYear()!==m.getFullYear())return;const v=plata(r[H.indexOf("Importe")]);if(/ingreso/i.test(r[H.indexOf("Tipo")]||""))ing+=v;else egr+=v});k.ing=ing;k.egr=egr}
+    const agente=ag?ag.slice(1).map((r,i)=>({_fila:i+2,Tema:r[0]||"",Claves:r[1]||"",Resp:r[2]||"",Cargo:r[3]||"",Fecha:r[4]||""})).filter(x=>x.Tema||x.Resp):null;
+    const preguntas=pr?pr.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:r[1]||"",Preg:r[2]||"",Estado:r[3]||""})).filter(x=>x.Preg):null;
+    EXTRA[c.ID]={estado:"ok",sid,kpi:k,agente,preguntas};
+  }catch(e){EXTRA[c.ID]={estado:e&&e.code==="sinacceso"?"sinacceso":"error",sid}}
+}
+function nuevoID(){let m=0;CLI.forEach(c=>{const n=parseInt(String(c.ID).replace(/\D/g,""),10);if(n>m)m=n});return"C"+String(m+1).padStart(3,"0")}
+function coincide(c){
+  const q=norm(filtro.q).trim();
+  if(filtro.estado&&c.Estado!==filtro.estado)return false;
+  if(filtro.etapa&&c.Etapa!==filtro.etapa)return false;
+  if(filtro.ref&&c.Referente!==filtro.ref)return false;
+  if(filtro.origen&&c.Origen!==filtro.origen)return false;
+  if(!q)return true;
+  const qd=digits(q);
+  if(qd.length>=3&&(digits(c.CUIT).includes(qd)||digits(c["Teléfono"]).includes(qd)))return true;
+  return ["ID","Nombre","Razón social","Dueño","Gmail","Rubro","Actividad","Domicilio","CUIT"].some(k=>norm(c[k]).includes(q));
+}
+
+/* ---------- pantallas ---------- */
+function marco(inner){
+  const t=(v,txt,on)=>`<button data-v="${v}" class="${on?"on":""}">${txt}</button>`;
+  return `<div class="tabs">${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
+}
+function pintar(){
+  const V={clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
+  $("app").innerHTML=marco((V[vista]||vClientes)());
+}
+const sel=(id,ops,val,ph)=>`<select id="${id}"><option value="">${esc(ph)}</option>${ops.filter(Boolean).map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
+function vClientes(){
+  const lista=CLI.filter(coincide);
+  return `<div class="bar"><input id="q" type="search" placeholder="Buscar por comercio, ID, CUIT, dueño, Gmail, teléfono…" value="${esc(filtro.q)}" autocomplete="off">
+  ${sel("fEstado",OPC.Estado,filtro.estado,"Todos los estados")}${sel("fEtapa",OPC.Etapa,filtro.etapa,"Todas las etapas")}${sel("fRef",OPC.Referente,filtro.ref,"Todos los referentes")}${sel("fOrigen",OPC.Origen,filtro.origen,"Cualquier origen")}
+  ${puede("editar")?'<button data-act="nuevo">+ Nuevo cliente</button>':""}<button class="sec" data-act="csv">Descargar CSV</button></div>
+  <p class="count">${lista.length} de ${CLI.length} clientes</p>
+  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Comercio</th><th>ID</th><th>CUIT</th><th class="hide-m">Dueño</th><th class="hide-m">Etapa</th><th class="hide-m">Referente</th><th>Estado</th></tr></thead><tbody>
+  ${lista.map(c=>`<tr data-id="${esc(c.ID)}"><td><b>${esc(c.Nombre)}</b><div class="mute" style="font-size:12px">${esc(c["Razón social"]||c.Rubro)}</div></td><td>${esc(c.ID)}</td><td>${esc(c.CUIT)||'<span class="mute">—</span>'}</td><td class="hide-m">${esc(c["Dueño"])}</td><td class="hide-m">${esc(c.Etapa)}</td><td class="hide-m">${esc(c.Referente)}</td><td><span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></td></tr>`).join("")||`<tr><td colspan="7" class="mute">No hay clientes que coincidan.</td></tr>`}
+  </tbody></table></div>`;
+}
+function dd(c,k){let v=c[k];if(k==="Planilla (link)"&&/^https:\/\//.test(v))return`<a href="${esc(v)}" target="_blank" rel="noopener">Abrir planilla</a>`;if(k==="Gmail"&&v)return`<a href="mailto:${esc(v)}">${esc(v)}</a>`;if(k==="CUIT"&&v&&!cuitOk(v))return esc(v)+' <span class="warn">(CUIT no válido)</span>';return esc(v)||'<span class="mute">—</span>'}
+function vResumen(c,x){
+  if(!x||x.estado==="cargando")return`<p class="mute">Leyendo la planilla del cliente…</p>`;
+  if(x.estado==="sin")return`<p class="mute">Este cliente todavía no tiene planilla cargada (campo “Planilla (link)”).</p>`;
+  if(x.estado==="sinacceso")return`<p class="warn">Tu Gmail no tiene acceso a la planilla de este cliente.</p>`;
+  if(x.estado!=="ok")return`<p class="warn">No se pudo leer la planilla del cliente. Tocá Actualizar.</p>`;
+  const k=x.kpi,sinR=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado)).length;
+  const K=(n,t,mal)=>`<div class="kpi${mal?" mal":""}"><b>${n}</b><span>${t}</span></div>`;
+  return `<div class="kpis">${k.deben!=null?K(pesos(k.deben),"Le deben",false):""}${k.ing!=null?K(pesos(k.ing),"Ingresos del mes"):""}${k.egr!=null?K(pesos(k.egr),"Egresos del mes"):""}${k.curso!=null?K(k.curso,"Trabajos en curso"):""}${k.atrasados!=null?K(k.atrasados,"Atrasados",k.atrasados>0):""}${x.agente?K(x.agente.length,"Respuestas del agente"):""}${x.preguntas?K(sinR,"Preguntas sin responder",sinR>0):""}</div>`;
+}
+function vAgente(c,x){
+  if(!x||x.estado!=="ok")return`<p class="mute">El agente se alimenta desde la planilla del cliente.</p>`;
+  if(!x.agente)return`<p class="warn">La planilla de este cliente todavía no tiene las pestañas “Agente” y “Preguntas”.</p>`;
+  const pend=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado));
+  const ed=puede("agente");
+  return `<p class="mute" style="margin-top:0">El agente se llama como el comercio y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
+  ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3>${pend.map(p=>`<div class="note"><div class="h">${esc(p.Fecha)} · ${esc(p.Gmail)}</div>${esc(p.Preg)}${ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="responder" data-f="${p._fila}">Responder</button></div>`:""}</div>`).join("")}`:""}
+  ${ed?`<div class="grid" style="margin-top:10px"><label>Tema<input id="aTema" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="aClaves" placeholder="horario, abren, cierran"></label></div>
+  <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button>`:""}
+  <h3 style="margin-top:16px">Lo que sabe (${x.agente.length})</h3>
+  ${x.agente.slice().reverse().map(a=>`<div class="note"><div class="h"><b>${esc(a.Tema)}</b> · ${esc(a.Claves)} · ${esc(a.Cargo)} ${esc(a.Fecha)}</div>${esc(a.Resp).replace(/\n/g,"<br>")}</div>`).join("")||'<p class="mute">Todavía no le enseñaron nada.</p>'}`;
+}
+function vFicha(){
+  const c=CLI.find(x=>x.ID===abierto);if(!c)return`<div class="msg">No se encontró el cliente.</div>`;
+  const x=EXTRA[c.ID];if(!x){cargarExtra(c).then(()=>{if(vista==="ficha"&&abierto===c.ID)pintar()})}
+  const notas=NOT.filter(n=>n.ID===c.ID).sort((a,b)=>b._fila-a._fila);
+  return `<div class="card"><div class="row"><button class="sec" data-act="volver">← Clientes</button><span style="flex:1"></span>${puede("editar")?'<button data-act="editar">Editar</button>':""}</div>
+  <h2 style="margin-top:12px">${esc(c.Nombre)} <span class="mute" style="font-weight:500">· ${esc(c.ID)}</span> <span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></h2>
+  <div class="mute" style="font-size:13px">${esc(c.Rubro||"")}${c.Rubro?" · ":""}${esc(c.Origen||"")} · cargó ${esc(c["Cargó"]||"—")} · actualizado ${esc(c.Actualizado||"—")}</div></div>
+  <div class="card"><h3>Resumen</h3>${vResumen(c,x)}</div>
+  <div class="card"><h3>Agente de ${esc(c.Nombre)}</h3>${vAgente(c,x)}</div>
+  <div class="card"><h3>Ficha fiscal</h3><dl>${FISCAL.map(k=>`<div><dt>${esc(k)}</dt><dd>${dd(c,k)}</dd></div>`).join("")}</dl></div>
+  <div class="card"><h3>Contacto y servicio</h3><dl>${SERV.map(k=>`<div><dt>${esc(k)}</dt><dd>${dd(c,k)}</dd></div>`).join("")}</dl></div>
+  <div class="card"><h3>Notas y seguimiento (${notas.length})</h3>
+  ${puede("notas")?`<div class="row"><select id="nTipo">${TIPOS.map(t=>`<option>${t}</option>`).join("")}</select></div><p><textarea id="nTxt" placeholder="Qué pasó, qué pidió el dueño, qué hay que hacer…"></textarea></p><button data-act="nota">Guardar nota</button>`:""}
+  ${notas.map(n=>`<div class="note"><div class="h">${esc(n.Fecha)} · ${esc(n.Tipo)} · ${esc(n.Cargo)}</div>${esc(n.Detalle).replace(/\n/g,"<br>")}</div>`).join("")||'<p class="mute">Todavía no hay notas.</p>'}</div>`;
+}
+function campo(k,v){
+  if(OPC[k])return`<label>${esc(k)}<select data-k="${esc(k)}">${OPC[k].map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
+  const ph={"CUIT":"20-12345678-9","Fecha de alta":"dd/mm/aaaa","Honorario":"$ por mes","Planilla (link)":"https://docs.google.com/spreadsheets/d/…"}[k]||"";
+  return`<label>${esc(k==="Nombre"?"Nombre del comercio *":k)}<input type="${k==="Gmail"?"email":"text"}" data-k="${esc(k)}" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
+}
+function vForm(){
+  const c=abierto?CLI.find(x=>x.ID===abierto):null;const v=c||{Estado:"Activo","Fecha de alta":hoy(),Origen:"Carga manual"};
+  return `<div class="card"><div class="row"><button class="sec" data-act="${c?"ficha":"volver"}">← Volver</button></div>
+  <h2 style="margin-top:12px">${c?"Editar "+esc(c.Nombre)+" · "+esc(c.ID):"Nuevo cliente · "+nuevoID()}</h2>
+  <h3 style="margin-top:14px">Comercio</h3><div class="grid">${campo("Nombre",v.Nombre)}</div>
+  <h3 style="margin-top:14px">Ficha fiscal</h3><div class="grid">${FISCAL.map(k=>campo(k,v[k])).join("")}</div>
+  <h3 style="margin-top:14px">Contacto y servicio</h3><div class="grid">${SERV.map(k=>campo(k,v[k])).join("")}</div>
+  <p class="warn" id="fWarn"></p><button data-act="guardar">Guardar</button></div>`;
+}
+function vNotas(){
+  const q=norm(filtro.q).trim();
+  const lista=NOT.filter(n=>!q||[n.ID,n.Cliente,n.Detalle,n.Tipo,n.Cargo].some(x=>norm(x).includes(q))).sort((a,b)=>b._fila-a._fila);
+  return `<div class="bar"><input id="q" type="search" placeholder="Filtrar notas por comercio, ID o texto…" value="${esc(filtro.q)}" autocomplete="off"></div>
+  <p class="count">${lista.length} notas</p>
+  ${lista.map(n=>`<div class="note" data-id="${esc(n.ID)}" style="cursor:pointer"><div class="h">${esc(n.Fecha)} · <b>${esc(n.Cliente)}</b> (${esc(n.ID)}) · ${esc(n.Tipo)} · ${esc(n.Cargo)}</div>${esc(n.Detalle).replace(/\n/g,"<br>")}</div>`).join("")||'<p class="mute">No hay notas.</p>'}`;
+}
+function vUsuarios(){
+  if(!esAdmin())return`<div class="msg">Solo los administradores ven esta sección.</div>`;
+  const perm=u=>u.Rol==="Administrador"?"Todo":(u.Permisos.split(",").map(s=>s.trim()).filter(Boolean).map(p=>(PERMISOS.find(x=>x[0]===p)||[p,p])[1]).join(", ")||"Solo ver");
+  return `<div class="bar"><button data-act="usunuevo">+ Nuevo operador</button></div>
+  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Nombre</th><th>Gmail</th><th>Rol</th><th>Puede</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${USU.map(u=>`<tr><td><b>${esc(u.Nombre)}</b></td><td>${esc(u.Gmail)}</td><td>${esc(u.Rol)}</td><td>${esc(perm(u))}</td><td><span class="pill ${esc(u.Estado)}">${esc(u.Estado)}</span></td><td><button class="chico sec" data-act="usueditar" data-f="${u._fila}">Editar</button></td></tr>`).join("")}
+  </tbody></table></div>
+  <p class="mute" style="font-size:13px">Para que un operador nuevo pueda entrar, además hay que compartirle la planilla “Netto · Backoffice” (y la de los clientes que vaya a ver) con su Gmail, como Editor.</p>`;
+}
+function vUsuForm(){
+  const u=editUsu?USU.find(x=>x._fila===editUsu):null;const v=u||{Rol:"Operador",Estado:"Activo",Permisos:"notas"};
+  const tiene=p=>v.Permisos.split(",").map(s=>s.trim()).includes(p);
+  return `<div class="card"><div class="row"><button class="sec" data-act="usuvolver">← Usuarios</button></div>
+  <h2 style="margin-top:12px">${u?"Editar "+esc(u.Nombre):"Nuevo operador"}</h2>
+  <div class="grid" style="margin-top:10px"><label>Nombre<input id="uNombre" value="${esc(v.Nombre)}"></label><label>Gmail<input id="uGmail" type="email" value="${esc(v.Gmail)}" ${u?"readonly":""}></label>
+  <label>Rol<select id="uRol">${["Operador","Administrador"].map(o=>`<option${o===v.Rol?" selected":""}>${o}</option>`).join("")}</select></label>
+  <label>Estado<select id="uEstado">${["Activo","Inactivo"].map(o=>`<option${o===v.Estado?" selected":""}>${o}</option>`).join("")}</select></label></div>
+  <h3 style="margin-top:14px">Qué puede hacer (si es operador)</h3><p class="mute" style="margin-top:0">Todos pueden ver los clientes. El administrador puede todo, incluido manejar usuarios.</p>
+  <div class="chk">${PERMISOS.map(([k,t])=>`<label><input type="checkbox" data-p="${k}" ${tiene(k)?"checked":""}> ${t}</label>`).join("")}</div>
+  <p class="warn" id="uWarn"></p><button data-act="usuguardar">Guardar</button></div>`;
+}
+
+/* ---------- acciones ---------- */
+const confirmar={cuit:false,dup:false};
+async function guardarCliente(btn){
+  if(!puede("editar"))return;
+  const c=abierto?CLI.find(x=>x.ID===abierto):null;
+  const v={};document.querySelectorAll("[data-k]").forEach(e=>v[e.dataset.k]=e.value.trim());
+  if(!v.Nombre){$("fWarn").textContent="Falta el nombre del comercio.";return}
+  if(v.CUIT){v.CUIT=cuitFmt(v.CUIT);if(!cuitOk(v.CUIT)&&!confirmar.cuit){$("fWarn").textContent="El CUIT no pasa el dígito verificador. Revisalo, o tocá Guardar de nuevo para guardarlo igual.";confirmar.cuit=true;return}}
+  const dup=CLI.find(x=>x.ID!==(c&&c.ID)&&((v.CUIT&&digits(x.CUIT)===digits(v.CUIT))||norm(x.Nombre)===norm(v.Nombre)));
+  if(dup&&!confirmar.dup){$("fWarn").textContent="Ya existe "+dup.ID+" "+dup.Nombre+" con ese nombre o CUIT. Tocá Guardar de nuevo si igual querés guardarlo.";confirmar.dup=true;return}
+  btn.disabled=true;
+  try{
+    if(c){
+      const r=await get("Clientes!A"+c._fila+":A"+c._fila);
+      if(((r[0]||[])[0]||"")!==c.ID){toast("La planilla cambió mientras editabas. Actualizo y probá de nuevo.");await cargar();vista="clientes";pintar();return}
+      const row=COLS.map(k=>k==="ID"?c.ID:k==="Cargó"?(c["Cargó"]||me):k==="Actualizado"?hoy():(v[k]??c[k]??""));
+      await put("Clientes!A"+c._fila+":U"+c._fila,[row]);
+      if(v["Planilla (link)"]!==c["Planilla (link)"])delete EXTRA[c.ID];
+    }else{
+      await cargar();const id=nuevoID();
+      const row=COLS.map(k=>k==="ID"?id:k==="Cargó"?me:k==="Actualizado"?hoy():(v[k]??""));
+      await add("Clientes!A:U",[row]);abierto=id;
+    }
+    await cargar();confirmar.cuit=confirmar.dup=false;vista="ficha";pintar();toast("Guardado.");
+  }catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function guardarNota(btn){
+  if(!puede("notas"))return;
+  const c=CLI.find(x=>x.ID===abierto);const t=$("nTxt").value.trim();if(!t){toast("Escribí la nota.");return}
+  btn.disabled=true;
+  try{await add("Notas!A:F",[[hoy(),c.ID,c.Nombre,$("nTipo").value,t,me]]);await cargar();pintar();toast("Nota guardada.")}catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function enseniar(btn){
+  if(!puede("agente"))return;
+  const c=CLI.find(x=>x.ID===abierto),x=EXTRA[c.ID];
+  const tema=$("aTema").value.trim(),cl=$("aClaves").value.trim(),resp=$("aResp").value.trim(),pf=+$("aPreg").value||0;
+  if(!tema||!resp){toast("Completá el tema y la respuesta.");return}
+  btn.disabled=true;
+  try{
+    await add("Agente!A:E",[[tema,cl,resp,me,hoy()]],x.sid);
+    if(pf){const p=(x.preguntas||[]).find(q=>q._fila===pf);const r=await get("Preguntas!C"+pf+":C"+pf,x.sid);if(p&&((r[0]||[])[0]||"")===p.Preg)await put("Preguntas!D"+pf,[["Respondida"]],x.sid)}
+    await cargarExtra(c,true);pintar();toast("El agente ya lo sabe.");
+  }catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function guardarUsu(btn){
+  if(!esAdmin())return;
+  const u=editUsu?USU.find(x=>x._fila===editUsu):null;
+  const nombre=$("uNombre").value.trim(),gmail=$("uGmail").value.trim().toLowerCase(),rol=$("uRol").value,estado=$("uEstado").value;
+  const perms=[...document.querySelectorAll("[data-p]")].filter(e=>e.checked).map(e=>e.dataset.p).join(", ");
+  if(!nombre||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(gmail)){$("uWarn").textContent="Completá nombre y un Gmail válido.";return}
+  if(!u&&USU.some(x=>norm(x.Gmail)===norm(gmail))){$("uWarn").textContent="Ese Gmail ya está cargado.";return}
+  if(u&&norm(u.Gmail)===norm(me)&&(rol!=="Administrador"||estado!=="Activo")){$("uWarn").textContent="No podés quitarte a vos mismo el rol de administrador.";return}
+  btn.disabled=true;
+  try{
+    const row=[gmail,nombre,rol,rol==="Administrador"?"todos":perms,estado,u?u.Alta:hoy(),u?u.Cargo:me];
+    if(u){const r=await get("Usuarios!A"+u._fila+":A"+u._fila);if(norm((r[0]||[])[0])!==norm(u.Gmail)){toast("La planilla cambió. Probá de nuevo.");await cargar();vista="usuarios";pintar();return}await put("Usuarios!A"+u._fila+":G"+u._fila,[row])}
+    else await add("Usuarios!A:G",[row]);
+    await cargar();vista="usuarios";pintar();toast(u?"Usuario actualizado.":"Operador creado. Acordate de compartirle la planilla.");
+  }catch(e){falla(e)}finally{btn.disabled=false}
+}
+function csv(){
+  const lista=CLI.filter(coincide);const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  const txt="﻿"+[COLS.map(q).join(";")].concat(lista.map(c=>COLS.map(k=>q(c[k])).join(";"))).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download="netto-clientes-"+hoy().replace(/\//g,"-")+".csv";a.click();
+}
+function sinAcceso(){$("app").innerHTML=`<div class="msg err"><b>Sin acceso.</b> El backoffice de Netto es solo para administradores y operadores autorizados. Si te tienen que dar acceso, pedíselo a un administrador.</div>`;$("salir").hidden=false}
+function falla(e){
+  const c=e&&e.code;
+  if(c==="auth"){mostrarLogin("Se venció el ingreso. Tocá 'Entrar con Google'.");return}
+  if(c==="sinacceso"){sinAcceso();return}
+  toast(c==="red"?"Sin conexión. Probá de nuevo.":"No se pudo completar. Probá de nuevo.");
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-v],[data-act],[data-id]");if(!t)return;
+  if(t.dataset.v){vista=t.dataset.v;filtro.q="";pintar();return}
+  const a=t.dataset.act;
+  if(a==="recargar"){const c=abierto&&CLI.find(x=>x.ID===abierto);cargar().then(()=>c&&vista==="ficha"?cargarExtra(c,true):null).then(()=>{if(!YO)return sinAcceso();pintar()},falla);return}
+  if(a==="nuevo"){abierto=null;confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
+  if(a==="editar"){confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
+  if(a==="volver"){vista="clientes";pintar();return}
+  if(a==="ficha"){vista="ficha";pintar();return}
+  if(a==="guardar"){guardarCliente(t);return}
+  if(a==="nota"){guardarNota(t);return}
+  if(a==="agente"){enseniar(t);return}
+  if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente'.")}return}
+  if(a==="csv"){csv();return}
+  if(a==="usunuevo"){editUsu=null;vista="usuform";pintar();return}
+  if(a==="usueditar"){editUsu=+t.dataset.f;vista="usuform";pintar();return}
+  if(a==="usuvolver"){vista="usuarios";pintar();return}
+  if(a==="usuguardar"){guardarUsu(t);return}
+  if(t.dataset.id){if(vista==="notas")filtro.q="";abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="q"){filtro.q=e.target.value;const p=e.target.selectionStart;pintar();const q=$("q");if(q){q.focus();q.setSelectionRange(p,p)}}
+});
+document.addEventListener("change",e=>{
+  const id=e.target.id,m={fEstado:"estado",fEtapa:"etapa",fRef:"ref",fOrigen:"origen"};if(!m[id])return;filtro[m[id]]=e.target.value;pintar();
+});
+
+/* ---------- arranque ---------- */
+function mostrarLogin(msg){
+  $("login").hidden=false;$("salir").hidden=true;$("who").textContent="";
+  $("app").innerHTML=`<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h2>Backoffice de Netto</h2><p class="mute">Solo para administradores y operadores. ${esc(msg||"")}</p><p><button data-act="entrar" onclick="document.getElementById('login').click()">Entrar con Google</button></p><p class="mute" style="font-size:13px">Si Google muestra “redirect_uri_mismatch”, entrá primero a la app <a href="../">Netto</a> y volvé a esta página: usa el mismo ingreso.</p></div>`;
+}
+$("login").onclick=login;$("salir").onclick=salir;
+init();
+if(!tok){mostrarLogin(init.err==="access_denied"?"No se dio el permiso. Probá de nuevo y aceptá ver y editar hojas de cálculo.":init.err?"No se pudo entrar ("+init.err+"). Probá de nuevo.":"");return}
+$("salir").hidden=false;
+fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+tok}}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+.then(u=>{me=u.email||"";return cargar()})
+.then(()=>{if(!YO||YO.Estado!=="Activo")return sinAcceso();$("who").innerHTML=esc(YO.Nombre)+"<br><small>"+esc(YO.Rol)+"</small>";pintar()},falla);
+})();
+</script>
+</body>
+</html>
