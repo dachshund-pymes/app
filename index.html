@@ -169,6 +169,19 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .nc-in button{width:42px;height:42px;border-radius:12px;border:0;background:var(--vi);color:#fff;cursor:pointer;display:grid;place-items:center}.nc-in button svg{width:20px;height:20px}
 .nc-pie{font-size:11px;color:var(--mute);text-align:center;padding:0 10px 8px;background:var(--card)}
 body.reg .nc-btn,body.reg .nc-win{display:none}
+/* Celular: el chat ocupa toda la pantalla; con la × se cierra y el botón sigue flotando */
+@media(max-width:600px){
+  .nc-btn{width:54px;height:54px;right:max(14px,env(safe-area-inset-right,0px))}.nc-btn svg{width:28px;height:28px}
+  .nc-win{inset:0;width:100%;height:100dvh;max-height:none;border:0;border-radius:0;z-index:60;box-shadow:none}
+  .nc-hd{padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px 14px}
+  .nc-hd button{width:40px;height:40px;font-size:24px}
+  .nc-m{max-width:88%;font-size:15px}
+  .nc-sug{overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:none}.nc-sug::-webkit-scrollbar{display:none}.nc-sug button{flex:none;padding:7px 12px}
+  .nc-in{padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+  .nc-in input{font-size:16px;min-height:46px}.nc-in button{width:46px;height:46px}
+  .nc-pie{display:none}
+  body.nc-full{overflow:hidden}body.nc-full .nc-btn{display:none}
+}
 </style>
 
 <header class="top pad"><div class="wrap">
@@ -609,7 +622,8 @@ function chatPara(p){
   b.hidden=false;b.setAttribute("aria-label","Abrir el chat con Netto");b.title="Chat con Netto";$("ncNom").textContent="Asesor de "+p.comercio+" · modo prueba"}
 function abrir(si){
   abierto=si;$("ncWin").hidden=!si;$("ncBtn").setAttribute("aria-expanded",si);
-  if(si){if(!$("ncMsgs").children.length)saludo();$("ncTxt").focus();cargarBase()}else $("ncBtn").focus()}
+  const cel=matchMedia("(max-width:600px)").matches;document.body.classList.toggle("nc-full",si);
+  if(si){if(!$("ncMsgs").children.length)saludo();if(!cel)$("ncTxt").focus();cargarBase()}else $("ncBtn").focus()}
 function burbuja(txt,quien,extra){const m=document.createElement("div");m.className="nc-m "+quien+(extra?" "+extra:"");m.textContent=txt;const c=$("ncMsgs");c.appendChild(m);c.scrollTop=c.scrollHeight;return m}
 function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
 function saludo(){
