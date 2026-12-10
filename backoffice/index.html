@@ -405,12 +405,18 @@ function mostrarLogin(msg){
   $("app").innerHTML=`<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h2>Backoffice de Netto</h2><p class="mute">Solo para administradores y operadores. ${esc(msg||"")}</p><p><button data-act="entrar" onclick="document.getElementById('login').click()">Entrar con Google</button></p><p class="mute" style="font-size:13px">Si Google muestra “redirect_uri_mismatch”, entrá primero a la app <a href="../">Netto</a> y volvé a esta página: usa el mismo ingreso.</p></div>`;
 }
 $("login").onclick=login;$("salir").onclick=salir;
+/* Link directo a un cliente (lo usan los mails de aviso del agente): backoffice/?c=C001 abre su ficha.
+   Se guarda antes del ingreso con Google porque la vuelta de Google no trae el ?c= */
+try{const c=new URLSearchParams(location.search).get("c");if(c){sessionStorage.setItem("netto_bo_ir",c);history.replaceState(null,"",location.pathname+location.hash)}}catch(e){}
 init();
 if(!tok){mostrarLogin(init.err==="access_denied"?"No se dio el permiso. Probá de nuevo y aceptá ver y editar hojas de cálculo.":init.err?"No se pudo entrar ("+init.err+"). Probá de nuevo.":"");return}
 $("salir").hidden=false;
 fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+tok}}).then(r=>r.ok?r.json():{}).catch(()=>({}))
 .then(u=>{me=u.email||"";return cargar()})
-.then(()=>{if(!YO||YO.Estado!=="Activo")return sinAcceso();$("who").innerHTML=esc(YO.Nombre)+"<br><small>"+esc(YO.Rol)+"</small>";pintar()},falla);
+.then(()=>{if(!YO||YO.Estado!=="Activo")return sinAcceso();$("who").innerHTML=esc(YO.Nombre)+"<br><small>"+esc(YO.Rol)+"</small>";
+  let ir=null;try{ir=sessionStorage.getItem("netto_bo_ir");sessionStorage.removeItem("netto_bo_ir")}catch(e){}
+  if(ir&&CLI.some(x=>x.ID===ir)){abierto=ir;vista="ficha"}
+  pintar()},falla);
 })();
 </script>
 </body>
