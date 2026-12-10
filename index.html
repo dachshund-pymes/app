@@ -178,6 +178,7 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .nc-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
 .nc-in input{flex:1;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:15px}
 .nc-in button{width:42px;height:42px;border-radius:12px;border:0;background:var(--vi);color:#fff;cursor:pointer;display:grid;place-items:center}.nc-in button svg{width:20px;height:20px}
+.nc-in .nc-adj{background:var(--bg);color:var(--vi);border:1px solid var(--line)}
 .nc-pie{font-size:11px;color:var(--mute);text-align:center;padding:0 10px 8px;background:var(--card)}
 body.reg .nc-btn,body.reg .nc-win{display:none}
 /* Celular: el chat ocupa toda la pantalla; con la × se cierra y el botón sigue flotando */
@@ -495,6 +496,86 @@ function googleSheets(){
 </script>
 
 <script>
+/* ===== Lector de Excel (.xlsx) y CSV para enseñarle al agente =====
+   Sin bibliotecas externas: el .xlsx es un ZIP con XML adentro; se descomprime con DecompressionStream del navegador.
+   Lee la primera hoja. Dos formatos:
+     a) Modelo: columnas "Tema", "Palabras clave" y "Respuesta" (se cargan tal cual).
+     b) Cualquier lista (precios, servicios, datos): la 1.ª columna es el tema y el resto arma la respuesta
+        ("Precio: $45.000 · Demora: 3 días"). Las palabras clave salen del tema. */
+const NettoExcel=(()=>{
+  const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+  async function unzip(buf){
+    const b=new Uint8Array(buf);let e=-1;
+    for(let i=b.length-22;i>=Math.max(0,b.length-66000);i--)if(u32(b,i)===0x06054b50){e=i;break}
+    if(e<0)throw new Error("El archivo no es un Excel válido (.xlsx).");
+    const n=u16(b,e+10);let p=u32(b,e+16);const out={};
+    for(let k=0;k<n;k++){
+      if(u32(b,p)!==0x02014b50)break;
+      const met=u16(b,p+10),cs=u32(b,p+20),nl=u16(b,p+28),xl=u16(b,p+30),cl=u16(b,p+32),lo=u32(b,p+42);
+      const name=new TextDecoder().decode(b.subarray(p+46,p+46+nl));
+      out[name]={met,cs,lo};p+=46+nl+xl+cl}
+    const leer=async name=>{const f=out[name];if(!f)return null;
+      const d=f.lo+30+u16(b,f.lo+26)+u16(b,f.lo+28),raw=b.subarray(d,d+f.cs);
+      if(f.met===0)return new TextDecoder().decode(raw);
+      if(f.met!==8)throw new Error("Compresión no soportada.");
+      const s=new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(s).text()};
+    return{nombres:Object.keys(out),leer}}
+  const xml=t=>new DOMParser().parseFromString(t,"application/xml");
+  const colN=r=>{const m=/^[A-Z]+/.exec(r||"");if(!m)return 0;let n=0;for(const ch of m[0])n=n*26+ch.charCodeAt(0)-64;return n-1};
+  async function xlsx(buf){
+    const z=await unzip(buf);
+    const ss=[];const sst=await z.leer("xl/sharedStrings.xml");
+    if(sst)xml(sst).querySelectorAll("si").forEach(si=>ss.push([...si.getElementsByTagName("t")].map(t=>t.textContent).join("")));
+    let hoja="xl/worksheets/sheet1.xml";
+    const wb=await z.leer("xl/workbook.xml"),rel=await z.leer("xl/_rels/workbook.xml.rels");
+    if(wb&&rel){const s1=xml(wb).getElementsByTagName("sheet")[0];
+      const id=s1&&(s1.getAttribute("r:id")||s1.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id"));
+      const r=[...xml(rel).getElementsByTagName("Relationship")].find(x=>x.getAttribute("Id")===id);
+      if(r){const t=r.getAttribute("Target");hoja=t.startsWith("/")?t.slice(1):"xl/"+t.replace(/^\.\//,"")}}
+    let txt=await z.leer(hoja);if(!txt){const alt=z.nombres.find(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n));txt=alt&&await z.leer(alt)}
+    if(!txt)throw new Error("No encontré ninguna hoja en el Excel.");
+    const filas=[];
+    xml(txt).querySelectorAll("sheetData row").forEach(row=>{const f=[];
+      row.querySelectorAll("c").forEach(c=>{const t=c.getAttribute("t"),v=c.getElementsByTagName("v")[0];let val="";
+        if(t==="s")val=ss[+(v&&v.textContent)]??"";else if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");
+        else if(t==="b")val=v&&v.textContent==="1"?"Sí":"No";else val=v?v.textContent:"";
+        f[colN(c.getAttribute("r"))]=String(val).trim()});
+      filas.push(Array.from(f,x=>x||""))});
+    return filas}
+  function csv(t){
+    t=t.replace(/^﻿/,"");const l1=t.split(/\r?\n/)[0]||"";const sep=(l1.match(/;/g)||[]).length>(l1.match(/,/g)||[]).length?";":(l1.includes("\t")?"\t":",");
+    const out=[];let f=[],c="",q=false;
+    for(let i=0;i<t.length;i++){const ch=t[i];
+      if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch;continue}
+      if(ch==='"')q=true;else if(ch===sep){f.push(c.trim());c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;f.push(c.trim());out.push(f);f=[];c=""}else c+=ch}
+    if(c||f.length){f.push(c.trim());out.push(f)}return out}
+  const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
+  function aRespuestas(filas){
+    filas=filas.filter(f=>f.some(x=>String(x).trim()));if(!filas.length)return[];
+    const H=filas[0].map(nrm),iT=H.findIndex(h=>h==="tema"),iR=H.findIndex(h=>h.startsWith("respuesta")),iK=H.findIndex(h=>h.startsWith("palabras"));
+    let r;
+    if(iT>=0&&iR>=0)r=filas.slice(1).map(f=>({tema:f[iT]||"",claves:iK>=0?f[iK]||"":"",resp:f[iR]||""}));
+    else{const enc=filas[0];
+      r=filas.slice(1).map(f=>{const tema=String(f[0]||"").trim();
+        const partes=f.slice(1).map((v,i)=>String(v||"").trim()?(String(enc[i+1]||"").trim()?enc[i+1]+": ":"")+v:"").filter(Boolean);
+        const base=tema.replace(/\(.*?\)/g," ").trim();
+        const NO=["forma","formas","tipo","tipos","datos","dato","otros","otro","para","como","prueba"];
+        const pal=nrm(base).split(/[^a-z0-9ñ]+/).filter(w=>w.length>3&&!NO.includes(w));
+        const sing=pal.map(w=>w.replace(/([lnrd])es$/,"$1").replace(/s$/,"")).filter(w=>w.length>3);
+        return{tema,claves:[nrm(base)].concat(pal,sing).filter((x,i,a)=>x&&a.indexOf(x)===i).join(", "),resp:partes.length?tema+": "+partes.join(" · "):""}})}
+    return r.filter(x=>x.tema&&x.resp).slice(0,300)}
+  async function leer(file){
+    const n=(file.name||"").toLowerCase();
+    if(file.size>5*1024*1024)throw new Error("El archivo pesa más de 5 MB.");
+    if(n.endsWith(".xls"))throw new Error("Ese es un Excel viejo (.xls). Abrilo y guardalo como .xlsx.");
+    const filas=n.endsWith(".csv")||n.endsWith(".txt")?csv(await file.text()):await xlsx(await file.arrayBuffer());
+    return aRespuestas(filas)}
+  const MODELO="Tema;Palabras clave;Respuesta\r\nHorarios;horario, abren, cierran, sábado;Atendemos de lunes a viernes de 8 a 18.\r\n";
+  return{leer,MODELO}
+})();
+</script>
+<script>
 /* ===== Registro del comercio (Netto) =====
    0) Quien no entró con Google ve solo la portada: logo, slogan y "Entrar con Google".
    1) Se entra SOLO con Google (botón "Entrar con Google" de arriba). Google ya confirma que el Gmail es de la persona.
@@ -626,11 +707,13 @@ function chatPara(p){
     const w=document.createElement("section");w.id="ncWin";w.className="nc-win";w.hidden=true;w.setAttribute("role","dialog");w.setAttribute("aria-label","Chat con Netto");
     w.innerHTML='<div class="nc-hd">'+LOGO+'<div class="t"><b>Netto</b><small id="ncNom"></small></div><button type="button" id="ncX" aria-label="Cerrar chat">×</button></div>'
       +'<div class="nc-msgs" id="ncMsgs" aria-live="polite"></div><div class="nc-sug" id="ncSug"></div>'
-      +'<form class="nc-in" id="ncForm"><input id="ncTxt" autocomplete="off" maxlength="300" placeholder="Escribí tu pregunta…" aria-label="Tu mensaje"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>'
+      +'<form class="nc-in" id="ncForm"><button type="button" class="nc-adj" id="ncAdj" aria-label="Enseñarle a Netto con un Excel" title="Enseñarle a Netto con un Excel (.xlsx o CSV)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg></button><input type="file" id="ncFile" accept=".xlsx,.csv" hidden><input id="ncTxt" autocomplete="off" maxlength="300" placeholder="Escribí tu pregunta…" aria-label="Tu mensaje"><button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>'
       +'<div class="nc-pie">Te propongo; vos decidís. Tus datos son solo tuyos y de Netto.</div>';
     document.body.appendChild(w);
     b.onclick=()=>abrir(!abierto);$("ncX").onclick=()=>abrir(false);
     $("ncForm").onsubmit=e=>{e.preventDefault();const t=$("ncTxt").value.trim();if(!t)return;$("ncTxt").value="";preguntar(t)};
+    $("ncAdj").onclick=()=>$("ncFile").click();
+    $("ncFile").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)excelAlChat(f)};
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto)abrir(false)});
   }
   b.hidden=false;b.setAttribute("aria-label","Abrir el chat con Netto");b.title="Chat con Netto";$("ncNom").textContent="Asesor de "+p.comercio+" · modo prueba"}
@@ -650,6 +733,26 @@ async function preguntar(t){
   await new Promise(r=>setTimeout(r,350));if(!baseLeida)await cargarBase();
   let r;try{r=await responder(t)}catch(e){r={txt:"Tuve un problema para leer tus datos. Probá de nuevo en un rato."}}
   esp.remove();burbuja(r.txt,"a");if(r.sug)sugerir(r.sug)}
+
+/* Enseñarle a Netto con un Excel (.xlsx) o CSV: se lee en el navegador (NettoExcel), se muestra qué aprendería y,
+   si el dueño confirma, se agrega a la pestaña "Agente" de su planilla (Tema | Palabras clave | Respuesta | Cargó | Fecha). */
+async function excelAlChat(f){
+  burbuja("📎 "+f.name,"u");$("ncSug").innerHTML="";const esp=burbuja("Leyendo el Excel…","a","esc");
+  let filas;try{if(!baseLeida)await cargarBase();filas=await NettoExcel.leer(f)}catch(e){esp.remove();burbuja((e&&e.message)||"No pude leer ese archivo.","a");return}
+  esp.remove();
+  if(!filas.length){burbuja("No encontré datos en ese Excel. La primera fila tiene que tener los títulos (por ejemplo: Producto | Precio | Demora) y abajo una fila por tema.","a");return}
+  const ya=new Set((base||[]).map(r=>N(r["Tema"]).trim())),nuevas=filas.filter(r=>!ya.has(N(r.tema).trim()));
+  if(!nuevas.length){burbuja("Todo lo de ese Excel ya lo sé. 👍","a");return}
+  burbuja("Encontré "+nuevas.length+(nuevas.length===1?" tema":" temas")+" para aprender:\n"+nuevas.slice(0,8).map(r=>"• "+r.tema).join("\n")+(nuevas.length>8?"\n…y "+(nuevas.length-8)+" más.":"")+(filas.length>nuevas.length?"\n("+(filas.length-nuevas.length)+" ya los sabía.)":"")+"\n¿Los guardo?","a");
+  const s=$("ncSug");s.innerHTML='<button type="button">Sí, aprendelos</button><button type="button">No, cancelar</button>';
+  const [si,no]=s.querySelectorAll("button");
+  no.onclick=()=>{s.innerHTML="";burbuja("No, cancelar","u");burbuja("Listo, no guardé nada.","a")};
+  si.onclick=async()=>{s.innerHTML="";burbuja("Sí, aprendelos","u");const e2=burbuja("Guardando…","a","esc");
+    const d=new Date(),hoy=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
+    try{await window.nettoHoja.agregar("Agente!A:E",nuevas.map(r=>[r.tema,r.claves,r.resp,chatP.mail+" (Excel: "+f.name+")",hoy]));
+      baseLeida=false;await cargarBase();e2.remove();
+      burbuja("¡Aprendido! Ya podés preguntarme, por ejemplo: «¿"+nuevas[0].tema.replace(/\s*\(.*?\)/g,"")+"?»","a")}
+    catch(err){e2.remove();burbuja("No pude guardarlo en tu planilla. Tocá «Actualizar saldos» (si hace falta, volvé a entrar con Google) y probá de nuevo.","a")}}}
 
 async function responder(t){
   const q=N(t),pal=q.split(/[^a-z0-9ñ]+/).filter(w=>w.length>2);
