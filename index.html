@@ -308,7 +308,7 @@ function header(M){
   const view=cur();const deb=M.jobs.reduce((a,j)=>a+j.saldo,0);
   if(view==="plata"){const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)),e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
     const t=filTxt(f),mesAct=!f.r&&f.y===today.getFullYear()&&f.m===today.getMonth();
-    $("hl").textContent=mesAct?"Plata del mes":t==="todo"?"Plata (todo)":"Plata · "+t;$("hn").textContent=D.C?fmt(e-s):"—";$("hh").textContent=D.C?"Entró "+fmt(e)+" · salió "+fmt(s):"Leyendo…"}
+    $("hl").textContent=mesAct?"Plata del mes":t==="todo"?"Plata · todas las fechas":"Plata · "+t;$("hn").textContent=D.C?fmt(e-s):"—";$("hh").textContent=D.C?"Entró "+fmt(e)+" · salió "+fmt(s):"Leyendo…"}
   else if(view==="pagos"){const p=M.ven.filter(v=>v.est==="Pendiente");$("hl").textContent="Pagos pendientes";$("hn").textContent=D.V?fmt(p.reduce((a,v)=>a+v.monto,0)):"—";$("hh").textContent=D.V?p.length+(p.length===1?" pago":" pagos")+" por hacer":"Leyendo…"}
   else{$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):"Leyendo la planilla…"}
   const act=M.jobs.filter(j=>["Presupuestado","En producción","Listo para retirar"].includes(j.est)).length,atr=M.jobs.filter(j=>j.atr).length;
@@ -376,7 +376,7 @@ plata(M){
   return '<div class="sech"><h2>Plata</h2><div class="acts"><button class="btn g" type="button" data-new="cobro">＋ Entró plata</button><button class="btn r" type="button" data-new="mov">＋ Salió plata</button></div></div>'+
    filtro("plata",M.caja.map(c=>c.d))+
    '<div class="res"><div><span>Entró</span><b style="color:var(--grn)">'+esc(fmt(e))+'</b></div><div><span>Salió</span><b style="color:var(--red)">'+esc(fmt(s))+'</b></div><div><span>Quedó</span><b>'+esc(fmt(e-s))+'</b></div></div>'+
-   '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
+   '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f)==="todo"?"todas las fechas":filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
    '<p class="note" style="margin-top:10px">Saldo de caja total: '+esc(fmt(M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)))+' (sin el saldo inicial de Ajustes).</p>';
 },
 pagos(M){
