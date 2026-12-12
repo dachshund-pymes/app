@@ -253,6 +253,13 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
   .nc-pie{display:none}
   body.nc-full{overflow:hidden}body.nc-full .nc-btn{display:none}
 }
+/* Burbujas */
+.nav a[hidden],#view a[hidden]{display:none!important}
+.sin-saldos .hero,.sin-saldos .kpis{display:none}
+.sin-chat #ncBtn,.sin-chat #ncWin{display:none!important}
+.sin-entrenar #ncAdj{display:none!important}
+.bsel{margin-top:8px;max-width:100%;font:inherit;font-size:13px;padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit}
+.bsel option{color:#111}
 </style>
 
 <header class="top pad"><div class="wrap">
@@ -276,7 +283,45 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
 
 <script>
 {
-const SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY",SV="Google Sheets";
+/* SID = planilla de la burbuja. Arranca con la de la imprenta (C001) y la reemplaza lo que diga el Router de burbujas. */
+let SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY";const SV="Google Sheets";
+/* ---------- burbujas: cada Gmail abre SU burbuja ----------
+   El Router de burbujas (Apps Script de Maxi, lee Netto · Backoffice) recibe el ingreso de Google y devuelve
+   la planilla, los módulos prendidos, los nombres a medida y los permisos de ese Gmail. Se configura en el backoffice:
+   ficha del cliente → tarjeta "Burbuja" (columnas V y W de Clientes) y pestaña "Accesos app".
+   Si el Router no responde, la app sigue como antes (planilla de la imprenta) para no dejar a nadie afuera. */
+const ROUTER="https://script.google.com/macros/s/AKfycbxraUftYRZuEXgP6TPcTsEsw6FP9OPLiE6FkJTDo4PuscQ68RWScQDbIt_zTEsOvtvIvw/exec";
+const NAVS=["inicio","trabajos","nuevo","plata","pagos","clientes"];
+const NOMBRES={inicio:"Inicio",trabajos:"Trabajos",nuevo:"Nuevo",plata:"Plata",pagos:"Pagos",clientes:"Clientes"};
+const BK="netto.burbuja";
+let BUR=null,resolverP;
+window.nettoBurbujaP=new Promise(r=>resolverP=r);
+async function router(body){const r=await fetch(ROUTER,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});if(!r.ok)throw{code:"router_http"};return r.json()}
+window.nettoRouter=router;
+function modOn(k){if(!BUR)return true;const m=BUR.burbuja.modulos||[];return m.includes(k)||(k==="chat"&&m.includes("agente"))}
+function alias(k,def){const a=BUR&&BUR.burbuja.alias;return a&&a[k]?String(a[k]):def}
+function nomPlanilla(){return BUR?"la planilla de "+BUR.burbuja.comercio:"la planilla Control Imprenta"}
+function aplicarBurbuja(){
+  document.querySelectorAll(".nav a[data-v]").forEach(a=>{const k=a.dataset.v;a.hidden=!modOn(k);const tn=[...a.childNodes].reverse().find(n=>n.nodeType===3&&n.textContent.trim());if(tn)tn.textContent=alias(k,NOMBRES[k])});
+  const p=BUR?BUR.burbuja.permisos||{}:{};
+  document.body.classList.toggle("sin-saldos",!!BUR&&p.ver_saldos===false);
+  document.body.classList.toggle("sin-chat",!modOn("chat"));
+  document.body.classList.toggle("sin-entrenar",!!BUR&&BUR.usuario.rol==="OPERADOR");
+  if(BUR&&BUR.usuario.es_socio&&(BUR.otras_burbujas||[]).length&&!$("burSel")){
+    const s=document.createElement("select");s.id="burSel";s.className="bsel";s.setAttribute("aria-label","Burbuja que estás viendo (solo socios)");s.title="Solo socios: elegí qué burbuja ver";
+    s.innerHTML=[{cliente_id:BUR.burbuja.cliente_id,comercio:BUR.burbuja.comercio}].concat(BUR.otras_burbujas).map(o=>'<option value="'+esc(o.cliente_id)+'">Socio · viendo '+esc(o.cliente_id+" "+o.comercio)+'</option>').join("");
+    s.onchange=()=>{try{localStorage.setItem(BK,s.value)}catch(e){}location.reload()};$("upd").after(s)}}
+async function resolverBurbuja(tok){
+  let pedido="";try{pedido=localStorage.getItem(BK)||""}catch(e){}
+  let r=null;
+  try{r=await router(pedido?{action:"resolver",access_token:tok,cliente_id:pedido}:{action:"resolver",access_token:tok});
+    if(r&&r.error==="SIN_ACCESO_A_ESE_CLIENTE"&&pedido){try{localStorage.removeItem(BK)}catch(e){}r=await router({action:"resolver",access_token:tok})}}
+  catch(e){r=null}
+  window.nettoBurbuja=r;resolverP(r);
+  if(!r||r.error==="TOKEN_INVALIDO"||r.error==="ERROR_SERVIDOR")return true; /* sigue como antes; si el ingreso venció, Sheets lo pide de nuevo */
+  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();return true}
+  ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
+  $("hh").textContent="Sin burbuja todavía";return false}
 const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:H500",L:"Clientes!A1:C800"};
 const SERV=["Talonarios","Sellos automáticos","Recambio de goma de sello","Etiquetas y rótulos","Remitos y facturas","Tarjetas personales","Impresión digital","Diseño","Troquelado","Otros"];
 const EST=["Presupuestado","En producción","Listo para retirar","Entregado","Cancelado"];
@@ -423,8 +468,10 @@ clientes(M){
   return '<div class="sech"><h2>Clientes</h2><button class="btn b" type="button" data-new="cli">＋ Nuevo cliente</button></div><div class="card">'+(M.cli.map(c=>{const js=M.jobs.filter(j=>j.cli===c.n);const debe=js.reduce((a,j)=>a+j.saldo,0),comp=js.filter(j=>j.conf).reduce((a,j)=>a+j.pr,0);
     return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
 }};
-const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:"inicio"};
-function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en la planilla Control Imprenta con tu conexión de Google Sheets. Es la misma información que la app de AppSheet.</p>'}
+const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]&&modOn(h)?h:(NAVS.find(k=>modOn(k))||"inicio")};
+function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
+  $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])});
+  if(!modOn("nuevo"))$("view").querySelectorAll('a[href="#nuevo"]').forEach(a=>a.hidden=true)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 
 /* ---------- formularios ---------- */
@@ -560,11 +607,11 @@ function werr(e){const c=e&&e.code;
   if(c==="server_not_connected")return"Primero tocá 'Entrar con Google' (arriba).";
   if(c==="needs_reauth")return"Tu sesión de Google venció (dura 1 hora). Tocá 'Entrar con Google' arriba y volvé a Guardar.";
   if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required")return"Hace falta tu permiso para escribir en la planilla. Volvé a tocar Guardar y aceptá el aviso de Claude.";
-  if(c==="tool_error")return"La planilla rechazó el cambio. Puede que tu cuenta no tenga permiso de edición en Control Imprenta.";
+  if(c==="tool_error")return"La planilla rechazó el cambio. Puede que tu cuenta no tenga permiso de edición en "+nomPlanilla()+".";
   if(c==="server_unavailable"||c==="upstream_error")return"Google no respondió. Puede que se haya guardado igual: tocá Actualizar antes de reintentar.";
   return"No se pudo guardar ("+(c||"error")+").";}
-function rerr(c){return c==="server_not_connected"?"Tocá 'Entrar con Google' (arriba) para ver los datos.":c==="needs_reauth"?"Tu sesión de Google venció (dura 1 hora). Tocá 'Entrar con Google' arriba.":c==="selection_required"?"Tenés más de una conexión de Google Sheets: elegí cuál usar en el aviso de Claude.":(c==="not_in_manifest"||c==="approval_required")?"Esta app necesita tu permiso para leer la planilla. Tocá Actualizar y aceptá el aviso.":c==="tool_error"?"No se pudo leer la planilla: puede que tu cuenta no tenga acceso a Control Imprenta.":c==="server_unavailable"?"Google Sheets no responde ahora. Probá Actualizar en un rato.":"No se pudo leer la planilla ("+(c||"error")+")."}
-function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent="Planilla Control Imprenta · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function rerr(c){return c==="server_not_connected"?"Tocá 'Entrar con Google' (arriba) para ver los datos.":c==="needs_reauth"?"Tu sesión de Google venció (dura 1 hora). Tocá 'Entrar con Google' arriba.":c==="selection_required"?"Tenés más de una conexión de Google Sheets: elegí cuál usar en el aviso de Claude.":(c==="not_in_manifest"||c==="approval_required")?"Esta app necesita tu permiso para leer la planilla. Tocá Actualizar y aceptá el aviso.":c==="tool_error"?"No se pudo leer la planilla: puede que tu cuenta no tenga acceso a "+nomPlanilla()+".":c==="server_unavailable"?"Google Sheets no responde ahora. Probá Actualizar en un rato.":"No se pudo leer la planilla ("+(c||"error")+")."}
+function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent=(BUR?"Planilla de "+BUR.burbuja.comercio:"Planilla Control Imprenta")+" · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 const unsub=[];
 function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
 async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";for(const [k,range] of Object.entries(RANGES)){try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}render()}
@@ -584,7 +631,7 @@ const GCID="937690472557-l6hfnhbs2b35rds5n1h0e70u17tc9k2h.apps.googleusercontent
 function googleSheets(){
   /* Ingreso por redirección (sin ventana emergente): Google vuelve a esta misma página con el permiso en la dirección. */
   let tok=null,exp=0;const KEY="netto_tok",SCOPE="https://www.googleapis.com/auth/spreadsheets email";
-  const BASE="https://sheets.googleapis.com/v4/spreadsheets/"+SID+"/values/",W="?valueInputOption=USER_ENTERED";
+  const BASE=()=>"https://sheets.googleapis.com/v4/spreadsheets/"+SID+"/values/",W="?valueInputOption=USER_ENTERED";
   const REDIR=location.origin+location.pathname;
   const lost=()=>{tok=null;try{localStorage.removeItem(KEY)}catch(e){};const b=$("login");if(b)b.hidden=false};
   let backErr=null;
@@ -604,7 +651,7 @@ function googleSheets(){
     return new Promise(()=>{})}
   async function api(method,range,suffix,body){
     if(!tok||Date.now()>exp){lost();throw{code:"needs_reauth"}}
-    let r;try{r=await fetch(BASE+encodeURIComponent(range)+(suffix||""),{method,headers:body?{Authorization:"Bearer "+tok,"Content-Type":"application/json"}:{Authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:"server_unavailable"}}
+    let r;try{r=await fetch(BASE()+encodeURIComponent(range)+(suffix||""),{method,headers:body?{Authorization:"Bearer "+tok,"Content-Type":"application/json"}:{Authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:"server_unavailable"}}
     if(r.status===401){lost();throw{code:"needs_reauth"}}
     if(r.status===403||r.status===404)throw{code:"tool_error"};
     if(!r.ok)throw{code:"upstream_error"};
@@ -624,11 +671,13 @@ function googleSheets(){
   try{await g.init()}catch(e){ERR.x="No se pudo cargar el ingreso de Google. Revisá la conexión a internet y recargá la página.";$("hh").textContent="Sin conexión";render();return}
   mcp=g;
   lb.onclick=()=>{lb.disabled=true;lb.textContent="Abriendo Google…";g.login()};
-  if(g.signedIn()){lb.hidden=true;$("hh").textContent="Leyendo la planilla…";render();watchAll();return}
+  if(g.signedIn()){lb.hidden=true;$("hh").textContent="Buscando tu burbuja…";render();
+    if(await resolverBurbuja(g.token())){$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
+    return}
   lb.hidden=false;
   ERR.x=g.backErr()==="access_denied"?"No se dio el permiso. Tocá 'Entrar con Google' y aceptá ver y editar las hojas de cálculo.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";
   $("hh").textContent="Falta entrar con Google";render();
-})();
+})().finally(()=>resolverP(window.nettoBurbuja||null));
 }
 </script>
 
@@ -737,7 +786,7 @@ const BLOQ=()=>[document.querySelector("main"),document.querySelector(".nav"),$(
    Mientras esté vacío, el pedido queda guardado en el navegador (netto.solicitudes) y se avisa que está en modo prueba.
    Con correo: se abre el mail del usuario con el pedido listo para enviar. Con Supabase: guardarlo en una tabla y mandar el mail desde el servidor. */
 const MAIL_SOCIOS="";
-let mail=null;
+let mail=null,enAlta=false,BUR2=null;
 
 /* Encabezado: sin entrar = vacío · entró pero falta registro = "Finalizar registro" resaltado · registrado = nombre del comercio */
 function estado(p){
@@ -749,7 +798,7 @@ function estado(p){
   t.title=p?"Tu perfil":"Completá los datos de tu comercio";
   document.body.classList.toggle("reg",pend);BLOQ().forEach(el=>el.inert=pend);
   document.title=p?"Netto · "+p.comercio:"Netto";$("salir").hidden=!mail;chatPara(p)}
-function salir(){try{localStorage.removeItem(TOK)}catch(e){}location.replace(location.origin+location.pathname)}
+function salir(){try{localStorage.removeItem(TOK);localStorage.removeItem("netto.burbuja")}catch(e){}location.replace(location.origin+location.pathname)}
 
 function caja(html,onSubmit,suave){
   let ov=document.querySelector(".lg");if(!ov){ov=document.createElement("div");ov.className="lg";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");document.body.appendChild(ov)}
@@ -765,32 +814,53 @@ function finalizar(){
     +'<label class="fl">Nombre del comercio<input class="in2" name="com" autocomplete="organization" maxlength="60" placeholder="Ej.: Librería del Centro" required></label>'
     +'<label class="fl">Nombre y apellido del dueño<input class="in2" name="due" autocomplete="name" maxlength="60" required></label>'
     +'<label class="fl">Teléfono<small>El que vas a usar para escribir al WhatsApp de Netto. Ej.: 362 4123456</small><input class="in2" name="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required></label>'
+    +'<label class="fl">Rubro<small>Opcional. Ej.: imprenta, kiosco, ferretería</small><input class="in2" name="rub" maxlength="40"></label>'
     +'<p style="margin-top:12px;font-size:13px">Tus datos son solo tuyos y de Netto (Ley 25.326).</p>'
     +'<div class="acts"><button class="btn" type="submit">Finalizar registro</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
     async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due"),tel=v("tel");
       if(c.length<2)return"Escribí el nombre del comercio.";if(d.length<3)return"Escribí el nombre y apellido del dueño.";
       if(tel.replace(/\D/g,"").length<8)return"Escribí el teléfono con código de área.";
-      const p={mail,comercio:c,dueno:d,telefono:tel,telefonoValidado:false,alta:new Date().toISOString(),modoPrueba:DEMO};
-      await guardar(p);document.querySelector(".lg").remove();estado(p);toast2("¡Listo! Ya podés usar toda la app.");return""},true);
+      const p={mail,comercio:c,dueno:d,telefono:tel,rubro:v("rub"),telefonoValidado:false,alta:new Date().toISOString(),modoPrueba:DEMO};
+      await guardar(p);
+      if(BUR2){const m=await pedirAlta(p);if(m)return m;document.querySelector(".lg").remove();return""}
+      document.querySelector(".lg").remove();estado(p);toast2("¡Listo! Ya podés usar toda la app.");return""},true);
   $("lgOut").onclick=salir}
 
+/* Alta en el backoffice: el Router anota el comercio en "Altas pendientes" y avisa por mail a los socios. */
+async function pedirAlta(p){
+  let r;try{r=await window.nettoRouter({action:"registrar",access_token:token(),payload:{nombre:p.dueno,comercio:p.comercio,telefono:p.telefono,rubro:p.rubro||""}})}catch(e){return"No se pudo enviar tu alta. Revisá la conexión y probá de nuevo."}
+  if(r&&r.status==="YA_REGISTRADO"){location.reload();return""}
+  if(!r||!r.ok)return r&&r.error==="TOKEN_INVALIDO"?"Tu ingreso con Google venció. Tocá «Usar otro Gmail» y volvé a entrar.":"No se pudo enviar tu alta ("+((r&&r.error)||"error")+"). Probá de nuevo.";
+  enAlta=true;estado(null);enRevision(p);return""}
+function enRevision(p){
+  const t=$("ttl");t.textContent="Alta en revisión";
+  caja('<div class="stp">Alta en revisión</div><h3>¡Gracias'+(p&&p.dueno?", "+esc(p.dueno.split(" ")[0]):"")+'!</h3><p>Recibimos los datos de '+(p&&p.comercio?"<b>"+esc(p.comercio)+"</b>":"tu comercio")+'. Un socio de Netto prepara tu espacio y te avisa. Cuando esté listo, volvé a entrar con este mismo Gmail.</p>'
+    +'<div class="acts"><button class="btn" type="submit">Ya me avisaron: volver a entrar</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
+    async()=>{location.reload();return""});
+  $("lgOut").onclick=salir}
+function sinPlanilla(){
+  caja('<div class="stp">Casi listo</div><h3>Tu espacio se está preparando</h3><p>Ya te dieron de alta en Netto. Falta que un socio le cargue la planilla a tu comercio. Probá de nuevo en un rato.</p>'
+    +'<div class="acts"><button class="btn" type="submit">Probar de nuevo</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
+    async()=>{location.reload();return""});
+  $("lgOut").onclick=salir}
 function volverAEntrar(){
   caja('<h3>Falta un permiso</h3><p>Para reconocer tu comercio necesitamos ver tu dirección de Gmail. Volvé a entrar con Google y aceptá el permiso.</p><div class="acts"><button class="btn" type="submit">Volver a entrar con Google</button></div>',async()=>{salir();return""})}
 
 /* Perfil: se editan comercio y dueño. Correo y teléfono quedan fijos; para cambiarlos se pide a los socios. */
 function perfil(){
-  const p=mail&&leer(mail);if(!mail)return;if(!p){finalizar();return}
+  if(!mail)return;if(enAlta){enRevision(leer(mail));return}
+  const p=perfilDe();if(!p){finalizar();return}
   caja('<div class="stp">Tu perfil</div><h3>Datos del comercio</h3>'
-    +'<label class="fl">Nombre del comercio<input class="in2" name="com" autocomplete="organization" maxlength="60" value="'+esc(p.comercio)+'" required></label>'
+    +'<label class="fl">Nombre del comercio'+(p.burbuja?'<small>Lo cambian los socios de Netto.</small>':'')+'<input class="in2" name="com" autocomplete="organization" maxlength="60" value="'+esc(p.comercio)+'" '+(p.burbuja?'readonly aria-readonly="true"':'required')+'></label>'
     +'<label class="fl">Nombre y apellido del dueño<input class="in2" name="due" autocomplete="name" maxlength="60" value="'+esc(p.dueno)+'" required></label>'
     +'<label class="fl">Gmail<input class="in2" value="'+esc(p.mail)+'" readonly aria-readonly="true"></label>'
     +'<label class="fl">Teléfono<small>'+(p.telefonoValidado?"Validado por WhatsApp":"Sin validar: se valida cuando escribas por primera vez al WhatsApp de Netto")+'</small><input class="in2" value="'+esc(p.telefono||"")+'" readonly aria-readonly="true"></label>'
     +'<button type="button" class="lnk" id="pfSol">Solicitar edición del Gmail o del teléfono</button>'
-    +(p.modoPrueba?'<div class="demo">Modo prueba: este perfil está guardado solo en este navegador.</div>':"")
+    +(p.burbuja?'<div class="demo">Burbuja '+esc(p.cliente_id)+(p.rol==="AUDITOR"?' · entrás como socio de Netto':p.rol==="OPERADOR"?' · entrás como operador':'')+'</div>':p.modoPrueba?'<div class="demo">Modo prueba: este perfil está guardado solo en este navegador.</div>':"")
     +'<div class="acts"><button class="btn" type="submit">Guardar cambios</button></div>',
     async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due");
       if(c.length<2)return"Escribí el nombre del comercio.";if(d.length<3)return"Escribí el nombre y apellido del dueño.";
-      const n={...p,comercio:c,dueno:d,editado:new Date().toISOString()};await guardar(n);document.querySelector(".lg").remove();estado(n);toast2("Cambios guardados.");return""},true);
+      const n={...p,comercio:p.burbuja?p.comercio:c,dueno:d,editado:new Date().toISOString()};await guardar(n);document.querySelector(".lg").remove();estado(n);toast2("Cambios guardados.");return""},true);
   $("pfSol").onclick=()=>solicitar(p)}
 
 function solicitar(p){
@@ -1127,6 +1197,21 @@ estado(null);
   let r;try{r=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+tok}})}catch(e){return}
   const j=r.ok?await r.json():null;
   if(!j||!j.email||j.email_verified===false){volverAEntrar();return}
-  mail=String(j.email).toLowerCase();estado(leer(mail));agendarPendientes()})();
+  mail=String(j.email).toLowerCase();
+  const B=await(window.nettoBurbujaP||Promise.resolve(null));BUR2=B||null;
+  if(!B){estado(leer(mail));agendarPendientes();return}
+  if(B.ok&&B.status==="ACTIVO"){estado(perfilDe());agendarPendientes();return}
+  if(B.status==="PENDIENTE_ALTA"){enAlta=true;estado(null);enRevision(leer(mail));return}
+  if(B.error==="BURBUJA_SIN_PLANILLA"){estado(null);$("ttl").textContent="Preparando tu espacio";sinPlanilla();return}
+  if(B.status==="NO_REGISTRADO"){const p=leer(mail);estado(null);
+    /* Ya había completado el registro antes de que existieran las burbujas: se manda el alta con esos datos. */
+    if(p){await pedirAlta(p);return}
+    return}
+  estado(leer(mail))})();
+/* Perfil = lo del navegador + lo que dice la burbuja (el comercio lo manda el backoffice). */
+function perfilDe(){const p=leer(mail);const B=BUR2;
+  if(!(B&&B.ok&&B.status==="ACTIVO"))return p;
+  return{...(p||{}),mail,comercio:B.burbuja.comercio||(p&&p.comercio)||B.burbuja.cliente_id,dueno:(p&&p.dueno)||B.usuario.nombre||"",telefono:(p&&p.telefono)||"",
+    burbuja:true,cliente_id:B.burbuja.cliente_id,rol:B.usuario.rol,modoPrueba:false}}
 }
 </script>
