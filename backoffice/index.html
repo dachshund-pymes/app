@@ -63,6 +63,14 @@ dt{font-size:12px;color:var(--mute)}dd{margin:0;word-break:break-word}
 .chk label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16121f;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:9}
 .count{font-size:13px;color:var(--mute);margin:0 0 8px}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.mod{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.mod.on{border-color:#c9b8f2;background:var(--vi2)}.mod.prox{opacity:.55}
+.mod b{display:block}.mod small{font-size:12px;color:var(--mute)}
+.sw{flex:none;width:48px;height:28px;border-radius:99px;padding:3px;display:flex;background:#cfc9dc;border:0}
+.sw::after{content:"";width:22px;height:22px;border-radius:50%;background:#fff}
+.mod.on .sw{background:var(--vi);justify-content:flex-end}
+.burb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--vi);color:#fff;font-weight:700;flex:none}
 @media (max-width:700px){.hide-m{display:none}}
 </style>
 </head>
@@ -178,6 +186,12 @@ const COLS=["ID","Nombre","CUIT","Razón social","Condición IVA","IIBB","Domici
 const FISCAL=["CUIT","Razón social","Condición IVA","IIBB","Domicilio","Actividad","Fecha de alta"];
 const SERV=["Dueño","Gmail","Teléfono","Rubro","Etapa","Referente","Honorario","Planilla (link)","Estado","Origen"];
 const OPC={"Condición IVA":["","Responsable Inscripto","Monotributo","Exento","Consumidor Final"],"Etapa":["","1. Diagnóstico","2. Orden básico","3. Control","4. Automatización e IA","5. Seguimiento"],"Estado":["Activo","Prospecto","Pausado","Baja"],"Referente":["","Guido","Agustín","Maxi"],"Origen":["Carga manual","Registro en Netto"]};
+/* Burbujas: cada cliente ve en la app solo sus módulos (columna V "Módulos" de Clientes, claves separadas por coma;
+   vacía = todos los de hoy) y con sus nombres (columna W "Alias (JSON)"). Quién entra a cada burbuja: pestaña "Accesos app".
+   Los registros nuevos de la app llegan a "Altas pendientes" (los escribe el Router de burbujas). */
+const MODS=[["inicio","Inicio","Me deben, plata del mes, para hacer hoy"],["trabajos","Trabajos","Pedidos con estados y entrega"],["nuevo","+ Nuevo","Carga rápida de un trabajo"],["plata","Plata","Ingresos y gastos"],["pagos","Pagos","Vencimientos con semáforo"],["clientes","Clientes","Deudores y WhatsApp"],["chat","Chat Netto","Agente que responde y registra"],["agenda","Agenda","Vencimientos en Google Calendar"],["stock","Stock","Insumos y faltantes",1],["turnos","Turnos","Reservas de clientes",1]];
+const MODS_HOY=MODS.filter(m=>!m[3]).map(m=>m[0]);
+const ROLES_APP=["Dueño","Operador"];
 const TIPOS=["Nota","Visita","Llamada / WhatsApp","Pedido del dueño","Tarea"];
 const PERMISOS=[["editar","Editar clientes"],["notas","Cargar notas"],["agente","Nutrir al agente"]];
 const $=id=>document.getElementById(id);
@@ -227,14 +241,17 @@ const put=(range,values,sid=SID)=>api(sid,"PUT",range,RAW,{values});
 const add=(range,values,sid=SID)=>api(sid,"POST",range,":append"+RAW+"&insertDataOption=INSERT_ROWS",{values});
 
 /* ---------- datos ---------- */
-let CLI=[],NOT=[],USU=[],YO=null,vista="clientes",filtro={q:"",estado:"",etapa:"",ref:"",origen:""},abierto=null,editUsu=null;
+let ACC=[],ALT=null,CLI=[],NOT=[],USU=[],YO=null,vista="clientes",filtro={q:"",estado:"",etapa:"",ref:"",origen:""},abierto=null,editUsu=null;
 const EXTRA={}; /* por cliente: {estado:"cargando"|"ok"|"sin"|"error", kpi, agente, preguntas, sid} */
 const puede=p=>!!YO&&YO.Estado==="Activo"&&(YO.Rol==="Administrador"||YO.Permisos.split(",").map(s=>s.trim()).includes(p));
 const esAdmin=()=>!!YO&&YO.Estado==="Activo"&&YO.Rol==="Administrador";
 async function cargar(){
-  const [u,c,n]=await Promise.all([get("Usuarios!A1:G"),get("Clientes!A1:U"),get("Notas!A1:F")]);
+  const opt=r=>get(r).catch(e=>e&&e.code==="rango"?null:Promise.reject(e));
+  const [u,c,n,ac,al]=await Promise.all([get("Usuarios!A1:G"),get("Clientes!A1:W"),get("Notas!A1:F"),opt("'Accesos app'!A1:G"),opt("'Altas pendientes'!A1:H")]);
   USU=u.slice(1).map((r,i)=>({_fila:i+2,Gmail:(r[0]||"").trim(),Nombre:r[1]||"",Rol:r[2]||"",Permisos:r[3]||"",Estado:r[4]||"",Alta:r[5]||"",Cargo:r[6]||""})).filter(x=>x.Gmail);
-  CLI=c.slice(1).map((r,i)=>{const o={_fila:i+2};COLS.forEach((k,j)=>o[k]=r[j]??"");return o}).filter(o=>o.ID||o.Nombre);
+  CLI=c.slice(1).map((r,i)=>{const o={_fila:i+2};COLS.forEach((k,j)=>o[k]=r[j]??"");o.Modulos=r[21]??"";o.Alias=r[22]??"";return o}).filter(o=>o.ID||o.Nombre);
+  ACC=(ac||[]).slice(1).map((r,i)=>({_fila:i+2,Gmail:(r[0]||"").trim(),Cliente:r[1]||"",Rol:r[2]||"",Nombre:r[3]||"",Estado:r[4]||"",Alta:r[5]||"",Cargo:r[6]||""})).filter(x=>x.Gmail);
+  ALT=al?al.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:(r[1]||"").trim(),Nombre:r[2]||"",Comercio:r[3]||"",Tel:r[4]||"",Rubro:r[5]||"",Estado:r[6]||"",Reviso:r[7]||""})).filter(x=>x.Gmail):null;
   NOT=n.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]??"",ID:r[1]??"",Cliente:r[2]??"",Tipo:r[3]??"",Detalle:r[4]??"",Cargo:r[5]??""})).filter(o=>o.Detalle);
   YO=USU.find(x=>norm(x.Gmail)===norm(me))||null;
 }
@@ -277,10 +294,10 @@ function coincide(c){
 /* ---------- pantallas ---------- */
 function marco(inner){
   const t=(v,txt,on)=>`<button data-v="${v}" class="${on?"on":""}">${txt}</button>`;
-  return `<div class="tabs">${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
+  return `<div class="tabs">${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("altas","Altas pendientes"+(altasPend().length?" ("+altasPend().length+")":""),vista==="altas")}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
 }
 function pintar(){
-  const V={clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
+  const V={altas:vAltas,clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
   $("app").innerHTML=marco((V[vista]||vClientes)());
 }
 const sel=(id,ops,val,ph)=>`<select id="${id}"><option value="">${esc(ph)}</option>${ops.filter(Boolean).map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
@@ -289,6 +306,7 @@ function vClientes(){
   return `<div class="bar"><input id="q" type="search" placeholder="Buscar por comercio, ID, CUIT, dueño, Gmail, teléfono…" value="${esc(filtro.q)}" autocomplete="off">
   ${sel("fEstado",OPC.Estado,filtro.estado,"Todos los estados")}${sel("fEtapa",OPC.Etapa,filtro.etapa,"Todas las etapas")}${sel("fRef",OPC.Referente,filtro.ref,"Todos los referentes")}${sel("fOrigen",OPC.Origen,filtro.origen,"Cualquier origen")}
   ${puede("editar")?'<button data-act="nuevo">+ Nuevo cliente</button>':""}<button class="sec" data-act="csv">Descargar CSV</button></div>
+  <div class="kpis" style="margin-bottom:12px"><div class="kpi"><b>${CLI.filter(c=>c.Estado==="Activo").length}</b><span>Burbujas activas</span></div><div class="kpi${altasPend().length?" mal":""}"><b>${altasPend().length}</b><span>Altas pendientes</span></div><div class="kpi"><b>${ACC.filter(a=>a.Estado!=="Inactivo").length}</b><span>Accesos a la app</span></div></div>
   <p class="count">${lista.length} de ${CLI.length} clientes</p>
   <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Comercio</th><th>ID</th><th>CUIT</th><th class="hide-m">Dueño</th><th class="hide-m">Etapa</th><th class="hide-m">Referente</th><th>Estado</th></tr></thead><tbody>
   ${lista.map(c=>`<tr data-id="${esc(c.ID)}"><td><b>${esc(c.Nombre)}</b><div class="mute" style="font-size:12px">${esc(c["Razón social"]||c.Rubro)}</div></td><td>${esc(c.ID)}</td><td>${esc(c.CUIT)||'<span class="mute">—</span>'}</td><td class="hide-m">${esc(c["Dueño"])}</td><td class="hide-m">${esc(c.Etapa)}</td><td class="hide-m">${esc(c.Referente)}</td><td><span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></td></tr>`).join("")||`<tr><td colspan="7" class="mute">No hay clientes que coincidan.</td></tr>`}
@@ -309,7 +327,7 @@ function vAgente(c,x){
   if(!x.agente)return`<p class="warn">La planilla de este cliente todavía no tiene las pestañas “Agente” y “Preguntas”.</p>`;
   const pend=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado));
   const ed=puede("agente");
-  return `<p class="mute" style="margin-top:0">El agente se llama como el comercio y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
+  return `<p class="mute" style="margin-top:0">El agente se presenta como Netto, asesor del comercio, y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
   ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3>${pend.map(p=>`<div class="note"><div class="h">${esc(p.Fecha)} · ${esc(p.Gmail)}</div>${esc(p.Preg)}${ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="responder" data-f="${p._fila}">Responder</button></div>`:""}</div>`).join("")}`:""}
   ${ed?`<div class="grid" style="margin-top:10px"><label>Tema<input id="aTema" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="aClaves" placeholder="horario, abren, cierran"></label></div>
   <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button>
@@ -355,12 +373,43 @@ function vFicha(){
   <h2 style="margin-top:12px">${esc(c.Nombre)} <span class="mute" style="font-weight:500">· ${esc(c.ID)}</span> <span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></h2>
   <div class="mute" style="font-size:13px">${esc(c.Rubro||"")}${c.Rubro?" · ":""}${esc(c.Origen||"")} · cargó ${esc(c["Cargó"]||"—")} · actualizado ${esc(c.Actualizado||"—")}</div></div>
   <div class="card"><h3>Resumen</h3>${vResumen(c,x)}</div>
+  ${vBurbuja(c)}
   <div class="card"><h3>Agente de ${esc(c.Nombre)}</h3>${vAgente(c,x)}</div>
   <div class="card"><h3>Ficha fiscal</h3><dl>${FISCAL.map(k=>`<div><dt>${esc(k)}</dt><dd>${dd(c,k)}</dd></div>`).join("")}</dl></div>
   <div class="card"><h3>Contacto y servicio</h3><dl>${SERV.map(k=>`<div><dt>${esc(k)}</dt><dd>${dd(c,k)}</dd></div>`).join("")}</dl></div>
   <div class="card"><h3>Notas y seguimiento (${notas.length})</h3>
   ${puede("notas")?`<div class="row"><select id="nTipo">${TIPOS.map(t=>`<option>${t}</option>`).join("")}</select></div><p><textarea id="nTxt" placeholder="Qué pasó, qué pidió el dueño, qué hay que hacer…"></textarea></p><button data-act="nota">Guardar nota</button>`:""}
   ${notas.map(n=>`<div class="note"><div class="h">${esc(n.Fecha)} · ${esc(n.Tipo)} · ${esc(n.Cargo)}</div>${esc(n.Detalle).replace(/\n/g,"<br>")}</div>`).join("")||'<p class="mute">Todavía no hay notas.</p>'}</div>`;
+}
+const altasPend=()=>(ALT||[]).filter(a=>!/aprobad|rechazad/i.test(a.Estado));
+function modsDe(c){const v=String(c.Modulos||"").split(",").map(s=>s.trim()).filter(Boolean);return v.length?v:MODS_HOY.slice()}
+function aliasDe(c){try{const o=JSON.parse(c.Alias||"{}");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
+let BUR=null; /* borrador de la burbuja abierta: {id, mods:[...], alias:{}} */
+function vBurbuja(c){
+  if(!BUR||BUR.id!==c.ID)BUR={id:c.ID,mods:modsDe(c),alias:aliasDe(c),cambio:false};
+  const ed=puede("editar");
+  const acc=ACC.filter(a=>a.Cliente===c.ID);
+  const m=MODS.map(([k,n,d,prox])=>{const on=BUR.mods.includes(k);return`<div class="mod${on?" on":""}${prox?" prox":""}"><div style="flex:1;min-width:0"><b>${esc(BUR.alias[k]||n)}</b><small>${prox?"Próximamente · ":""}${esc(d)}</small></div>${prox?"":`<button class="sw" data-act="mod" data-mod="${k}" aria-label="${on?"Apagar":"Prender"} ${esc(n)}" ${ed?"":"disabled"}></button>`}</div>`}).join("");
+  const al=MODS.filter(x=>!x[3]).map(([k,n])=>`<label>${esc(n)} se llama<input data-alias="${k}" value="${esc(BUR.alias[k]||"")}" placeholder="${esc(n)}" ${ed?"":"readonly"}></label>`).join("");
+  return `<div class="card"><div class="row"><span class="burb">${esc((c.Nombre||"?").trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Burbuja de ${esc(c.Nombre)}</h3><div class="mute" style="font-size:13px">Lo que prendan acá es lo que ve el dueño en su app. Cada pyme tiene los suyos.</div></div>
+  <span class="mute" style="font-size:12px" title="Se activa cuando la app lea las burbujas (hito 2)">Ver como el cliente: próximamente</span></div>
+  <div class="mods" style="margin-top:12px">${m}</div>
+  <h3 style="margin-top:16px">Nombres a medida</h3><p class="mute" style="margin-top:0;font-size:13px">Vacío = el nombre de siempre. Ej.: Trabajos → Pedidos.</p><div class="grid">${al}</div>
+  ${ed?`<div class="row" style="margin-top:12px"><button data-act="burguardar">Guardar burbuja</button>${BUR.cambio?'<span class="warn">Hay cambios sin guardar.</span>':""}</div>`:""}
+  <h3 style="margin-top:18px">Quién entra a esta burbuja (${acc.length+(c.Gmail?1:0)})</h3>
+  <table><tbody>${c.Gmail?`<tr><td>${esc(c.Gmail)}<div class="mute" style="font-size:12px">${esc(c["Dueño"]||"")}</div></td><td><span class="pill">Dueño</span></td><td class="mute" style="font-size:12px">desde la ficha</td><td></td></tr>`:""}
+  ${acc.map(a=>`<tr><td>${esc(a.Gmail)}<div class="mute" style="font-size:12px">${esc(a.Nombre)}</div></td><td><span class="pill">${esc(a.Rol)}</span></td><td><span class="pill ${esc(a.Estado)}">${esc(a.Estado||"Activo")}</span></td><td>${ed?`<button class="chico sec" data-act="accestado" data-f="${a._fila}">${a.Estado==="Inactivo"?"Reactivar":"Quitar acceso"}</button>`:""}</td></tr>`).join("")}
+  <tr><td colspan="4" class="mute" style="font-size:12px">Los socios activos de la pestaña Usuarios entran a todas las burbujas.</td></tr></tbody></table>
+  ${ed?`<div class="grid" style="margin-top:10px"><label>Gmail<input id="accGmail" type="email" placeholder="alguien@gmail.com"></label><label>Nombre<input id="accNombre"></label><label>Rol<select id="accRol">${ROLES_APP.map(r=>`<option>${r}</option>`).join("")}</select></label></div>
+  <p class="mute" style="font-size:12px">Además hay que compartirle su planilla y, mientras Netto esté en modo prueba, sumar su Gmail como usuario de prueba en Google Cloud.</p><button data-act="accagregar">+ Agregar acceso</button>`:""}</div>`;
+}
+function vAltas(){
+  if(ALT===null)return`<div class="msg">Falta la pestaña “Altas pendientes” en la planilla Netto · Backoffice.</div>`;
+  const p=altasPend(),r=(ALT||[]).filter(a=>!p.includes(a));
+  const fila=a=>`<tr><td><b>${esc(a.Comercio)}</b><div class="mute" style="font-size:12px">${esc(a.Rubro)}</div></td><td>${esc(a.Nombre)}<div class="mute" style="font-size:12px">${esc(a.Gmail)} · ${esc(a.Tel)}</div></td><td>${esc(a.Fecha)}</td><td>${p.includes(a)&&puede("editar")?`<button class="chico" data-act="altaok" data-f="${a._fila}">Aprobar</button> <button class="chico sec" data-act="altano" data-f="${a._fila}">Rechazar</button>`:`<span class="pill">${esc(a.Estado)}</span> <span class="mute" style="font-size:12px">${esc(a.Reviso)}</span>`}</td></tr>`;
+  return `<p class="mute" style="margin-top:0">Comercios que se registraron en la app Netto (“Finalizar registro”). Al aprobar se crea su burbuja: un cliente nuevo con su dueño. Después hay que cargarle la planilla y prender sus módulos.</p>
+  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Comercio</th><th>Dueño</th><th>Fecha</th><th></th></tr></thead><tbody>${p.map(fila).join("")||'<tr><td colspan="4" class="mute">No hay altas pendientes.</td></tr>'}</tbody></table></div>
+  ${r.length?`<h3>Ya revisadas</h3><div class="card" style="padding:0;overflow:auto"><table><tbody>${r.slice().reverse().map(fila).join("")}</tbody></table></div>`:""}`;
 }
 function campo(k,v){
   if(OPC[k])return`<label>${esc(k)}<select data-k="${esc(k)}">${OPC[k].map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
@@ -465,6 +514,47 @@ async function guardarUsu(btn){
     await cargar();vista="usuarios";pintar();toast(u?"Usuario actualizado.":"Operador creado. Acordate de compartirle la planilla.");
   }catch(e){falla(e)}finally{btn.disabled=false}
 }
+async function guardarBurbuja(btn){
+  if(!puede("editar")||!BUR)return;const c=CLI.find(x=>x.ID===BUR.id);if(!c)return;
+  const alias={};Object.keys(BUR.alias).forEach(k=>{const v=String(BUR.alias[k]||"").trim();if(v)alias[k]=v});
+  btn.disabled=true;
+  try{const r=await get("Clientes!A"+c._fila+":A"+c._fila);
+    if(((r[0]||[])[0]||"")!==c.ID){toast("La planilla cambió. Actualizo y probá de nuevo.");await cargar();BUR=null;pintar();return}
+    await put("Clientes!V"+c._fila+":W"+c._fila,[[BUR.mods.join(", "),Object.keys(alias).length?JSON.stringify(alias):""]]);
+    await cargar();BUR=null;pintar();toast("Burbuja guardada.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function agregarAcceso(btn){
+  if(!puede("editar"))return;const c=CLI.find(x=>x.ID===abierto);
+  const g=$("accGmail").value.trim().toLowerCase(),n=$("accNombre").value.trim(),rol=$("accRol").value;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g)){toast("Poné un Gmail válido.");return}
+  if(ACC.some(a=>norm(a.Gmail)===norm(g)&&a.Estado!=="Inactivo")){toast("Ese Gmail ya tiene acceso a una burbuja.");return}
+  if(USU.some(u=>norm(u.Gmail)===norm(g))){toast("Ese Gmail es de un socio u operador del backoffice.");return}
+  btn.disabled=true;
+  try{await add("'Accesos app'!A:G",[[g,c.ID,rol,n,"Activo",hoy(),me]]);await cargar();pintar();toast("Acceso agregado.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function estadoAcceso(btn){
+  if(!puede("editar"))return;const a=ACC.find(x=>x._fila===+btn.dataset.f);if(!a)return;
+  btn.disabled=true;
+  try{const r=await get("'Accesos app'!A"+a._fila+":A"+a._fila);
+    if(norm((r[0]||[])[0])!==norm(a.Gmail)){toast("La planilla cambió. Probá de nuevo.");await cargar();pintar();return}
+    await put("'Accesos app'!E"+a._fila,[[a.Estado==="Inactivo"?"Activo":"Inactivo"]]);await cargar();pintar();toast("Listo.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function revisarAlta(btn,ok){
+  if(!puede("editar"))return;const a=(ALT||[]).find(x=>x._fila===+btn.dataset.f);if(!a)return;
+  btn.disabled=true;
+  try{const r=await get("'Altas pendientes'!B"+a._fila+":B"+a._fila);
+    if(norm((r[0]||[])[0])!==norm(a.Gmail)){toast("La planilla cambió. Probá de nuevo.");await cargar();pintar();return}
+    let id="";
+    if(ok){await cargar();id=nuevoID();
+      const v={Nombre:a.Comercio||a.Nombre,"Dueño":a.Nombre,Gmail:a.Gmail,"Teléfono":a.Tel,Rubro:a.Rubro,Estado:"Activo",Etapa:"1. Diagnóstico","Fecha de alta":hoy(),Origen:"Registro en Netto"};
+      await add("Clientes!A:U",[COLS.map(k=>k==="ID"?id:k==="Cargó"?me:k==="Actualizado"?hoy():(v[k]??""))])}
+    await put("'Altas pendientes'!G"+a._fila+":H"+a._fila,[[ok?"Aprobada "+id:"Rechazada",me+" "+hoy()]]);
+    await cargar();if(ok){abierto=id;vista="ficha"}pintar();toast(ok?"Burbuja "+id+" creada. Cargale la planilla y los módulos.":"Alta rechazada.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
 function csv(){
   const lista=CLI.filter(coincide);const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
   const txt="﻿"+[COLS.map(q).join(";")].concat(lista.map(c=>COLS.map(k=>q(c[k])).join(";"))).join("\r\n");
@@ -497,6 +587,12 @@ document.addEventListener("click",e=>{
   if(a==="agente"){enseniar(t);return}
   if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente'.")}return}
   if(a==="csv"){csv();return}
+  if(a==="mod"&&BUR){const k=t.dataset.mod;BUR.mods=BUR.mods.includes(k)?BUR.mods.filter(x=>x!==k):MODS.map(m=>m[0]).filter(x=>x===k||BUR.mods.includes(x));BUR.cambio=true;pintar();return}
+  if(a==="burguardar"){guardarBurbuja(t);return}
+  if(a==="accagregar"){agregarAcceso(t);return}
+  if(a==="accestado"){estadoAcceso(t);return}
+  if(a==="altaok"){revisarAlta(t,true);return}
+  if(a==="altano"){revisarAlta(t,false);return}
   if(a==="subir"){subirExcel(t);return}
   if(a==="subirno"){SUBIDA=null;pintar();return}
   if(a==="modelo"){modelo();return}
@@ -507,6 +603,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.id){if(vista==="notas")filtro.q="";abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
 });
 document.addEventListener("input",e=>{
+  if(e.target.dataset&&e.target.dataset.alias&&BUR){BUR.alias[e.target.dataset.alias]=e.target.value;BUR.cambio=true;return}
   if(e.target.id==="q"){filtro.q=e.target.value;const p=e.target.selectionStart;pintar();const q=$("q");if(q){q.focus();q.setSelectionRange(p,p)}}
 });
 document.addEventListener("change",e=>{
