@@ -283,11 +283,59 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
 .sin-entrenar #ncAdj{display:none!important}
 .bsel{margin-top:10px;max-width:100%;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:inherit;backdrop-filter:blur(6px);cursor:pointer}
 .bsel option{color:#111}
+/* ==== PANEL DE SOCIOS (inicio de los socios con todas las burbujas) ==== */
+/* ---------- Panel de socios (inicio de los socios: todas las burbujas y los avisos que no pueden esperar) ---------- */
+.modo-panel .nav,.modo-panel #ncBtn,.modo-panel #ncWin,.modo-panel #ref,.modo-panel #upd,.modo-panel #burSel,.modo-panel #aPanel{display:none!important}
+body.modo-panel{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.modo-panel .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pn-av{display:grid;gap:8px}
+.pn-it{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:10px 14px;background:var(--card);cursor:pointer;text-align:left;width:100%}
+.pn-it:hover{border-color:var(--vi);border-left-color:var(--c)}
+.pn-it .o{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 16px Archivo,sans-serif;color:#fff;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),transparent 45%),var(--c)}
+.pn-it .x{flex:1}.pn-it .x b{display:block;font-weight:600;overflow-wrap:anywhere}.pn-it .x span{color:var(--mute);font-size:13px}
+.pn-it .go{flex:none;color:var(--vi);font-weight:700;font-size:14px}
+.pn-mas{margin-top:10px}
+.pn-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.pn-q{flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+.pn-f{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:600;font-size:14px}
+.pn-f.on{background:var(--vi);border-color:var(--vi);color:#fff}
+.pn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 10px}
+.pb{--c:var(--grn);position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;cursor:pointer;padding:4px;border-radius:16px;text-align:center}
+.pb .o{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:800 28px Archivo,sans-serif;color:#fff;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.75) 0,rgba(255,255,255,.18) 20%,transparent 46%),radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c) 75%,#6D28D9) 0,var(--c) 100%);box-shadow:inset -6px -9px 18px rgba(0,0,0,.18),0 10px 24px -12px var(--c);transition:transform .2s}
+.pb:hover .o,.pb:focus-visible .o{transform:scale(1.08)}
+.pb:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+.pb .nm{font-weight:600;font-size:14px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pb .id{font-size:12px;color:var(--mute)}
+.pb .bd{position:absolute;top:0;right:calc(50% - 46px);min-width:24px;height:24px;border-radius:99px;padding:0 7px;display:grid;place-items:center;font:700 13px Inter,sans-serif;color:#fff;background:var(--c);border:2px solid var(--bg)}
+.pb.n0{--c:var(--red)}.pb.n1{--c:var(--amb)}.pb.n2{--c:var(--blu)}.pb.off{--c:#a1a1aa}.pb.off .o{filter:grayscale(.6);opacity:.75}
+.pb.n0 .o::after{content:"";position:absolute;width:76px;height:76px;border-radius:50%;border:2px solid var(--red);animation:pnPulso 1.8s ease-out infinite}
+@keyframes pnPulso{from{transform:scale(1);opacity:.8}to{transform:scale(1.4);opacity:0}}
+.pn-ley{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:16px}
+.pn-ley i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.pn-prog{height:6px;border-radius:3px;background:var(--vi2);overflow:hidden;margin:8px 0 16px}.pn-prog i{display:block;height:100%;background:var(--vi);transition:width .3s}
+.pn-pie{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:13px;margin-top:26px}
+@media (prefers-reduced-motion:reduce){.pb.n0 .o::after{animation:none}.pb .o{transition:none}}
+@media (max-width:600px){.pn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pb .o,.pb.n0 .o::after{width:64px;height:64px}.pb .o{font-size:24px}.pb .bd{right:calc(50% - 40px)}}
+/* ==== FIN PANEL DE SOCIOS ==== */
+/* ==== CARGA RÁPIDA (dictado y foto de factura) ==== */
+.vz-mic{display:inline-flex;align-items:center;gap:8px;margin-top:8px}
+.vz-mic.on{background:var(--red);color:#fff}
+.vz-rows{display:grid;gap:10px;margin-top:12px}
+.vz-r{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+.vz-r .fr{font-size:13px;color:var(--mute);margin-bottom:6px}
+.vz-r .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vz-r .g .in2{margin-top:0}
+.vz-r label.ck{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-bottom:6px}
+.vz-r label.ck input{width:20px;height:20px}
+.fq{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);margin-top:12px;font-size:14px;line-height:1.5}
+.fq b{font-size:16px}
+#inst[hidden]{display:none}
+/* ==== FIN CARGA RÁPIDA ==== */
 </style>
 
 <header class="top pad"><div class="fx" aria-hidden="true"></div><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Netto"><span class="mk"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span class="nm">Netto</span></span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
-  <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="ref" type="button">Actualizar saldos</button> <button class="ic" id="salir" type="button" hidden>Cerrar sesión</button></span></div>
+  <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="inst" type="button" hidden>Instalar app</button> <button class="ic" id="ref" type="button">Actualizar saldos</button> <button class="ic" id="salir" type="button" hidden>Cerrar sesión</button></span></div>
   <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
   <div class="kpis" id="kpis"></div>
   <div class="upd" id="upd"></div>
@@ -348,7 +396,9 @@ function aplicarBurbuja(){
   if(BUR&&BUR.usuario.es_socio&&(BUR.otras_burbujas||[]).length&&!$("burSel")){
     const s=document.createElement("select");s.id="burSel";s.className="bsel";s.setAttribute("aria-label","Burbuja que estás viendo (solo socios)");s.title="Solo socios: elegí qué burbuja ver";
     s.innerHTML=[{cliente_id:BUR.burbuja.cliente_id,comercio:BUR.burbuja.comercio}].concat(BUR.otras_burbujas).map(o=>'<option value="'+esc(o.cliente_id)+'">Socio · viendo '+esc(o.cliente_id+" "+o.comercio)+'</option>').join("");
-    s.onchange=()=>{try{localStorage.setItem(BK,s.value)}catch(e){}location.reload()};$("upd").after(s)}}
+    s.onchange=()=>{try{localStorage.setItem(BK,s.value)}catch(e){}location.reload()};$("upd").after(s)}
+  /* Socios: botón para volver al panel con todas las burbujas */
+  if(BUR&&BUR.usuario.es_socio&&!$("aPanel")){const b=document.createElement("button");b.type="button";b.id="aPanel";b.className="bsel";b.textContent="← Panel";b.title="Volver al panel de socios con todas las burbujas";b.setAttribute("aria-label","Volver al panel de socios");b.onclick=()=>volverAlPanel();$("upd").after(b)}}
 async function resolverBurbuja(tok){
   let pedido="";try{pedido=localStorage.getItem(BK)||""}catch(e){}
   let r=null;
@@ -357,7 +407,7 @@ async function resolverBurbuja(tok){
   catch(e){r=null}
   window.nettoBurbuja=r;resolverP(r);
   if(!r||r.error==="TOKEN_INVALIDO"||r.error==="ERROR_SERVIDOR")return true; /* sigue como antes; si el ingreso venció, Sheets lo pide de nuevo */
-  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();splashBurbuja();return true}
+  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();if(!enPanel())splashBurbuja();return true}
   ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
   $("hh").textContent="Sin burbuja todavía";return false}
 const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:H500",L:"Clientes!A1:C800"};
@@ -460,6 +510,129 @@ document.addEventListener("click",e=>{const b=e.target.closest(".fil button");if
 
 const msgs=()=>Object.values(ERR).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(m=>'<div class="state">'+esc(m)+'</div>').join("");
 
+/* ==== PANEL DE SOCIOS ====
+   Para los socios (rol AUDITOR, es_socio en el Router) el inicio ya no es la burbuja de un cliente: es un panel
+   con TODAS las burbujas y los avisos que no pueden esperar, ordenados por urgencia. Tocar una burbuja entra a ese
+   cliente (como hacía el selector "Socio · viendo"); el botón "Panel" del encabezado vuelve acá.
+   Los dueños y empleados de las pymes no ven nada de esto: siguen entrando directo a su burbuja.
+   Datos: lee Clientes, Accesos app y Altas pendientes de Netto · Backoffice y, de cada burbuja activa con planilla,
+   Vencimientos, Trabajos, Caja (solo fechas) y Preguntas. Solo lee: no escribe nada en ninguna planilla.
+   Lo guarda 10 minutos en esta pestaña para no releer 200 planillas en cada visita (botón "Actualizar" para releer).
+   Etapa 2: que un Apps Script programado arme una pestaña "Avisos" en el backoffice y el panel lea solo esa. */
+const BACKOFFICE_ID="1pNpI4g6FiWEAJNC7QF_Q4jo3Sft-TUUOwqeWcRkbMJo";
+const PMODO="netto.modo",PCACHE="netto.panel",PTTL=10*60*1000;
+let PANEL_ON=false,PDATA=null,PERR="",PPROG=null,PFIL="todas",PQ="",PMAS=false,PAVMAS=false;
+const esSocio=()=>!!(BUR&&BUR.usuario&&BUR.usuario.es_socio);
+function enPanel(){if(!esSocio())return false;let m="";try{m=sessionStorage.getItem(PMODO)||""}catch(e){}return m!=="burbuja"}
+function irABurbuja(id){try{localStorage.setItem(BK,id);sessionStorage.setItem(PMODO,"burbuja");sessionStorage.removeItem("netto.splash")}catch(e){}history.replaceState(null,"",location.pathname+"#inicio");location.reload()}
+function volverAlPanel(){try{sessionStorage.setItem(PMODO,"panel")}catch(e){}history.replaceState(null,"",location.pathname+"#inicio");location.reload()}
+window.nettoPanel={irABurbuja,volverAlPanel};
+/* Lectura directa de Sheets con el ingreso de Google (solo lectura) */
+async function pFetch(tok,url){let r;try{r=await fetch(url,{headers:{Authorization:"Bearer "+tok}})}catch(e){throw{code:"server_unavailable"}}
+  if(r.status===401)throw{code:"needs_reauth"};if(r.status===403||r.status===404)throw{code:"sinacceso"};if(r.status===400)throw{code:"rango"};if(!r.ok)throw{code:"upstream_error"};return r.json()}
+const pUrl=sid=>"https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sid)+"/values";
+async function pGet(tok,sid,range){try{const j=await pFetch(tok,pUrl(sid)+"/"+encodeURIComponent(range));return j.values||[]}catch(e){if(e.code==="rango")return null;throw e}}
+/* Un pedido por planilla; si falta alguna pestaña (otro rubro), se lee una por una */
+async function pBatch(tok,sid,ranges){try{const j=await pFetch(tok,pUrl(sid)+":batchGet?"+ranges.map(r=>"ranges="+encodeURIComponent(r)).join("&"));return (j.valueRanges||[]).map(v=>v.values||[])}
+  catch(e){if(e.code!=="rango")throw e;return Promise.all(ranges.map(r=>pGet(tok,sid,r)))}}
+function pObjs(v){if(!v||!v.length)return null;const h=v[0].map(x=>String(x).trim());return v.slice(1).filter(r=>r.some(c=>String(c).trim())).map(r=>Object.fromEntries(h.map((k,j)=>[k,r[j]??""])))}
+async function pPool(items,n,fn){let i=0;const w=Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}});await Promise.all(w)}
+const pSid=link=>{const m=String(link||"").match(/\/spreadsheets\/d\/([\w-]+)/);return m?m[1]:""};
+const pIni=s=>([...String(s||"")].find(ch=>/[\p{L}\p{N}]/u.test(ch))||"?").toUpperCase();
+const pNorm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+/* Avisos de una burbuja. n: 0 = no puede esperar, 1 = esta semana, 2 = para mirar. ts = fecha que ordena (vencimientos). */
+function pAnalizar(c,x){
+  const av=[],add=(n,t,ts)=>av.push({n,t,ts:ts||0});
+  if(c.sinPlanilla){add(2,"No tiene planilla: la app no puede abrir su burbuja.");return av}
+  if(x.error==="sinacceso"){add(1,"No pude leer su planilla: tu Gmail no tiene acceso.");return av}
+  if(x.error){add(1,"No pude leer su planilla ahora. Probá Actualizar en un rato.");return av}
+  (x.V||[]).forEach(v=>{const con=String(v["Concepto"]||"").trim();if(!con)return;if(/pagad/i.test(v["Estado"]))return;
+    const d=pd(v["Vencimiento"]);if(!d)return;const n=days(d),m=money(v["Monto"]),org=String(v["Organismo"]||"").trim();
+    const txt=con+(org?" ("+org+")":"")+(m?" · "+fmt(m):"");
+    if(n<0)add(0,"Venció hace "+(-n)+(n===-1?" día":" días")+": "+txt,d.getTime());
+    else if(n===0)add(0,"Vence hoy: "+txt,d.getTime());
+    else if(n===1)add(0,"Vence mañana: "+txt,d.getTime());
+    else if(n<=7)add(1,"Vence el "+dmy(d)+": "+txt,d.getTime())});
+  const atr=(x.T||[]).filter(t=>{const e=String(t["Estado"]||"").trim(),d=pd(t["Entrega prometida"]);return d&&d<today&&["En producción","Listo para retirar"].includes(e)}).length;
+  if(atr)add(1,atr+(atr===1?" trabajo atrasado":" trabajos atrasados")+" con sus clientes");
+  const pr=(x.P||[]).filter(p=>String(p["Pregunta"]||"").trim()&&!/respondid/i.test(p["Estado"])).length;
+  if(pr)add(1,"El chat no supo responder "+pr+(pr===1?" pregunta":" preguntas")+": enseñale desde el backoffice");
+  if(x.C){const fs=x.C.slice(1).map(r=>pd(r[0])).filter(Boolean);const ult=fs.length?new Date(Math.max(...fs)):null;
+    if(!ult)add(2,"Todavía no cargó movimientos de plata");else{const n=-days(ult);if(n>=14)add(2,"No carga movimientos hace "+n+" días")}}
+  if(!c.accesos)add(2,"Nadie entra a la app todavía: falta el Gmail del dueño o un acceso");
+  return av.sort((a,b)=>a.n-b.n||(a.ts||9e15)-(b.ts||9e15))}
+async function panelCargar(tok,forzar){
+  if(!forzar){try{const o=JSON.parse(sessionStorage.getItem(PCACHE)||"null");if(o&&Date.now()-o.at<PTTL){PDATA=o;return}}catch(e){}}
+  PERR="";PPROG={hechas:0,total:0};pintarPanel();
+  let cli,acc,alt;
+  try{const [c,a,l]=await Promise.all([pGet(tok,BACKOFFICE_ID,"Clientes!A1:W"),pGet(tok,BACKOFFICE_ID,"'Accesos app'!A1:G"),pGet(tok,BACKOFFICE_ID,"'Altas pendientes'!A1:H")]);cli=pObjs(c)||[];acc=pObjs(a)||[];alt=pObjs(l)||[]}
+  catch(e){PPROG=null;PERR=e.code==="needs_reauth"?"Tu ingreso de Google venció (dura 1 hora). Tocá «Entrar con Google» arriba.":e.code==="sinacceso"?"Tu Gmail no tiene acceso a la planilla Netto · Backoffice.":"No pude leer el backoffice. Probá Actualizar en un rato.";pintarPanel();return}
+  const gm=c=>pNorm(c["Gmail"]).trim();
+  const L=cli.filter(c=>String(c["ID"]||"").trim()).map(c=>{const id=String(c["ID"]).trim();
+    const accesos=(gm(c)?1:0)+acc.filter(a=>String(a["Cliente"]).trim()===id&&!/inactiv/i.test(a["Estado"])).length;
+    return{id,nombre:String(c["Nombre"]||id).trim(),rubro:String(c["Rubro"]||"").trim(),estado:String(c["Estado"]||"Activo").trim()||"Activo",sid:pSid(c["Planilla (link)"]),accesos}});
+  L.forEach(c=>c.sinPlanilla=!c.sid);
+  const act=L.filter(c=>/^activ/i.test(c.estado));PPROG={hechas:0,total:act.length};pintarPanel();
+  const X={};
+  await pPool(act.filter(c=>c.sid),4,async c=>{
+    try{const [V,T,C,P]=await pBatch(tok,c.sid,["Vencimientos!A1:H500","Trabajos!A1:M800","Caja!A1:A3000","Preguntas!A1:D500"]);X[c.id]={V:pObjs(V),T:pObjs(T),C:C,P:pObjs(P)}}
+    catch(e){if(e.code==="needs_reauth")throw e;X[c.id]={error:e.code==="sinacceso"?"sinacceso":"error"}}
+    PPROG.hechas++;if(PPROG.hechas%4===0||PPROG.hechas===PPROG.total)pintarPanel()}).catch(e=>{PERR="Tu ingreso de Google venció en la mitad de la lectura. Tocá «Entrar con Google» arriba."});
+  act.filter(c=>!c.sid).forEach(()=>{PPROG.hechas++});
+  const burbujas=L.map(c=>({...c,avisos:/^activ/i.test(c.estado)?pAnalizar(c,X[c.id]||{}):[]}));
+  const altas=alt.filter(a=>!/aprobad|rechazad/i.test(a["Estado"])).map(a=>({comercio:String(a["Comercio"]||a["Gmail"]||"").trim(),fecha:String(a["Fecha"]||"").trim()}));
+  PDATA={at:Date.now(),burbujas,altas};PPROG=null;
+  try{sessionStorage.setItem(PCACHE,JSON.stringify(PDATA))}catch(e){}
+  pintarPanel()}
+const pNivel=b=>!/^activ/i.test(b.estado)?"off":b.avisos.length?"n"+Math.min(...b.avisos.map(a=>a.n)):"ok";
+const PNIV={n0:["No puede esperar","var(--red)"],n1:["Esta semana","var(--amb)"],n2:["Para mirar","var(--blu)"],ok:["Al día","var(--grn)"],off:["Pausada o baja","#a1a1aa"]};
+function pBurbujaHTML(b){const k=pNivel(b),urg=b.avisos.filter(a=>a.n===Math.min(...b.avisos.map(a=>a.n))).length;
+  const lbl=b.nombre+", "+b.id+". "+PNIV[k][0]+(b.avisos.length?", "+b.avisos.length+(b.avisos.length===1?" aviso":" avisos"):"")+". Entrar a la burbuja.";
+  return '<button type="button" class="pb '+k+'" data-pb="'+esc(b.id)+'" '+(k==="off"||b.sinPlanilla?'data-pbx="1" ':'')+'aria-label="'+esc(lbl)+'" title="'+esc(b.avisos.map(a=>a.t).join("\n")||PNIV[k][0])+'"><span class="o">'+esc(pIni(b.nombre))+'</span>'+(b.avisos.length&&k!=="off"?'<span class="bd" aria-hidden="true">'+(k==="n2"?b.avisos.length:urg)+'</span>':'')+'<span class="nm">'+esc(b.nombre)+'</span><span class="id">'+esc(b.id)+(b.rubro?" · "+esc(b.rubro):"")+'</span></button>'}
+function pGrid(){if(!PDATA)return"";const ord={n0:0,n1:1,n2:2,ok:3,off:4};const q=pNorm(PQ).trim();
+  let B=PDATA.burbujas.slice().sort((a,b)=>ord[pNivel(a)]-ord[pNivel(b)]||a.nombre.localeCompare(b.nombre,"es"));
+  if(q)B=B.filter(b=>pNorm(b.nombre+" "+b.id+" "+b.rubro).includes(q));
+  if(PFIL!=="todas")B=B.filter(b=>PFIL==="atencion"?["n0","n1"].includes(pNivel(b)):pNivel(b)===PFIL);
+  if(!B.length)return'<div class="empty">'+(q?"Ninguna burbuja coincide con «"+esc(PQ)+"».":"No hay burbujas en este grupo.")+'</div>';
+  /* Con muchos clientes, las burbujas al día se pliegan para no tapar las que necesitan algo */
+  const LIM=24,vis=PMAS||PFIL!=="todas"||q?B:B.filter((b,i)=>i<LIM||!["ok","off"].includes(pNivel(b))),resto=B.length-vis.length;
+  return '<div class="pn-grid">'+vis.map(pBurbujaHTML).join("")+'</div>'+(resto?'<button type="button" class="btn sec pn-mas" data-pmas="1">Mostrar '+resto+(resto===1?" burbuja más":" burbujas más")+' (al día o en pausa)</button>':'')}
+function pintarPanel(){
+  if(!PANEL_ON)return;
+  const B=PDATA?PDATA.burbujas:[],act=B.filter(b=>/^activ/i.test(b.estado)),cnt=k=>act.filter(b=>pNivel(b)===k).length;
+  $("hl").textContent="Panel de socios";
+  if(PDATA){const n0=cnt("n0");$("hn").textContent=n0?n0+(n0===1?" burbuja":" burbujas"):"Todo en orden";$("hh").textContent=n0?(n0===1?"necesita":"necesitan")+" atención hoy, de "+act.length+(act.length===1?" activa":" activas"):"Ninguna de las "+act.length+(act.length===1?" burbuja activa":" burbujas activas")+" tiene algo urgente hoy"}
+  else{$("hn").textContent="—";$("hh").textContent=PPROG&&PPROG.total?"Leyendo "+PPROG.hechas+" de "+PPROG.total+(PPROG.total===1?" planilla":" planillas")+"…":"Leyendo el backoffice…"}
+  const K=[["n0","No puede esperar",cnt("n0"),"vencido o vence hoy o mañana"],["n1","Esta semana",cnt("n1"),"vencimientos, atrasos o preguntas"],["ok","Al día",cnt("ok"),"sin avisos"]];
+  $("kpis").innerHTML=PDATA?K.map(k=>'<button type="button" class="kpi'+(PFIL===k[0]?" on":"")+'" data-pf="'+k[0]+'"><span class="l">'+k[1]+'</span><span class="num">'+k[2]+'</span><span class="s">'+k[3]+'</span></button>').join(""):"";
+  let h=PERR?'<div class="state">'+esc(PERR)+'</div>':"";
+  if(!PDATA){h+=(PPROG&&PPROG.total?'<div class="pn-prog" role="progressbar" aria-valuemin="0" aria-valuemax="'+PPROG.total+'" aria-valuenow="'+PPROG.hechas+'"><i style="width:'+(PPROG.hechas/PPROG.total*100).toFixed(0)+'%"></i></div>':'')+(PERR?'':'<div class="empty">Juntando los avisos de todas las burbujas…</div>');$("view").innerHTML=h;return}
+  const AV=[];act.forEach(b=>b.avisos.filter(a=>a.n<2).forEach(a=>AV.push({...a,b})));
+  AV.sort((a,b)=>a.n-b.n||(a.ts||9e15)-(b.ts||9e15)||a.b.nombre.localeCompare(b.b.nombre,"es"));
+  const verAv=PAVMAS?AV:AV.slice(0,8);
+  h+='<div class="sech"><h2>Lo que no puede esperar</h2><span class="note">'+(AV.length?AV.length+(AV.length===1?" aviso":" avisos")+" en "+new Set(AV.map(a=>a.b.id)).size+(new Set(AV.map(a=>a.b.id)).size===1?" burbuja":" burbujas"):"")+'</span></div>';
+  h+=PDATA.altas.length?'<a class="pn-it" style="--c:#db2777;text-decoration:none;color:inherit;margin-bottom:8px" href="backoffice/"><span class="o">+</span><span class="x"><b>'+PDATA.altas.length+(PDATA.altas.length===1?" alta espera":" altas esperan")+' que la aprueben</b><span>'+esc(PDATA.altas.slice(0,3).map(a=>a.comercio).join(", "))+(PDATA.altas.length>3?"…":"")+'</span></span><span class="go">Backoffice ›</span></a>':"";
+  h+=AV.length?'<div class="pn-av">'+verAv.map(a=>'<button type="button" class="pn-it" style="--c:'+(a.n===0?"var(--red)":"var(--amb)")+'" data-pb="'+esc(a.b.id)+'"'+(a.b.sinPlanilla?' data-pbx="1"':'')+'><span class="o" aria-hidden="true">'+esc(pIni(a.b.nombre))+'</span><span class="x"><b>'+esc(a.b.nombre)+'</b><span>'+esc(a.t)+'</span></span><span class="go">Entrar ›</span></button>').join("")+'</div>'+(AV.length>verAv.length?'<button type="button" class="btn sec pn-mas" data-pavmas="1">Ver los '+AV.length+' avisos</button>':'')
+    :(PDATA.altas.length?'':'<div class="ok">✓ Nada vencido ni por vencer esta semana en ninguna burbuja.</div>');
+  h+='<div class="sech"><h2>Burbujas</h2><span class="note">'+B.length+(B.length===1?" cliente":" clientes")+'</span></div>'+
+    '<div class="pn-tools"><input class="pn-q" id="pnQ" type="search" placeholder="Buscar por comercio, ID o rubro" aria-label="Buscar burbuja" value="'+esc(PQ)+'">'+
+    [["todas","Todas"],["atencion","Necesitan algo"],["n2","Para mirar"],["ok","Al día"]].map(f=>'<button type="button" class="pn-f'+(PFIL===f[0]?" on":"")+'" data-pfil="'+f[0]+'" aria-pressed="'+(PFIL===f[0])+'">'+f[1]+'</button>').join("")+'</div>'+
+    '<div id="pnGrid">'+pGrid()+'</div>'+
+    '<div class="pn-ley" aria-hidden="true">'+Object.values(PNIV).map(v=>'<span><i style="background:'+v[1]+'"></i>'+v[0]+'</span>').join("")+'<span>El número es la cantidad de avisos</span></div>'+
+    '<div class="pn-pie"><span>Leído '+esc(new Date(PDATA.at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}))+' de las planillas de cada cliente. Solo lectura.</span><button type="button" class="btn sec" data-pref="1">Actualizar</button><a class="btn sec" href="backoffice/">Abrir el backoffice</a></div>';
+  $("view").innerHTML=h}
+document.addEventListener("click",e=>{if(!PANEL_ON)return;
+  const t=e.target.closest("[data-pb],[data-pf],[data-pfil],[data-pmas],[data-pavmas],[data-pref]");if(!t)return;
+  if(t.dataset.pb){if(t.dataset.pbx){toast("Esa burbuja no tiene planilla o está en pausa: revisala en el backoffice.");return}irABurbuja(t.dataset.pb);return}
+  if(t.dataset.pf){PFIL=PFIL===t.dataset.pf?"todas":t.dataset.pf;pintarPanel();document.getElementById("pnGrid")?.scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(t.dataset.pfil){PFIL=t.dataset.pfil;pintarPanel();return}
+  if(t.dataset.pmas){PMAS=true;$("pnGrid").innerHTML=pGrid();return}
+  if(t.dataset.pavmas){PAVMAS=true;pintarPanel();return}
+  if(t.dataset.pref&&mcp&&mcp.token())panelCargar(mcp.token(),true)});
+document.addEventListener("input",e=>{if(!PANEL_ON||e.target.id!=="pnQ")return;PQ=e.target.value;$("pnGrid").innerHTML=pGrid()});
+async function panelIniciar(tok){PANEL_ON=true;document.body.classList.add("modo-panel");pintarPanel();await panelCargar(tok,false);pintarPanel()}
+/* ==== FIN PANEL DE SOCIOS ==== */
+
 const VIEWS={
 inicio(M){
   const it=[];
@@ -486,7 +659,7 @@ trabajos(M){
     return '<div class="col"><div class="colh"><span><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+n+'</b></div>'+(js.map(j=>ticket(j,c)).join("")||'<div class="empty">Sin trabajos acá</div>')+'</div>'}).join("")+'</div>'+
    (()=>{const can=J.filter(j=>j.est==="Cancelado");return can.length?'<p class="note" style="margin-top:12px">'+can.length+' cancelado(s): '+can.map(j=>'<a href="#" data-job="'+esc(j.nro)+'">#'+esc(j.nro)+'</a>').join(", ")+'</p>':""})();
 },
-nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+[["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]].map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
+nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+(modOn("plata")?[["voz","var(--vi)","🎙","Contar lo del día","Escribilo o dictalo: ventas, cobros y gastos"],["foto","var(--blu)","📷","Foto de factura","Lee el código QR de ARCA"]]:[]).concat([["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]]).map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
 plata(M){
   const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)).sort((a,b)=>(b.d||0)-(a.d||0));
   const e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
@@ -507,7 +680,7 @@ clientes(M){
     return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
 }};
 const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]&&modOn(h)?h:(NAVS.find(k=>modOn(k))||"inicio")};
-function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
+function render(){if(PANEL_ON){pintarPanel();return}const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
   $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])});
   if(!modOn("nuevo"))$("view").querySelectorAll('a[href="#nuevo"]').forEach(a=>a.hidden=true)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
@@ -554,17 +727,17 @@ function formJob(j){
 function formCaja(pre){
   pre=pre||{};const M=model();const tipo=pre.tipo||"Ingreso";
   const jobs=M.jobs.filter(j=>j.conf||j.est==="Presupuestado").sort((a,b)=>(+b.nro||0)-(+a.nro||0));
-  const f=open('<h3>'+(tipo==="Ingreso"?"Entró plata":"Salió plata")+'</h3>'+
+  const f=open('<h3>'+(tipo==="Ingreso"?"Entró plata":"Salió plata")+'</h3>'+(pre.nota?'<p class="note">'+esc(pre.nota)+'</p>':'')+
     fld("¿Entra o sale plata?",chips("tipo",["Ingreso","Egreso"],tipo))+
     fld("¿Por qué?",'<div id="catw">'+chips("cat",tipo==="Ingreso"?CAT_IN:CAT_OUT,pre.cat)+'</div>',"Elegí el motivo")+
     fld("Importe ($)",inp("imp","number",pre.imp??"",'inputmode="decimal" min="0"'))+
     fld("Medio de pago",chips("med",MED,pre.med||"Efectivo"))+
     '<div id="jobw">'+fld("Trabajo (si es un cobro)",'<select class="in2" name="nro"><option value="">— Ninguno —</option>'+jobs.map(j=>'<option value="'+esc(j.nro)+'"'+(pre.nro===j.nro?" selected":"")+'>#'+esc(j.nro)+' · '+esc(j.cli)+(j.saldo>0?' · falta '+esc(fmt(j.saldo)):'')+'</option>').join("")+'</select>')+'</div>'+
     fld("¿Quién?",inp("quien","text",pre.quien||""),"Cliente o proveedor")+
-    fld("Fecha",inp("fecha","date",dmy2iso(today))),
+    fld("Fecha",inp("fecha","date",pre.fecha||dmy2iso(today)))+(pre.comp?fld("Comprobante",inp("comp","text",pre.comp)):""),
   async val=>{const t=val("tipo"),c=val("cat"),imp=Number(val("imp"));need(t,"Elegí si entra o sale.");need(c,"Elegí el motivo.");need(imp>0,"El importe tiene que ser mayor a 0.");need(val("med"),"Elegí el medio de pago.");
     const nro=t==="Ingreso"?val("nro"):"";let quien=val("quien");if(!quien&&nro){const j=model().jobs.find(x=>x.nro===nro);if(j)quien=j.cli}
-    await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[iso2dmy(val("fecha"))||ddmmyyyy(today),t,c,nro===""?"":(isNaN(+nro)?nro:+nro),quien,val("med"),imp,uid(),""]]});
+    await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[iso2dmy(val("fecha"))||ddmmyyyy(today),t,c,nro===""?"":(isNaN(+nro)?nro:+nro),quien,val("med"),imp,uid(),val("comp")]]});
   });
   f.addEventListener("change",e=>{const g=e.target.closest('.chips[name="tipo"]');if(g){const t=g.dataset.val;$("catw").innerHTML=chips("cat",t==="Ingreso"?CAT_IN:CAT_OUT,t==="Ingreso"?"Cobro de trabajo":"");$("jobw").hidden=t!=="Ingreso";f.querySelector("h3").textContent=t==="Ingreso"?"Entró plata":"Salió plata"}
     if(e.target.name==="nro"){const j=model().jobs.find(x=>x.nro===e.target.value);if(j){const q=f.querySelector('[name="quien"]');if(!q.value)q.value=j.cli;const im=f.querySelector('[name="imp"]');if(!im.value&&j.saldo>0)im.value=Math.round(j.saldo)}}});
@@ -654,13 +827,160 @@ const unsub=[];
 function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
 async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";for(const [k,range] of Object.entries(RANGES)){try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}render()}
 
+/* ==== CARGA RÁPIDA: dictado o texto, y foto de factura ====
+   Sin servicios pagos. El dictado usa el reconocimiento de voz que ya trae el navegador del teléfono
+   (o el micrófono del teclado), y la foto se lee en el mismo teléfono buscando el código QR de ARCA.
+   Nada se guarda sin que la persona lo revise y toque Guardar. La foto no sale del teléfono. */
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const RX_IN=/\b(vend\w*|cobr\w*|me pagaron|nos pagaron|me transfirieron|nos transfirieron|entr(?:o|aron)|ingres(?:o|aron)|factur(?:e|amos)|sena|senas|recib\w*)\b/g;
+const RX_OUT=/\b(gast\w*|pague|pagamos|pago de|compr(?:e|amos)|sali(?:o|eron)|retir(?:e|amos|o)|abon(?:e|amos))\b/g;
+const MEDIOS=[[/efectivo|cash/,"Efectivo"],[/transfer|cbu|alias/,"Transferencia"],[/mercado ?pago|\bmp\b/,"Mercado Pago"],[/tarjeta|debito|credito|posnet/,"Tarjeta"],[/cuenta corriente|fiado|a cuenta/,"Cuenta corriente"]];
+const CATS_OUT=[[/papel|insumo|tinta|toner|harina|mercaderia|materia prima|stock/,"Papel e insumos"],[/tercerizad|externo/,"Tercerizados"],[/alquiler/,"Alquiler"],[/\bluz\b|internet|\bagua\b|\bgas\b|telefono|celular|servicio/,"Servicios (luz, internet)"],[/impuesto|\biva\b|ingresos brutos|iibb|monotributo|afip|arca|rentas|municipal|ganancias|autonomo/,"Impuestos"],[/sueldo|empleado|aguinaldo|jornal/,"Sueldos"],[/arregl|mantenimiento|repar/,"Mantenimiento"],[/retir/,"Retiro del dueño"]];
+function entMonto(t){
+  /* Busca importes: "380 mil", "1,5 millones", "380.000", "15 lucas", "$ 2500". Gana el que tiene "$" o "mil"; si no, el más grande. */
+  const rx=/(\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(millones|millon|palos?|mil|lucas?|k\b)?/g;let m,best=null;
+  while((m=rx.exec(t))){const prev=t[m.index-1]||"",next=t[m.index+m[0].length]||"";if(prev==="/"||next==="/")continue;
+    let s=m[2],mul=1;const u=m[3]||"";
+    if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(",",".");
+    if(/millon|palo/.test(u))mul=1e6;else if(/mil|luca|k/.test(u))mul=1e3;
+    const v=Math.round(parseFloat(s)*mul);if(!(v>0))continue;
+    const sc=(m[1]?2:0)+(u?2:0)+(v>=100?1:0);if(!best||sc>best.sc||(sc===best.sc&&v>best.v))best={v,sc,i:m.index,len:m[0].length}}
+  return best}
+function entFecha(t){const d=new Date(today);
+  if(/antes de ayer|anteayer/.test(t)){d.setDate(d.getDate()-2);return d}
+  if(/\bayer\b/.test(t)){d.setDate(d.getDate()-1);return d}
+  const m=t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if(m){let y=m[3]?+m[3]:today.getFullYear();if(y<100)y+=2000;const x=new Date(y,+m[2]-1,+m[1]);if(!isNaN(x)&&x<=today)return x}
+  return d}
+function entQuien(orig,t,mo){
+  /* Lo que sigue al importe con "de", "a" o "al": "pagué 90 mil de harina" -> "harina" */
+  if(!mo)return"";const rest=t.slice(mo.i+mo.len),off=mo.i+mo.len;
+  const rx=/(?:^|\s)(?:de|a|al|en)\s+((?:la |el |los |las )?[a-zñ][a-zñ0-9 ]{1,40})/g;let m;
+  while((m=rx.exec(rest))){
+    let w=m[1].split(/\s+(?:y|en|con|por|que|el resto|de|a|al)\s+/)[0].trim();
+    if(!w||MEDIOS.some(([r])=>r.test(w))){rx.lastIndex=m.index+m[0].indexOf(m[1]);continue}
+    const ini=off+m.index+m[0].indexOf(m[1]);return orig.substr(ini,w.length).replace(/^(la|el|los|las)\s+/i,"").trim()}
+  return""}
+function nettoEntender(txt){
+  const orig=String(txt||"").replace(/\s+/g," ").trim(),t=nrm(orig);if(!t)return[];
+  const marks=[];for(const [rx,tipo] of [[RX_IN,"Ingreso"],[RX_OUT,"Egreso"]]){rx.lastIndex=0;let m;while((m=rx.exec(t)))marks.push({i:m.index,tipo})}
+  marks.sort((a,b)=>a.i-b.i);
+  const segs=[];if(!marks.length)segs.push({i:0,f:t.length,tipo:""});
+  else{if(entMonto(t.slice(0,marks[0].i)))segs.push({i:0,f:marks[0].i,tipo:""});
+    marks.forEach((k,j)=>{const f=j+1<marks.length?marks[j+1].i:t.length;
+      /* "cobré y vendí 200 mil": si el tramo no tiene importe, se une al siguiente */
+      if(!entMonto(t.slice(k.i,f))&&j+1<marks.length){marks[j+1].i=k.i;marks[j+1].tipo=marks[j+1].tipo||k.tipo;return}
+      segs.push({i:k.i,f,tipo:k.tipo})})}
+  const out=[];
+  segs.forEach(s=>{const st=t.slice(s.i,s.f),so=orig.slice(s.i,s.f),mo=entMonto(st);if(!mo)return;
+    const tipo=s.tipo;let cat="";
+    if(tipo==="Egreso"){const h=CATS_OUT.find(([r])=>r.test(st));cat=h&&CAT_OUT.includes(h[1])?h[1]:CAT_OUT[CAT_OUT.length-1]}
+    else if(tipo==="Ingreso"){const c=/\bsena/.test(st)?"Seña":/vend|cobr|trabajo|pedido|factur/.test(st)?"Cobro de trabajo":"Otro ingreso";cat=CAT_IN.includes(c)?c:CAT_IN[CAT_IN.length-1]}
+    const md=MEDIOS.find(([r])=>r.test(st));
+    out.push({tipo,cat,imp:mo.v,med:md?md[1]:"",quien:entQuien(so,st,mo),fecha:entFecha(t),frase:so.trim().replace(/^[,.;\s]+|[,.;\s]+$/g,"")})});
+  return out}
+window.nettoEntender=nettoEntender;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function vzFila(m,k){const sel=(n,ops,v,ph)=>'<select class="in2" name="'+n+k+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+ops.map(o=>'<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
+  return '<div class="vz-r" data-k="'+k+'"><label class="ck"><input type="checkbox" name="ok'+k+'" checked> Cargar este movimiento</label><div class="fr">«'+esc(m.frase)+'»</div><div class="g">'+
+    sel("t",["Ingreso","Egreso"],m.tipo,"¿Entra o sale?")+sel("c",m.tipo==="Ingreso"?CAT_IN:m.tipo==="Egreso"?CAT_OUT:[],m.cat,"Motivo")+
+    '<input class="in2" name="i'+k+'" type="number" inputmode="decimal" min="0" value="'+esc(m.imp)+'" aria-label="Importe">'+sel("m",MED,m.med,"Medio de pago")+
+    '<input class="in2" name="q'+k+'" type="text" value="'+esc(m.quien)+'" placeholder="Quién o qué" aria-label="Cliente, proveedor o detalle">'+
+    '<input class="in2" name="f'+k+'" type="date" value="'+esc(dmy2iso(m.fecha))+'" aria-label="Fecha">'+'</div></div>'}
+function formVoz(){
+  let N=0;
+  const f=open('<h3>Contale a Netto lo del día</h3><p class="note">Escribí o dictá lo que vendiste, cobraste o pagaste. Por ejemplo: «Vendí 380 mil en efectivo, pagué 90 mil de harina por transferencia». Antes de guardar vas a ver cada movimiento para revisarlo.</p>'+
+    '<textarea class="in2" name="txt" id="vzTxt" rows="4" aria-label="Lo que pasó hoy"></textarea>'+
+    (SR?'<button class="btn sec vz-mic" type="button" id="vzMic" aria-pressed="false">🎙 Dictar</button>':'<p class="note">Para dictar, usá el micrófono del teclado del teléfono.</p>')+
+    '<button class="btn sec" type="button" id="vzVer" style="margin-top:8px">Ver qué entendió</button><div id="vzRows" class="vz-rows" aria-live="polite"></div>',
+  async(val,form)=>{
+    if(!N){mostrar();if(!N)throw{code:"form",message:"No encontré importes. Probá con algo como «vendí 380 mil en efectivo»."};return false}
+    const filas=[];for(let k=0;k<N;k++){if(!form.querySelector('[name="ok'+k+'"]').checked)continue;
+      const t=val("t"+k),c=val("c"+k),imp=Number(val("i"+k)),md=val("m"+k);
+      need(t,"Elegí si entra o sale en la línea "+(k+1)+".");need(c,"Elegí el motivo en la línea "+(k+1)+".");need(imp>0,"El importe de la línea "+(k+1)+" tiene que ser mayor a 0.");need(md,"Elegí el medio de pago en la línea "+(k+1)+".");
+      filas.push([iso2dmy(val("f"+k))||ddmmyyyy(today),t,c,"",val("q"+k),md,imp,uid(),""])}
+    need(filas.length,"Marcá al menos un movimiento para cargar.");
+    await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:filas});
+  });
+  const ok=f.querySelector("#fok"),box=f.querySelector("#vzRows"),tx=f.querySelector("#vzTxt");
+  function mostrar(){const L=nettoEntender(tx.value);N=L.length;box.innerHTML=L.length?'<p class="note">Entendí '+L.length+(L.length===1?" movimiento":" movimientos")+'. Corregí lo que haga falta.</p>'+L.map(vzFila).join(""):'<div class="empty">No encontré importes en lo que escribiste.</div>';setTimeout(()=>{ok.textContent=N?"Guardar "+N+(N===1?" movimiento":" movimientos"):"Guardar"},0)}
+  f.querySelector("#vzVer").onclick=mostrar;
+  tx.addEventListener("input",()=>{if(N){N=0;box.innerHTML="";ok.textContent="Guardar"}});
+  f.addEventListener("change",e=>{const s=e.target;if(!/^t\d+$/.test(s.name||""))return;const k=s.name.slice(1),c=f.querySelector('[name="c'+k+'"]');
+    c.innerHTML='<option value="">Motivo</option>'+(s.value==="Ingreso"?CAT_IN:s.value==="Egreso"?CAT_OUT:[]).map(o=>'<option>'+esc(o)+'</option>').join("")});
+  const mic=f.querySelector("#vzMic");
+  if(mic){let rec=null;const parar=()=>{if(rec){try{rec.stop()}catch(e){}rec=null}mic.classList.remove("on");mic.textContent="🎙 Dictar";mic.setAttribute("aria-pressed","false")};
+    mic.onclick=()=>{if(rec){parar();return}
+      try{rec=new SR()}catch(e){toast("Este navegador no deja dictar. Usá el micrófono del teclado.");return}
+      rec.lang="es-AR";rec.continuous=true;rec.interimResults=false;const base=tx.value?tx.value.replace(/\s*$/," "):"";let dicho="";
+      rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)dicho+=ev.results[i][0].transcript+" ";tx.value=(base+dicho).trim();tx.dispatchEvent(new Event("input"))};
+      rec.onerror=ev=>{toast(ev.error==="not-allowed"||ev.error==="service-not-allowed"?"Para dictar, permití el micrófono en el navegador.":"Se cortó el dictado. Probá de nuevo.");parar()};
+      rec.onend=()=>{if(rec)parar()};
+      try{rec.start();mic.classList.add("on");mic.textContent="■ Terminar";mic.setAttribute("aria-pressed","true")}catch(e){parar()}};
+    f.closest(".ov").addEventListener("click",e=>{if(e.target.id==="fx"||e.target.classList.contains("ov"))parar()})}
+  setTimeout(()=>tx.focus(),50)}
+/* Foto de factura: las facturas electrónicas traen un QR de ARCA con los datos del comprobante (RG 4892).
+   Se lee en el teléfono con el lector de códigos del navegador; si no hay lector o no hay QR, se carga a mano. */
+const TIPOS_CMP={1:"Factura A",2:"Nota de débito A",3:"Nota de crédito A",6:"Factura B",7:"Nota de débito B",8:"Nota de crédito B",11:"Factura C",12:"Nota de débito C",13:"Nota de crédito C",19:"Factura E",51:"Factura M",201:"Factura de crédito A",206:"Factura de crédito B",211:"Factura de crédito C"};
+function qrArca(raw){
+  let u;try{u=new URL(String(raw).trim())}catch(e){return null}
+  if(!/^(www\.)?(afip|arca)\.gob\.ar$/i.test(u.hostname)||!/^\/fe\/qr\/?$/.test(u.pathname))return null;
+  let p=u.searchParams.get("p");if(!p)return null;p=p.replace(/-/g,"+").replace(/_/g,"/");while(p.length%4)p+="=";
+  let j;try{j=JSON.parse(decodeURIComponent(escape(atob(p))))}catch(e){try{j=JSON.parse(atob(p))}catch(e2){return null}}
+  const imp=Number(j.importe),f=String(j.fecha||"").match(/^(\d{4})-(\d{2})-(\d{2})/);if(!(imp>0)||!f)return null;
+  const cuit=String(j.cuit||"").replace(/\D/g,""),mon=String(j.moneda||"PES").toUpperCase(),ctz=Number(j.ctz)||1;
+  const tipo=TIPOS_CMP[+j.tipoCmp]||("Comprobante tipo "+(+j.tipoCmp||"?"));
+  const nro=String(+j.ptoVta||0).padStart(5,"0")+"-"+String(+j.nroCmp||0).padStart(8,"0");
+  return{fecha:f[1]+"-"+f[2]+"-"+f[3],cuit:cuit.length===11?cuit.slice(0,2)+"-"+cuit.slice(2,10)+"-"+cuit.slice(10):cuit,tipo,nro,
+    imp:mon==="PES"?imp:Math.round(imp*ctz*100)/100,mon,impOrig:imp,ctz,nc:/crédito A|crédito B|crédito C/.test(tipo)&&/^Nota/.test(tipo)}}
+window.nettoQrArca=qrArca;
+function formFoto(){
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML='<div class="sheet" role="dialog" aria-label="Foto de factura"><h3>Foto de factura</h3><p class="note">Sacale una foto a la factura con el código QR de ARCA bien visible. La foto se lee en tu teléfono y no se guarda en ningún lado.</p>'+
+    '<label class="btn" style="margin-top:12px;display:inline-flex;cursor:pointer">📷 Sacar o elegir foto<input type="file" accept="image/*" capture="environment" id="fqIn" hidden></label>'+
+    '<div id="fqOut" aria-live="polite"></div><div class="acts" style="margin-top:16px"><button class="btn sec" type="button" id="fqMano">Cargar a mano</button><button class="btn sec" type="button" id="fqX">Cerrar</button></div></div>';
+  document.body.appendChild(ov);const close=()=>ov.remove();
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#fqX").onclick=close;
+  ov.querySelector("#fqMano").onclick=()=>{close();formCaja({tipo:"Egreso"})};
+  const out=ov.querySelector("#fqOut");
+  ov.querySelector("#fqIn").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;
+    out.innerHTML='<div class="empty">Buscando el código QR…</div>';
+    if(!("BarcodeDetector" in window)){out.innerHTML='<div class="state">Este navegador todavía no lee códigos QR (pasa en iPhone). Tocá «Cargar a mano».</div>';return}
+    let q=null;try{const det=new BarcodeDetector({formats:["qr_code"]});const img=await createImageBitmap(file);const r=await det.detect(img);for(const c of r){q=qrArca(c.rawValue);if(q)break}}catch(err){}
+    if(!q){out.innerHTML='<div class="state">No encontré el código QR de ARCA en la foto. Probá más cerca, con buena luz y la factura derecha, o tocá «Cargar a mano».</div>';return}
+    out.innerHTML='<div class="fq"><b>'+esc(q.tipo)+' '+esc(q.nro)+'</b><br>Emitida por CUIT '+esc(q.cuit)+' el '+esc(dmy(new Date(q.fecha+"T00:00")))+'<br>Total: <b>'+esc(fmt(q.imp))+'</b>'+(q.mon!=="PES"?' ('+esc(q.mon+" "+q.impOrig)+' a '+esc(q.ctz)+')':'')+
+      (q.nc?'<br><span style="color:var(--amb)">Es una nota de crédito: revisá si va como ingreso o como egreso.</span>':'')+'</div>'+
+      '<p class="note" style="margin-top:10px">¿Esta factura es de algo que compraste o de algo que vendiste?</p><div class="acts"><button class="btn r" type="button" data-fq="Egreso">Compré (sale plata)</button><button class="btn g" type="button" data-fq="Ingreso">Vendí (entra plata)</button></div>';
+    out.querySelectorAll("[data-fq]").forEach(b=>b.onclick=()=>{const tipo=b.dataset.fq;close();
+      formCaja({tipo,cat:tipo==="Ingreso"?"Cobro de trabajo":"",imp:q.imp,fecha:q.fecha,quien:"CUIT "+q.cuit,comp:q.tipo+" "+q.nro,nota:"Datos leídos del QR de la factura. Revisalos y tocá Guardar."})})});
+}
+/* ==== FIN CARGA RÁPIDA ==== */
+
+/* ==== APP INSTALABLE ==== */
+(function(){
+  const b=$("inst");if(!b)return;
+  const solo=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  let ev=null;
+  if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(solo())return;
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;b.hidden=false});
+  addEventListener("appinstalled",()=>{ev=null;b.hidden=true;toast("Listo, Netto quedó instalada")});
+  if(ios)b.hidden=false;
+  b.addEventListener("click",async()=>{
+    if(ev){ev.prompt();try{await ev.userChoice}catch(_){}ev=null;b.hidden=true;return}
+    const ov=document.createElement("div");ov.className="ov";ov.innerHTML='<div class="sheet"><h3>Instalar Netto en el iPhone</h3><p class="note">En Safari tocá el botón Compartir (el cuadrado con la flecha) y después "Agregar a inicio". Netto queda como una app más en tu pantalla.</p><div class="acts" style="margin-top:16px"><button class="btn" type="button">Entendido</button></div></div>';
+    document.body.appendChild(ov);ov.addEventListener("click",e=>{if(e.target===ov||e.target.tagName==="BUTTON")ov.remove()});
+  });
+})();
+/* ==== FIN APP INSTALABLE ==== */
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-job],[data-ven],[data-new]");if(!t)return;
   if(t.tagName==="A")e.preventDefault();
   if(t.dataset.job){detailJob(t.dataset.job);return}
   if(t.dataset.ven){detailVen(t.dataset.ven);return}
   const n=t.dataset.new;if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}
-  if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso"});else if(n==="ven")formVen();else if(n==="cli")formCli();
+  if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso"});else if(n==="ven")formVen();else if(n==="cli")formCli();else if(n==="voz")formVoz();else if(n==="foto")formFoto();
 });
 $("ref").addEventListener("click",()=>{if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}refresh()});
 render();
@@ -712,7 +1032,7 @@ function googleSheets(){
   mcp=g;
   lb.onclick=()=>{lb.disabled=true;lb.textContent="Abriendo Google…";g.login()};
   if(g.signedIn()){lb.hidden=true;$("hh").textContent="Buscando tu burbuja…";render();
-    if(await resolverBurbuja(g.token())){$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
+    if(await resolverBurbuja(g.token())){if(enPanel()){panelIniciar(g.token());return}$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
     return}
   lb.hidden=false;
   ERR.x=g.backErr()==="access_denied"?"No se dio el permiso. Tocá 'Entrar con Google' y aceptá ver y editar las hojas de cálculo.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";
