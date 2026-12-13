@@ -317,11 +317,25 @@ body.modo-panel{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){.pb.n0 .o::after{animation:none}.pb .o{transition:none}}
 @media (max-width:600px){.pn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pb .o,.pb.n0 .o::after{width:64px;height:64px}.pb .o{font-size:24px}.pb .bd{right:calc(50% - 40px)}}
 /* ==== FIN PANEL DE SOCIOS ==== */
+/* ==== CARGA RÁPIDA (dictado y foto de factura) ==== */
+.vz-mic{display:inline-flex;align-items:center;gap:8px;margin-top:8px}
+.vz-mic.on{background:var(--red);color:#fff}
+.vz-rows{display:grid;gap:10px;margin-top:12px}
+.vz-r{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg)}
+.vz-r .fr{font-size:13px;color:var(--mute);margin-bottom:6px}
+.vz-r .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vz-r .g .in2{margin-top:0}
+.vz-r label.ck{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin-bottom:6px}
+.vz-r label.ck input{width:20px;height:20px}
+.fq{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);margin-top:12px;font-size:14px;line-height:1.5}
+.fq b{font-size:16px}
+#inst[hidden]{display:none}
+/* ==== FIN CARGA RÁPIDA ==== */
 </style>
 
 <header class="top pad"><div class="fx" aria-hidden="true"></div><div class="wrap">
   <div class="bar"><div class="brand" aria-label="Netto"><span class="mk"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span class="nm">Netto</span></span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
-  <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="ref" type="button">Actualizar saldos</button> <button class="ic" id="salir" type="button" hidden>Cerrar sesión</button></span></div>
+  <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="inst" type="button" hidden>Instalar app</button> <button class="ic" id="ref" type="button">Actualizar saldos</button> <button class="ic" id="salir" type="button" hidden>Cerrar sesión</button></span></div>
   <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
   <div class="kpis" id="kpis"></div>
   <div class="upd" id="upd"></div>
@@ -645,7 +659,7 @@ trabajos(M){
     return '<div class="col"><div class="colh"><span><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+n+'</b></div>'+(js.map(j=>ticket(j,c)).join("")||'<div class="empty">Sin trabajos acá</div>')+'</div>'}).join("")+'</div>'+
    (()=>{const can=J.filter(j=>j.est==="Cancelado");return can.length?'<p class="note" style="margin-top:12px">'+can.length+' cancelado(s): '+can.map(j=>'<a href="#" data-job="'+esc(j.nro)+'">#'+esc(j.nro)+'</a>').join(", ")+'</p>':""})();
 },
-nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+[["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]].map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
+nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+(modOn("plata")?[["voz","var(--vi)","🎙","Contar lo del día","Escribilo o dictalo: ventas, cobros y gastos"],["foto","var(--blu)","📷","Foto de factura","Lee el código QR de ARCA"]]:[]).concat([["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]]).map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
 plata(M){
   const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)).sort((a,b)=>(b.d||0)-(a.d||0));
   const e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
@@ -713,17 +727,17 @@ function formJob(j){
 function formCaja(pre){
   pre=pre||{};const M=model();const tipo=pre.tipo||"Ingreso";
   const jobs=M.jobs.filter(j=>j.conf||j.est==="Presupuestado").sort((a,b)=>(+b.nro||0)-(+a.nro||0));
-  const f=open('<h3>'+(tipo==="Ingreso"?"Entró plata":"Salió plata")+'</h3>'+
+  const f=open('<h3>'+(tipo==="Ingreso"?"Entró plata":"Salió plata")+'</h3>'+(pre.nota?'<p class="note">'+esc(pre.nota)+'</p>':'')+
     fld("¿Entra o sale plata?",chips("tipo",["Ingreso","Egreso"],tipo))+
     fld("¿Por qué?",'<div id="catw">'+chips("cat",tipo==="Ingreso"?CAT_IN:CAT_OUT,pre.cat)+'</div>',"Elegí el motivo")+
     fld("Importe ($)",inp("imp","number",pre.imp??"",'inputmode="decimal" min="0"'))+
     fld("Medio de pago",chips("med",MED,pre.med||"Efectivo"))+
     '<div id="jobw">'+fld("Trabajo (si es un cobro)",'<select class="in2" name="nro"><option value="">— Ninguno —</option>'+jobs.map(j=>'<option value="'+esc(j.nro)+'"'+(pre.nro===j.nro?" selected":"")+'>#'+esc(j.nro)+' · '+esc(j.cli)+(j.saldo>0?' · falta '+esc(fmt(j.saldo)):'')+'</option>').join("")+'</select>')+'</div>'+
     fld("¿Quién?",inp("quien","text",pre.quien||""),"Cliente o proveedor")+
-    fld("Fecha",inp("fecha","date",dmy2iso(today))),
+    fld("Fecha",inp("fecha","date",pre.fecha||dmy2iso(today)))+(pre.comp?fld("Comprobante",inp("comp","text",pre.comp)):""),
   async val=>{const t=val("tipo"),c=val("cat"),imp=Number(val("imp"));need(t,"Elegí si entra o sale.");need(c,"Elegí el motivo.");need(imp>0,"El importe tiene que ser mayor a 0.");need(val("med"),"Elegí el medio de pago.");
     const nro=t==="Ingreso"?val("nro"):"";let quien=val("quien");if(!quien&&nro){const j=model().jobs.find(x=>x.nro===nro);if(j)quien=j.cli}
-    await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[iso2dmy(val("fecha"))||ddmmyyyy(today),t,c,nro===""?"":(isNaN(+nro)?nro:+nro),quien,val("med"),imp,uid(),""]]});
+    await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[iso2dmy(val("fecha"))||ddmmyyyy(today),t,c,nro===""?"":(isNaN(+nro)?nro:+nro),quien,val("med"),imp,uid(),val("comp")]]});
   });
   f.addEventListener("change",e=>{const g=e.target.closest('.chips[name="tipo"]');if(g){const t=g.dataset.val;$("catw").innerHTML=chips("cat",t==="Ingreso"?CAT_IN:CAT_OUT,t==="Ingreso"?"Cobro de trabajo":"");$("jobw").hidden=t!=="Ingreso";f.querySelector("h3").textContent=t==="Ingreso"?"Entró plata":"Salió plata"}
     if(e.target.name==="nro"){const j=model().jobs.find(x=>x.nro===e.target.value);if(j){const q=f.querySelector('[name="quien"]');if(!q.value)q.value=j.cli;const im=f.querySelector('[name="imp"]');if(!im.value&&j.saldo>0)im.value=Math.round(j.saldo)}}});
@@ -813,13 +827,160 @@ const unsub=[];
 function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
 async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";for(const [k,range] of Object.entries(RANGES)){try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}render()}
 
+/* ==== CARGA RÁPIDA: dictado o texto, y foto de factura ====
+   Sin servicios pagos. El dictado usa el reconocimiento de voz que ya trae el navegador del teléfono
+   (o el micrófono del teclado), y la foto se lee en el mismo teléfono buscando el código QR de ARCA.
+   Nada se guarda sin que la persona lo revise y toque Guardar. La foto no sale del teléfono. */
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const RX_IN=/\b(vend\w*|cobr\w*|me pagaron|nos pagaron|me transfirieron|nos transfirieron|entr(?:o|aron)|ingres(?:o|aron)|factur(?:e|amos)|sena|senas|recib\w*)\b/g;
+const RX_OUT=/\b(gast\w*|pague|pagamos|pago de|compr(?:e|amos)|sali(?:o|eron)|retir(?:e|amos|o)|abon(?:e|amos))\b/g;
+const MEDIOS=[[/efectivo|cash/,"Efectivo"],[/transfer|cbu|alias/,"Transferencia"],[/mercado ?pago|\bmp\b/,"Mercado Pago"],[/tarjeta|debito|credito|posnet/,"Tarjeta"],[/cuenta corriente|fiado|a cuenta/,"Cuenta corriente"]];
+const CATS_OUT=[[/papel|insumo|tinta|toner|harina|mercaderia|materia prima|stock/,"Papel e insumos"],[/tercerizad|externo/,"Tercerizados"],[/alquiler/,"Alquiler"],[/\bluz\b|internet|\bagua\b|\bgas\b|telefono|celular|servicio/,"Servicios (luz, internet)"],[/impuesto|\biva\b|ingresos brutos|iibb|monotributo|afip|arca|rentas|municipal|ganancias|autonomo/,"Impuestos"],[/sueldo|empleado|aguinaldo|jornal/,"Sueldos"],[/arregl|mantenimiento|repar/,"Mantenimiento"],[/retir/,"Retiro del dueño"]];
+function entMonto(t){
+  /* Busca importes: "380 mil", "1,5 millones", "380.000", "15 lucas", "$ 2500". Gana el que tiene "$" o "mil"; si no, el más grande. */
+  const rx=/(\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(millones|millon|palos?|mil|lucas?|k\b)?/g;let m,best=null;
+  while((m=rx.exec(t))){const prev=t[m.index-1]||"",next=t[m.index+m[0].length]||"";if(prev==="/"||next==="/")continue;
+    let s=m[2],mul=1;const u=m[3]||"";
+    if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(",",".");
+    if(/millon|palo/.test(u))mul=1e6;else if(/mil|luca|k/.test(u))mul=1e3;
+    const v=Math.round(parseFloat(s)*mul);if(!(v>0))continue;
+    const sc=(m[1]?2:0)+(u?2:0)+(v>=100?1:0);if(!best||sc>best.sc||(sc===best.sc&&v>best.v))best={v,sc,i:m.index,len:m[0].length}}
+  return best}
+function entFecha(t){const d=new Date(today);
+  if(/antes de ayer|anteayer/.test(t)){d.setDate(d.getDate()-2);return d}
+  if(/\bayer\b/.test(t)){d.setDate(d.getDate()-1);return d}
+  const m=t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if(m){let y=m[3]?+m[3]:today.getFullYear();if(y<100)y+=2000;const x=new Date(y,+m[2]-1,+m[1]);if(!isNaN(x)&&x<=today)return x}
+  return d}
+function entQuien(orig,t,mo){
+  /* Lo que sigue al importe con "de", "a" o "al": "pagué 90 mil de harina" -> "harina" */
+  if(!mo)return"";const rest=t.slice(mo.i+mo.len),off=mo.i+mo.len;
+  const rx=/(?:^|\s)(?:de|a|al|en)\s+((?:la |el |los |las )?[a-zñ][a-zñ0-9 ]{1,40})/g;let m;
+  while((m=rx.exec(rest))){
+    let w=m[1].split(/\s+(?:y|en|con|por|que|el resto|de|a|al)\s+/)[0].trim();
+    if(!w||MEDIOS.some(([r])=>r.test(w))){rx.lastIndex=m.index+m[0].indexOf(m[1]);continue}
+    const ini=off+m.index+m[0].indexOf(m[1]);return orig.substr(ini,w.length).replace(/^(la|el|los|las)\s+/i,"").trim()}
+  return""}
+function nettoEntender(txt){
+  const orig=String(txt||"").replace(/\s+/g," ").trim(),t=nrm(orig);if(!t)return[];
+  const marks=[];for(const [rx,tipo] of [[RX_IN,"Ingreso"],[RX_OUT,"Egreso"]]){rx.lastIndex=0;let m;while((m=rx.exec(t)))marks.push({i:m.index,tipo})}
+  marks.sort((a,b)=>a.i-b.i);
+  const segs=[];if(!marks.length)segs.push({i:0,f:t.length,tipo:""});
+  else{if(entMonto(t.slice(0,marks[0].i)))segs.push({i:0,f:marks[0].i,tipo:""});
+    marks.forEach((k,j)=>{const f=j+1<marks.length?marks[j+1].i:t.length;
+      /* "cobré y vendí 200 mil": si el tramo no tiene importe, se une al siguiente */
+      if(!entMonto(t.slice(k.i,f))&&j+1<marks.length){marks[j+1].i=k.i;marks[j+1].tipo=marks[j+1].tipo||k.tipo;return}
+      segs.push({i:k.i,f,tipo:k.tipo})})}
+  const out=[];
+  segs.forEach(s=>{const st=t.slice(s.i,s.f),so=orig.slice(s.i,s.f),mo=entMonto(st);if(!mo)return;
+    const tipo=s.tipo;let cat="";
+    if(tipo==="Egreso"){const h=CATS_OUT.find(([r])=>r.test(st));cat=h&&CAT_OUT.includes(h[1])?h[1]:CAT_OUT[CAT_OUT.length-1]}
+    else if(tipo==="Ingreso"){const c=/\bsena/.test(st)?"Seña":/vend|cobr|trabajo|pedido|factur/.test(st)?"Cobro de trabajo":"Otro ingreso";cat=CAT_IN.includes(c)?c:CAT_IN[CAT_IN.length-1]}
+    const md=MEDIOS.find(([r])=>r.test(st));
+    out.push({tipo,cat,imp:mo.v,med:md?md[1]:"",quien:entQuien(so,st,mo),fecha:entFecha(t),frase:so.trim().replace(/^[,.;\s]+|[,.;\s]+$/g,"")})});
+  return out}
+window.nettoEntender=nettoEntender;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function vzFila(m,k){const sel=(n,ops,v,ph)=>'<select class="in2" name="'+n+k+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+ops.map(o=>'<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
+  return '<div class="vz-r" data-k="'+k+'"><label class="ck"><input type="checkbox" name="ok'+k+'" checked> Cargar este movimiento</label><div class="fr">«'+esc(m.frase)+'»</div><div class="g">'+
+    sel("t",["Ingreso","Egreso"],m.tipo,"¿Entra o sale?")+sel("c",m.tipo==="Ingreso"?CAT_IN:m.tipo==="Egreso"?CAT_OUT:[],m.cat,"Motivo")+
+    '<input class="in2" name="i'+k+'" type="number" inputmode="decimal" min="0" value="'+esc(m.imp)+'" aria-label="Importe">'+sel("m",MED,m.med,"Medio de pago")+
+    '<input class="in2" name="q'+k+'" type="text" value="'+esc(m.quien)+'" placeholder="Quién o qué" aria-label="Cliente, proveedor o detalle">'+
+    '<input class="in2" name="f'+k+'" type="date" value="'+esc(dmy2iso(m.fecha))+'" aria-label="Fecha">'+'</div></div>'}
+function formVoz(){
+  let N=0;
+  const f=open('<h3>Contale a Netto lo del día</h3><p class="note">Escribí o dictá lo que vendiste, cobraste o pagaste. Por ejemplo: «Vendí 380 mil en efectivo, pagué 90 mil de harina por transferencia». Antes de guardar vas a ver cada movimiento para revisarlo.</p>'+
+    '<textarea class="in2" name="txt" id="vzTxt" rows="4" aria-label="Lo que pasó hoy"></textarea>'+
+    (SR?'<button class="btn sec vz-mic" type="button" id="vzMic" aria-pressed="false">🎙 Dictar</button>':'<p class="note">Para dictar, usá el micrófono del teclado del teléfono.</p>')+
+    '<button class="btn sec" type="button" id="vzVer" style="margin-top:8px">Ver qué entendió</button><div id="vzRows" class="vz-rows" aria-live="polite"></div>',
+  async(val,form)=>{
+    if(!N){mostrar();if(!N)throw{code:"form",message:"No encontré importes. Probá con algo como «vendí 380 mil en efectivo»."};return false}
+    const filas=[];for(let k=0;k<N;k++){if(!form.querySelector('[name="ok'+k+'"]').checked)continue;
+      const t=val("t"+k),c=val("c"+k),imp=Number(val("i"+k)),md=val("m"+k);
+      need(t,"Elegí si entra o sale en la línea "+(k+1)+".");need(c,"Elegí el motivo en la línea "+(k+1)+".");need(imp>0,"El importe de la línea "+(k+1)+" tiene que ser mayor a 0.");need(md,"Elegí el medio de pago en la línea "+(k+1)+".");
+      filas.push([iso2dmy(val("f"+k))||ddmmyyyy(today),t,c,"",val("q"+k),md,imp,uid(),""])}
+    need(filas.length,"Marcá al menos un movimiento para cargar.");
+    await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:filas});
+  });
+  const ok=f.querySelector("#fok"),box=f.querySelector("#vzRows"),tx=f.querySelector("#vzTxt");
+  function mostrar(){const L=nettoEntender(tx.value);N=L.length;box.innerHTML=L.length?'<p class="note">Entendí '+L.length+(L.length===1?" movimiento":" movimientos")+'. Corregí lo que haga falta.</p>'+L.map(vzFila).join(""):'<div class="empty">No encontré importes en lo que escribiste.</div>';setTimeout(()=>{ok.textContent=N?"Guardar "+N+(N===1?" movimiento":" movimientos"):"Guardar"},0)}
+  f.querySelector("#vzVer").onclick=mostrar;
+  tx.addEventListener("input",()=>{if(N){N=0;box.innerHTML="";ok.textContent="Guardar"}});
+  f.addEventListener("change",e=>{const s=e.target;if(!/^t\d+$/.test(s.name||""))return;const k=s.name.slice(1),c=f.querySelector('[name="c'+k+'"]');
+    c.innerHTML='<option value="">Motivo</option>'+(s.value==="Ingreso"?CAT_IN:s.value==="Egreso"?CAT_OUT:[]).map(o=>'<option>'+esc(o)+'</option>').join("")});
+  const mic=f.querySelector("#vzMic");
+  if(mic){let rec=null;const parar=()=>{if(rec){try{rec.stop()}catch(e){}rec=null}mic.classList.remove("on");mic.textContent="🎙 Dictar";mic.setAttribute("aria-pressed","false")};
+    mic.onclick=()=>{if(rec){parar();return}
+      try{rec=new SR()}catch(e){toast("Este navegador no deja dictar. Usá el micrófono del teclado.");return}
+      rec.lang="es-AR";rec.continuous=true;rec.interimResults=false;const base=tx.value?tx.value.replace(/\s*$/," "):"";let dicho="";
+      rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)dicho+=ev.results[i][0].transcript+" ";tx.value=(base+dicho).trim();tx.dispatchEvent(new Event("input"))};
+      rec.onerror=ev=>{toast(ev.error==="not-allowed"||ev.error==="service-not-allowed"?"Para dictar, permití el micrófono en el navegador.":"Se cortó el dictado. Probá de nuevo.");parar()};
+      rec.onend=()=>{if(rec)parar()};
+      try{rec.start();mic.classList.add("on");mic.textContent="■ Terminar";mic.setAttribute("aria-pressed","true")}catch(e){parar()}};
+    f.closest(".ov").addEventListener("click",e=>{if(e.target.id==="fx"||e.target.classList.contains("ov"))parar()})}
+  setTimeout(()=>tx.focus(),50)}
+/* Foto de factura: las facturas electrónicas traen un QR de ARCA con los datos del comprobante (RG 4892).
+   Se lee en el teléfono con el lector de códigos del navegador; si no hay lector o no hay QR, se carga a mano. */
+const TIPOS_CMP={1:"Factura A",2:"Nota de débito A",3:"Nota de crédito A",6:"Factura B",7:"Nota de débito B",8:"Nota de crédito B",11:"Factura C",12:"Nota de débito C",13:"Nota de crédito C",19:"Factura E",51:"Factura M",201:"Factura de crédito A",206:"Factura de crédito B",211:"Factura de crédito C"};
+function qrArca(raw){
+  let u;try{u=new URL(String(raw).trim())}catch(e){return null}
+  if(!/^(www\.)?(afip|arca)\.gob\.ar$/i.test(u.hostname)||!/^\/fe\/qr\/?$/.test(u.pathname))return null;
+  let p=u.searchParams.get("p");if(!p)return null;p=p.replace(/-/g,"+").replace(/_/g,"/");while(p.length%4)p+="=";
+  let j;try{j=JSON.parse(decodeURIComponent(escape(atob(p))))}catch(e){try{j=JSON.parse(atob(p))}catch(e2){return null}}
+  const imp=Number(j.importe),f=String(j.fecha||"").match(/^(\d{4})-(\d{2})-(\d{2})/);if(!(imp>0)||!f)return null;
+  const cuit=String(j.cuit||"").replace(/\D/g,""),mon=String(j.moneda||"PES").toUpperCase(),ctz=Number(j.ctz)||1;
+  const tipo=TIPOS_CMP[+j.tipoCmp]||("Comprobante tipo "+(+j.tipoCmp||"?"));
+  const nro=String(+j.ptoVta||0).padStart(5,"0")+"-"+String(+j.nroCmp||0).padStart(8,"0");
+  return{fecha:f[1]+"-"+f[2]+"-"+f[3],cuit:cuit.length===11?cuit.slice(0,2)+"-"+cuit.slice(2,10)+"-"+cuit.slice(10):cuit,tipo,nro,
+    imp:mon==="PES"?imp:Math.round(imp*ctz*100)/100,mon,impOrig:imp,ctz,nc:/crédito A|crédito B|crédito C/.test(tipo)&&/^Nota/.test(tipo)}}
+window.nettoQrArca=qrArca;
+function formFoto(){
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML='<div class="sheet" role="dialog" aria-label="Foto de factura"><h3>Foto de factura</h3><p class="note">Sacale una foto a la factura con el código QR de ARCA bien visible. La foto se lee en tu teléfono y no se guarda en ningún lado.</p>'+
+    '<label class="btn" style="margin-top:12px;display:inline-flex;cursor:pointer">📷 Sacar o elegir foto<input type="file" accept="image/*" capture="environment" id="fqIn" hidden></label>'+
+    '<div id="fqOut" aria-live="polite"></div><div class="acts" style="margin-top:16px"><button class="btn sec" type="button" id="fqMano">Cargar a mano</button><button class="btn sec" type="button" id="fqX">Cerrar</button></div></div>';
+  document.body.appendChild(ov);const close=()=>ov.remove();
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#fqX").onclick=close;
+  ov.querySelector("#fqMano").onclick=()=>{close();formCaja({tipo:"Egreso"})};
+  const out=ov.querySelector("#fqOut");
+  ov.querySelector("#fqIn").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;
+    out.innerHTML='<div class="empty">Buscando el código QR…</div>';
+    if(!("BarcodeDetector" in window)){out.innerHTML='<div class="state">Este navegador todavía no lee códigos QR (pasa en iPhone). Tocá «Cargar a mano».</div>';return}
+    let q=null;try{const det=new BarcodeDetector({formats:["qr_code"]});const img=await createImageBitmap(file);const r=await det.detect(img);for(const c of r){q=qrArca(c.rawValue);if(q)break}}catch(err){}
+    if(!q){out.innerHTML='<div class="state">No encontré el código QR de ARCA en la foto. Probá más cerca, con buena luz y la factura derecha, o tocá «Cargar a mano».</div>';return}
+    out.innerHTML='<div class="fq"><b>'+esc(q.tipo)+' '+esc(q.nro)+'</b><br>Emitida por CUIT '+esc(q.cuit)+' el '+esc(dmy(new Date(q.fecha+"T00:00")))+'<br>Total: <b>'+esc(fmt(q.imp))+'</b>'+(q.mon!=="PES"?' ('+esc(q.mon+" "+q.impOrig)+' a '+esc(q.ctz)+')':'')+
+      (q.nc?'<br><span style="color:var(--amb)">Es una nota de crédito: revisá si va como ingreso o como egreso.</span>':'')+'</div>'+
+      '<p class="note" style="margin-top:10px">¿Esta factura es de algo que compraste o de algo que vendiste?</p><div class="acts"><button class="btn r" type="button" data-fq="Egreso">Compré (sale plata)</button><button class="btn g" type="button" data-fq="Ingreso">Vendí (entra plata)</button></div>';
+    out.querySelectorAll("[data-fq]").forEach(b=>b.onclick=()=>{const tipo=b.dataset.fq;close();
+      formCaja({tipo,cat:tipo==="Ingreso"?"Cobro de trabajo":"",imp:q.imp,fecha:q.fecha,quien:"CUIT "+q.cuit,comp:q.tipo+" "+q.nro,nota:"Datos leídos del QR de la factura. Revisalos y tocá Guardar."})})});
+}
+/* ==== FIN CARGA RÁPIDA ==== */
+
+/* ==== APP INSTALABLE ==== */
+(function(){
+  const b=$("inst");if(!b)return;
+  const solo=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  let ev=null;
+  if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(solo())return;
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;b.hidden=false});
+  addEventListener("appinstalled",()=>{ev=null;b.hidden=true;toast("Listo, Netto quedó instalada")});
+  if(ios)b.hidden=false;
+  b.addEventListener("click",async()=>{
+    if(ev){ev.prompt();try{await ev.userChoice}catch(_){}ev=null;b.hidden=true;return}
+    const ov=document.createElement("div");ov.className="ov";ov.innerHTML='<div class="sheet"><h3>Instalar Netto en el iPhone</h3><p class="note">En Safari tocá el botón Compartir (el cuadrado con la flecha) y después "Agregar a inicio". Netto queda como una app más en tu pantalla.</p><div class="acts" style="margin-top:16px"><button class="btn" type="button">Entendido</button></div></div>';
+    document.body.appendChild(ov);ov.addEventListener("click",e=>{if(e.target===ov||e.target.tagName==="BUTTON")ov.remove()});
+  });
+})();
+/* ==== FIN APP INSTALABLE ==== */
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-job],[data-ven],[data-new]");if(!t)return;
   if(t.tagName==="A")e.preventDefault();
   if(t.dataset.job){detailJob(t.dataset.job);return}
   if(t.dataset.ven){detailVen(t.dataset.ven);return}
   const n=t.dataset.new;if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}
-  if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso"});else if(n==="ven")formVen();else if(n==="cli")formCli();
+  if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso"});else if(n==="ven")formVen();else if(n==="cli")formCli();else if(n==="voz")formVoz();else if(n==="foto")formFoto();
 });
 $("ref").addEventListener("click",()=>{if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}refresh()});
 render();
