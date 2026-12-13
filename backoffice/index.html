@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://sheets.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Netto · Backoffice</title>
@@ -63,7 +65,73 @@ dt{font-size:12px;color:var(--mute)}dd{margin:0;word-break:break-word}
 .chk label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16121f;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:9}
 .count{font-size:13px;color:var(--mute);margin:0 0 8px}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.mod{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.mod.on{border-color:#c9b8f2;background:var(--vi2)}.mod.prox{opacity:.55}
+.mod b{display:block}.mod small{font-size:12px;color:var(--mute)}
+.sw{flex:none;width:48px;height:28px;border-radius:99px;padding:3px;display:flex;background:#cfc9dc;border:0}
+.sw::after{content:"";width:22px;height:22px;border-radius:50%;background:#fff}
+.mod.on .sw{background:var(--vi);justify-content:flex-end}
+.burb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--vi);color:#fff;font-weight:700;flex:none}
 @media (max-width:700px){.hide-m{display:none}}
+/* ===== Pulido general ===== */
+header{background:linear-gradient(120deg,#4c1d95,#6D28D9 45%,#8b5cf6);box-shadow:0 8px 28px -12px rgba(76,29,149,.7)}
+.card{box-shadow:0 1px 2px rgba(22,18,31,.04),0 12px 30px -20px rgba(76,29,149,.45)}
+button,.btn{transition:transform .15s ease,box-shadow .15s ease,background-color .15s,opacity .15s}
+button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 18px -10px rgba(109,40,217,.8)}
+button:not(:disabled):active{transform:translateY(0) scale(.98)}
+.tabs{gap:8px}.tabs button{border-radius:99px;padding:7px 16px}
+.tabs button.on{background:linear-gradient(120deg,#6D28D9,#8b5cf6);box-shadow:0 8px 18px -10px rgba(109,40,217,.9)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(139,92,246,.45);outline-offset:1px;border-color:#8b5cf6}
+.kpi{transition:transform .2s}.kpi:hover{transform:translateY(-2px)}
+.mod{transition:border-color .2s,background-color .2s,transform .15s}.mod:hover{transform:translateY(-1px)}
+.sw{transition:background-color .2s}
+.burb{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.65) 0,rgba(255,255,255,.12) 22%,#8b5cf6 58%,#4c1d95 100%);box-shadow:inset -4px -6px 12px rgba(0,0,0,.2),0 6px 16px -6px rgba(109,40,217,.8);animation:bbFlota 4s ease-in-out infinite}
+#app.entra>*{animation:bbEntra .34s cubic-bezier(.2,.8,.2,1) both}
+#app.entra>*:nth-child(2){animation-delay:.04s}#app.entra>*:nth-child(3){animation-delay:.08s}#app.entra>*:nth-child(4){animation-delay:.12s}#app.entra>*:nth-child(5){animation-delay:.16s}
+@keyframes bbEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* ===== Centro de comandos de burbujas ===== */
+.cosmos{position:relative;overflow:hidden;border-radius:24px;padding:22px 22px 18px;margin-bottom:14px;color:#fff;background:radial-gradient(110% 90% at 12% 0%,#8b5cf6 0%,transparent 55%),radial-gradient(80% 70% at 100% 100%,#db2777 0%,transparent 55%),linear-gradient(160deg,#3b0764,#1e1036 72%);box-shadow:0 24px 60px -24px rgba(76,29,149,.75)}
+.cosmos::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.6px);background-size:44px 44px;opacity:.12;pointer-events:none;animation:bbDeriva 60s linear infinite}
+.cosmos-h{position:relative;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+.cosmos h2{font-size:26px;margin:0;letter-spacing:-.02em}
+.cosmos-h p{margin:6px 0 0;opacity:.8;max-width:430px;font-size:14px}
+.cks{display:grid;grid-template-columns:repeat(4,minmax(100px,1fr));gap:8px}
+.ck{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);border-radius:14px;padding:10px 12px;transition:transform .2s}
+.ck:hover{transform:translateY(-2px)}
+.ck b{display:block;font-size:26px;line-height:1.1}.ck span{font-size:12px;opacity:.82}
+.ck.alerta{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.55)}
+.ck.alerta b{color:#fde68a}
+.orbita{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:34px 26px;padding:30px 6px 18px;min-height:220px}
+.bb{--c1:rgba(52,211,153,.85);--c2:rgba(124,58,237,.5);position:relative;width:var(--s);height:var(--s);border-radius:50%;padding:0;display:grid;place-items:center;align-content:center;gap:2px;color:#fff;font-weight:700;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.8) 0,rgba(255,255,255,.2) 18%,var(--c2) 56%,var(--c1) 100%);border:1px solid rgba(255,255,255,.4);box-shadow:inset -7px -11px 24px rgba(0,0,0,.2),inset 5px 7px 16px rgba(255,255,255,.28),0 14px 34px -10px var(--c2);animation:bbFlota var(--t) ease-in-out var(--d) infinite,bbNace .6s cubic-bezier(.2,1.5,.4,1) both}
+.orbita .bb:not(:disabled):hover,.orbita .bb:focus-visible{transform:scale(1.13);z-index:2;outline:none;box-shadow:inset -7px -11px 24px rgba(0,0,0,.2),inset 5px 7px 16px rgba(255,255,255,.28),0 0 0 5px rgba(255,255,255,.22),0 20px 44px -10px var(--c2)}
+.bb-i{font-size:calc(var(--s)*.34);font-weight:800;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.bb-id{font-size:10px;letter-spacing:.04em;opacity:.9}
+.bb-n{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.bb.e-pausado,.bb.e-prospecto{--c1:rgba(251,191,36,.9);--c2:rgba(180,83,9,.45)}
+.bb.e-baja{--c1:rgba(161,161,170,.75);--c2:rgba(63,63,70,.5);filter:grayscale(.7);opacity:.65}
+.bb.falta::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed rgba(251,191,36,.9);animation:bbGira 14s linear infinite}
+.bb.alta{--c1:rgba(244,114,182,.95);--c2:rgba(219,39,119,.5)}
+.bb.alta::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(244,114,182,.85);animation:bbPulso 1.8s ease-out infinite}
+.leyenda{position:relative;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12px;opacity:.85;margin-top:16px}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.lg-a{background:#34d399}.lg-p{background:#fbbf24}.lg-b{background:#a1a1aa}.lg-n{background:#f472b6}.lg-f{border:2px dashed #fbbf24}
+.bcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:12px}
+.bc{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
+.bc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#8b5cf6,#34d399)}
+.bc.e-pausado::before,.bc.e-prospecto::before{background:var(--amb)}.bc.e-baja::before{background:#a1a1aa}
+.bc:hover{transform:translateY(-3px);box-shadow:0 18px 36px -20px rgba(76,29,149,.6)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--vi2);color:var(--ink);font-weight:600}
+.bc-pie{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.ok{color:var(--grn)}
+@keyframes bbFlota{0%,100%{translate:0 0}25%{translate:4px -8px}50%{translate:-3px -14px}75%{translate:-5px -6px}}
+@keyframes bbNace{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+@keyframes bbPulso{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@keyframes bbGira{to{transform:rotate(360deg)}}
+@keyframes bbDeriva{to{background-position:440px 220px}}
+@media (max-width:700px){.cks{grid-template-columns:repeat(2,1fr)}.cosmos{padding:16px;border-radius:18px}.orbita{gap:32px 16px}}
+@media (prefers-reduced-motion:reduce){.bb,.burb{animation-duration:16s,.01s!important}.bb.alta::before,.bb.falta::after,.cosmos::before{animation:none}#app.entra>*{animation-duration:.01s}button:not(:disabled):hover,.kpi:hover,.ck:hover,.bc:hover,.mod:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -178,6 +246,12 @@ const COLS=["ID","Nombre","CUIT","Razón social","Condición IVA","IIBB","Domici
 const FISCAL=["CUIT","Razón social","Condición IVA","IIBB","Domicilio","Actividad","Fecha de alta"];
 const SERV=["Dueño","Gmail","Teléfono","Rubro","Etapa","Referente","Honorario","Planilla (link)","Estado","Origen"];
 const OPC={"Condición IVA":["","Responsable Inscripto","Monotributo","Exento","Consumidor Final"],"Etapa":["","1. Diagnóstico","2. Orden básico","3. Control","4. Automatización e IA","5. Seguimiento"],"Estado":["Activo","Prospecto","Pausado","Baja"],"Referente":["","Guido","Agustín","Maxi"],"Origen":["Carga manual","Registro en Netto"]};
+/* Burbujas: cada cliente ve en la app solo sus módulos (columna V "Módulos" de Clientes, claves separadas por coma;
+   vacía = todos los de hoy) y con sus nombres (columna W "Alias (JSON)"). Quién entra a cada burbuja: pestaña "Accesos app".
+   Los registros nuevos de la app llegan a "Altas pendientes" (los escribe el Router de burbujas). */
+const MODS=[["inicio","Inicio","Me deben, plata del mes, para hacer hoy"],["trabajos","Trabajos","Pedidos con estados y entrega"],["nuevo","+ Nuevo","Carga rápida de un trabajo"],["plata","Plata","Ingresos y gastos"],["pagos","Pagos","Vencimientos con semáforo"],["clientes","Clientes","Deudores y WhatsApp"],["chat","Chat Netto","Agente que responde y registra"],["agenda","Agenda","Vencimientos en Google Calendar"],["stock","Stock","Insumos y faltantes",1],["turnos","Turnos","Reservas de clientes",1]];
+const MODS_HOY=MODS.filter(m=>!m[3]).map(m=>m[0]);
+const ROLES_APP=["Dueño","Operador"];
 const TIPOS=["Nota","Visita","Llamada / WhatsApp","Pedido del dueño","Tarea"];
 const PERMISOS=[["editar","Editar clientes"],["notas","Cargar notas"],["agente","Nutrir al agente"]];
 const $=id=>document.getElementById(id);
@@ -227,14 +301,17 @@ const put=(range,values,sid=SID)=>api(sid,"PUT",range,RAW,{values});
 const add=(range,values,sid=SID)=>api(sid,"POST",range,":append"+RAW+"&insertDataOption=INSERT_ROWS",{values});
 
 /* ---------- datos ---------- */
-let CLI=[],NOT=[],USU=[],YO=null,vista="clientes",filtro={q:"",estado:"",etapa:"",ref:"",origen:""},abierto=null,editUsu=null;
+let ACC=[],ALT=null,CLI=[],NOT=[],USU=[],YO=null,vista="burbujas",desde="burbujas",filtro={q:"",estado:"",etapa:"",ref:"",origen:""},abierto=null,editUsu=null;
 const EXTRA={}; /* por cliente: {estado:"cargando"|"ok"|"sin"|"error", kpi, agente, preguntas, sid} */
 const puede=p=>!!YO&&YO.Estado==="Activo"&&(YO.Rol==="Administrador"||YO.Permisos.split(",").map(s=>s.trim()).includes(p));
 const esAdmin=()=>!!YO&&YO.Estado==="Activo"&&YO.Rol==="Administrador";
 async function cargar(){
-  const [u,c,n]=await Promise.all([get("Usuarios!A1:G"),get("Clientes!A1:U"),get("Notas!A1:F")]);
+  const opt=r=>get(r).catch(e=>e&&e.code==="rango"?null:Promise.reject(e));
+  const [u,c,n,ac,al]=await Promise.all([get("Usuarios!A1:G"),get("Clientes!A1:W"),get("Notas!A1:F"),opt("'Accesos app'!A1:G"),opt("'Altas pendientes'!A1:H")]);
   USU=u.slice(1).map((r,i)=>({_fila:i+2,Gmail:(r[0]||"").trim(),Nombre:r[1]||"",Rol:r[2]||"",Permisos:r[3]||"",Estado:r[4]||"",Alta:r[5]||"",Cargo:r[6]||""})).filter(x=>x.Gmail);
-  CLI=c.slice(1).map((r,i)=>{const o={_fila:i+2};COLS.forEach((k,j)=>o[k]=r[j]??"");return o}).filter(o=>o.ID||o.Nombre);
+  CLI=c.slice(1).map((r,i)=>{const o={_fila:i+2};COLS.forEach((k,j)=>o[k]=r[j]??"");o.Modulos=r[21]??"";o.Alias=r[22]??"";return o}).filter(o=>o.ID||o.Nombre);
+  ACC=(ac||[]).slice(1).map((r,i)=>({_fila:i+2,Gmail:(r[0]||"").trim(),Cliente:r[1]||"",Rol:r[2]||"",Nombre:r[3]||"",Estado:r[4]||"",Alta:r[5]||"",Cargo:r[6]||""})).filter(x=>x.Gmail);
+  ALT=al?al.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:(r[1]||"").trim(),Nombre:r[2]||"",Comercio:r[3]||"",Tel:r[4]||"",Rubro:r[5]||"",Estado:r[6]||"",Reviso:r[7]||""})).filter(x=>x.Gmail):null;
   NOT=n.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]??"",ID:r[1]??"",Cliente:r[2]??"",Tipo:r[3]??"",Detalle:r[4]??"",Cargo:r[5]??""})).filter(o=>o.Detalle);
   YO=USU.find(x=>norm(x.Gmail)===norm(me))||null;
 }
@@ -277,11 +354,13 @@ function coincide(c){
 /* ---------- pantallas ---------- */
 function marco(inner){
   const t=(v,txt,on)=>`<button data-v="${v}" class="${on?"on":""}">${txt}</button>`;
-  return `<div class="tabs">${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
+  return `<div class="tabs">${t("burbujas","Burbujas",vista==="burbujas")}${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("altas","Altas pendientes"+(altasPend().length?" ("+altasPend().length+")":""),vista==="altas")}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
 }
 function pintar(){
-  const V={clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
-  $("app").innerHTML=marco((V[vista]||vClientes)());
+  const V={burbujas:vBurbujas,altas:vAltas,clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
+  const app=$("app"),nueva=vista!==pintar.ult||abierto!==pintar.ab;pintar.ult=vista;pintar.ab=abierto;
+  app.innerHTML=marco((V[vista]||vBurbujas)());
+  if(nueva){app.classList.remove("entra");void app.offsetWidth;app.classList.add("entra")}
 }
 const sel=(id,ops,val,ph)=>`<select id="${id}"><option value="">${esc(ph)}</option>${ops.filter(Boolean).map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
 function vClientes(){
@@ -289,6 +368,7 @@ function vClientes(){
   return `<div class="bar"><input id="q" type="search" placeholder="Buscar por comercio, ID, CUIT, dueño, Gmail, teléfono…" value="${esc(filtro.q)}" autocomplete="off">
   ${sel("fEstado",OPC.Estado,filtro.estado,"Todos los estados")}${sel("fEtapa",OPC.Etapa,filtro.etapa,"Todas las etapas")}${sel("fRef",OPC.Referente,filtro.ref,"Todos los referentes")}${sel("fOrigen",OPC.Origen,filtro.origen,"Cualquier origen")}
   ${puede("editar")?'<button data-act="nuevo">+ Nuevo cliente</button>':""}<button class="sec" data-act="csv">Descargar CSV</button></div>
+  <div class="kpis" style="margin-bottom:12px"><div class="kpi"><b>${CLI.filter(c=>c.Estado==="Activo").length}</b><span>Burbujas activas</span></div><div class="kpi${altasPend().length?" mal":""}"><b>${altasPend().length}</b><span>Altas pendientes</span></div><div class="kpi"><b>${ACC.filter(a=>a.Estado!=="Inactivo").length}</b><span>Accesos a la app</span></div></div>
   <p class="count">${lista.length} de ${CLI.length} clientes</p>
   <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Comercio</th><th>ID</th><th>CUIT</th><th class="hide-m">Dueño</th><th class="hide-m">Etapa</th><th class="hide-m">Referente</th><th>Estado</th></tr></thead><tbody>
   ${lista.map(c=>`<tr data-id="${esc(c.ID)}"><td><b>${esc(c.Nombre)}</b><div class="mute" style="font-size:12px">${esc(c["Razón social"]||c.Rubro)}</div></td><td>${esc(c.ID)}</td><td>${esc(c.CUIT)||'<span class="mute">—</span>'}</td><td class="hide-m">${esc(c["Dueño"])}</td><td class="hide-m">${esc(c.Etapa)}</td><td class="hide-m">${esc(c.Referente)}</td><td><span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></td></tr>`).join("")||`<tr><td colspan="7" class="mute">No hay clientes que coincidan.</td></tr>`}
@@ -309,7 +389,7 @@ function vAgente(c,x){
   if(!x.agente)return`<p class="warn">La planilla de este cliente todavía no tiene las pestañas “Agente” y “Preguntas”.</p>`;
   const pend=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado));
   const ed=puede("agente");
-  return `<p class="mute" style="margin-top:0">El agente se llama como el comercio y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
+  return `<p class="mute" style="margin-top:0">El agente se presenta como Netto, asesor del comercio, y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
   ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3>${pend.map(p=>`<div class="note"><div class="h">${esc(p.Fecha)} · ${esc(p.Gmail)}</div>${esc(p.Preg)}${ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="responder" data-f="${p._fila}">Responder</button></div>`:""}</div>`).join("")}`:""}
   ${ed?`<div class="grid" style="margin-top:10px"><label>Tema<input id="aTema" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="aClaves" placeholder="horario, abren, cierran"></label></div>
   <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button>
@@ -351,16 +431,72 @@ function vFicha(){
   const c=CLI.find(x=>x.ID===abierto);if(!c)return`<div class="msg">No se encontró el cliente.</div>`;
   const x=EXTRA[c.ID];if(!x){cargarExtra(c).then(()=>{if(vista==="ficha"&&abierto===c.ID)pintar()})}
   const notas=NOT.filter(n=>n.ID===c.ID).sort((a,b)=>b._fila-a._fila);
-  return `<div class="card"><div class="row"><button class="sec" data-act="volver">← Clientes</button><span style="flex:1"></span>${puede("editar")?'<button data-act="editar">Editar</button>':""}</div>
+  return `<div class="card"><div class="row"><button class="sec" data-act="volver">← Volver</button><span style="flex:1"></span>${puede("editar")?'<button data-act="editar">Editar</button>':""}</div>
   <h2 style="margin-top:12px">${esc(c.Nombre)} <span class="mute" style="font-weight:500">· ${esc(c.ID)}</span> <span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></h2>
   <div class="mute" style="font-size:13px">${esc(c.Rubro||"")}${c.Rubro?" · ":""}${esc(c.Origen||"")} · cargó ${esc(c["Cargó"]||"—")} · actualizado ${esc(c.Actualizado||"—")}</div></div>
   <div class="card"><h3>Resumen</h3>${vResumen(c,x)}</div>
+  ${vBurbuja(c)}
   <div class="card"><h3>Agente de ${esc(c.Nombre)}</h3>${vAgente(c,x)}</div>
   <div class="card"><h3>Ficha fiscal</h3><dl>${FISCAL.map(k=>`<div><dt>${esc(k)}</dt><dd>${dd(c,k)}</dd></div>`).join("")}</dl></div>
   <div class="card"><h3>Contacto y servicio</h3><dl>${SERV.map(k=>`<div><dt>${esc(k)}</dt><dd>${dd(c,k)}</dd></div>`).join("")}</dl></div>
   <div class="card"><h3>Notas y seguimiento (${notas.length})</h3>
   ${puede("notas")?`<div class="row"><select id="nTipo">${TIPOS.map(t=>`<option>${t}</option>`).join("")}</select></div><p><textarea id="nTxt" placeholder="Qué pasó, qué pidió el dueño, qué hay que hacer…"></textarea></p><button data-act="nota">Guardar nota</button>`:""}
   ${notas.map(n=>`<div class="note"><div class="h">${esc(n.Fecha)} · ${esc(n.Tipo)} · ${esc(n.Cargo)}</div>${esc(n.Detalle).replace(/\n/g,"<br>")}</div>`).join("")||'<p class="mute">Todavía no hay notas.</p>'}</div>`;
+}
+/* ===== Centro de comandos: todas las burbujas de un vistazo ===== */
+const slug=s=>norm(s||"Activo").replace(/[^a-z]/g,"")||"activo";
+const sinPlanilla=c=>!idPlanilla(c["Planilla (link)"]);
+const gmailsDueno=c=>String(c.Gmail||"").split(/[,;\s]+/).filter(Boolean);
+const accesosDe=c=>ACC.filter(a=>a.Cliente===c.ID&&a.Estado!=="Inactivo").length+gmailsDueno(c).length;
+function vBurbujas(){
+  const pend=altasPend(),C=CLI.slice();
+  const atn=[];C.forEach(c=>{if(c.Estado!=="Activo")return;if(sinPlanilla(c))atn.push([c,"No tiene planilla: la app no puede abrir su burbuja."]);if(!accesosDe(c))atn.push([c,"Nadie entra todavía: falta el Gmail del dueño o un acceso."])});
+  const nodo=(c,i)=>{const n=modsDe(c).length,a=accesosDe(c),s=Math.round(72+n*5+Math.min(a,6)*7);
+    return `<button type="button" class="bb e-${slug(c.Estado)}${sinPlanilla(c)?" falta":""}" data-id="${esc(c.ID)}" style="--s:${s}px;--d:-${((i*1.7)%9).toFixed(1)}s;--t:${7+(i%4)}s;animation-delay:-${((i*1.7)%9).toFixed(1)}s,${(i*.07).toFixed(2)}s" title="${esc(c.Nombre)} · ${esc(c.Estado||"Activo")} · ${n} módulos · ${a} ${a===1?"acceso":"accesos"}"><span class="bb-i">${esc((c.Nombre||"?").trim().charAt(0).toUpperCase())}</span><span class="bb-id">${esc(c.ID)}</span><span class="bb-n">${esc(c.Nombre)}</span></button>`};
+  const nueva=(a,i)=>`<button type="button" class="bb alta" data-v="altas" style="--s:60px;--d:-${(i*1.3).toFixed(1)}s;--t:5s" title="Alta pendiente: ${esc(a.Comercio||a.Gmail)}"><span class="bb-i">+</span><span class="bb-id">NUEVA</span><span class="bb-n">${esc(a.Comercio||a.Gmail)}</span></button>`;
+  const K=(n,t,cls)=>`<div class="ck ${cls||""}"><b>${n}</b><span>${t}</span></div>`;
+  const personas=C.reduce((s,c)=>s+accesosDe(c),0);
+  const tarjeta=c=>{const al=aliasDe(c),mods=modsDe(c),a=accesosDe(c),sp=sinPlanilla(c);
+    return `<div class="bc e-${slug(c.Estado)}"><div class="row"><span class="burb">${esc((c.Nombre||"?").trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(c.Nombre)}</b><div class="mute" style="font-size:12px">${esc(c.ID)} · ${esc(c.Rubro||"Sin rubro")}${c.Referente?" · "+esc(c.Referente):""}</div></div><span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></div>
+    <div class="chips">${mods.map(k=>{const m=MODS.find(x=>x[0]===k);return m?`<span class="chip">${esc(al[k]||m[1])}</span>`:""}).join("")}</div>
+    <div class="bc-pie"><span class="${sp?"warn":"ok"}">${sp?"Sin planilla":"Planilla conectada"}</span><span class="mute">· ${a} ${a===1?"acceso":"accesos"}</span><span style="flex:1"></span><button class="chico sec" data-id="${esc(c.ID)}">Abrir</button><button class="chico" data-act="vercomo" data-c="${esc(c.ID)}" ${sp||c.Estado!=="Activo"?"disabled":""}>Ver como el cliente</button></div></div>`};
+  return `<section class="cosmos"><div class="cosmos-h"><div><h2>Centro de comandos</h2><p>Cada burbuja es una pyme con su planilla, sus módulos y su gente. Tocá una para abrirla.</p></div>
+    <div class="cks">${K(C.filter(c=>c.Estado==="Activo").length,"Burbujas activas")}${K(pend.length,"Altas pendientes",pend.length?"alerta":"")}${K(personas,"Personas con acceso")}${K(atn.length,"Para revisar",atn.length?"alerta":"")}</div></div>
+    <div class="orbita">${C.map(nodo).join("")}${pend.map(nueva).join("")}${C.length||pend.length?"":'<p style="opacity:.8">Todavía no hay burbujas. Cuando una pyme se registre en Netto, aparece acá.</p>'}</div>
+    <div class="leyenda"><span><i class="lg-a"></i>Activa</span><span><i class="lg-p"></i>Pausada o prospecto</span><span><i class="lg-b"></i>Baja</span><span><i class="lg-n"></i>Alta pendiente</span><span><i class="lg-f"></i>Sin planilla</span><span>Tamaño = módulos + personas</span></div></section>
+  ${pend.length?`<div class="card"><div class="row"><h3 style="margin:0;flex:1;color:#db2777">Altas pendientes (${pend.length})</h3><button class="chico" data-v="altas">Revisarlas</button></div><div class="chips" style="margin-top:8px">${pend.map(a=>`<span class="chip">${esc(a.Comercio||a.Gmail)}</span>`).join("")}</div></div>`:""}
+  ${atn.length?`<div class="card"><h3 style="color:var(--amb)">Para revisar (${atn.length})</h3>${atn.map(([c,t])=>`<div class="note" data-id="${esc(c.ID)}" style="cursor:pointer"><b>${esc(c.Nombre)}</b> · ${esc(t)}</div>`).join("")}</div>`:""}
+  <div class="bcs">${C.map(tarjeta).join("")}</div>`;
+}
+const altasPend=()=>(ALT||[]).filter(a=>!/aprobad|rechazad/i.test(a.Estado));
+function modsDe(c){const v=String(c.Modulos||"").split(",").map(s=>s.trim()).filter(Boolean);return v.length?v:MODS_HOY.slice()}
+function aliasDe(c){try{const o=JSON.parse(c.Alias||"{}");return o&&typeof o==="object"?o:{}}catch(e){return{}}}
+let BUR=null; /* borrador de la burbuja abierta: {id, mods:[...], alias:{}} */
+function vBurbuja(c){
+  if(!BUR||BUR.id!==c.ID)BUR={id:c.ID,mods:modsDe(c),alias:aliasDe(c),cambio:false};
+  const ed=puede("editar");
+  const acc=ACC.filter(a=>a.Cliente===c.ID);
+  const m=MODS.map(([k,n,d,prox])=>{const on=BUR.mods.includes(k);return`<div class="mod${on?" on":""}${prox?" prox":""}"><div style="flex:1;min-width:0"><b>${esc(BUR.alias[k]||n)}</b><small>${prox?"Próximamente · ":""}${esc(d)}</small></div>${prox?"":`<button class="sw" data-act="mod" data-mod="${k}" aria-label="${on?"Apagar":"Prender"} ${esc(n)}" ${ed?"":"disabled"}></button>`}</div>`}).join("");
+  const al=MODS.filter(x=>!x[3]).map(([k,n])=>`<label>${esc(n)} se llama<input data-alias="${k}" value="${esc(BUR.alias[k]||"")}" placeholder="${esc(n)}" ${ed?"":"readonly"}></label>`).join("");
+  return `<div class="card"><div class="row"><span class="burb">${esc((c.Nombre||"?").trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Burbuja de ${esc(c.Nombre)}</h3><div class="mute" style="font-size:13px">Lo que prendan acá es lo que ve el dueño en su app. Cada pyme tiene los suyos.</div></div>
+  <button class="chico" data-act="vercomo" data-c="${esc(c.ID)}" ${sinPlanilla(c)||c.Estado!=="Activo"?"disabled title=\"Necesita planilla y estado Activo\"":""}>Ver como el cliente</button></div>
+  <div class="mods" style="margin-top:12px">${m}</div>
+  <h3 style="margin-top:16px">Nombres a medida</h3><p class="mute" style="margin-top:0;font-size:13px">Vacío = el nombre de siempre. Ej.: Trabajos → Pedidos.</p><div class="grid">${al}</div>
+  ${ed?`<div class="row" style="margin-top:12px"><button data-act="burguardar">Guardar burbuja</button>${BUR.cambio?'<span class="warn">Hay cambios sin guardar.</span>':""}</div>`:""}
+  <h3 style="margin-top:18px">Quién entra a esta burbuja (${acc.length+(c.Gmail?1:0)})</h3>
+  <table><tbody>${c.Gmail?`<tr><td>${esc(c.Gmail)}<div class="mute" style="font-size:12px">${esc(c["Dueño"]||"")}</div></td><td><span class="pill">Dueño</span></td><td class="mute" style="font-size:12px">desde la ficha</td><td></td></tr>`:""}
+  ${acc.map(a=>`<tr><td>${esc(a.Gmail)}<div class="mute" style="font-size:12px">${esc(a.Nombre)}</div></td><td><span class="pill">${esc(a.Rol)}</span></td><td><span class="pill ${esc(a.Estado)}">${esc(a.Estado||"Activo")}</span></td><td>${ed?`<button class="chico sec" data-act="accestado" data-f="${a._fila}">${a.Estado==="Inactivo"?"Reactivar":"Quitar acceso"}</button>`:""}</td></tr>`).join("")}
+  <tr><td colspan="4" class="mute" style="font-size:12px">Los socios activos de la pestaña Usuarios entran a todas las burbujas.</td></tr></tbody></table>
+  ${ed?`<div class="grid" style="margin-top:10px"><label>Gmail<input id="accGmail" type="email" placeholder="alguien@gmail.com"></label><label>Nombre<input id="accNombre"></label><label>Rol<select id="accRol">${ROLES_APP.map(r=>`<option>${r}</option>`).join("")}</select></label></div>
+  <p class="mute" style="font-size:12px">Además hay que compartirle su planilla y, mientras Netto esté en modo prueba, sumar su Gmail como usuario de prueba en Google Cloud.</p><button data-act="accagregar">+ Agregar acceso</button>`:""}</div>`;
+}
+function vAltas(){
+  if(ALT===null)return`<div class="msg">Falta la pestaña “Altas pendientes” en la planilla Netto · Backoffice.</div>`;
+  const p=altasPend(),r=(ALT||[]).filter(a=>!p.includes(a));
+  const fila=a=>`<tr><td><b>${esc(a.Comercio)}</b><div class="mute" style="font-size:12px">${esc(a.Rubro)}</div></td><td>${esc(a.Nombre)}<div class="mute" style="font-size:12px">${esc(a.Gmail)} · ${esc(a.Tel)}</div></td><td>${esc(a.Fecha)}</td><td>${p.includes(a)&&puede("editar")?`<button class="chico" data-act="altaok" data-f="${a._fila}">Aprobar</button> <button class="chico sec" data-act="altano" data-f="${a._fila}">Rechazar</button>`:`<span class="pill">${esc(a.Estado)}</span> <span class="mute" style="font-size:12px">${esc(a.Reviso)}</span>`}</td></tr>`;
+  return `<p class="mute" style="margin-top:0">Comercios que se registraron en la app Netto (“Finalizar registro”). Al aprobar se crea su burbuja: un cliente nuevo con su dueño. Después hay que cargarle la planilla y prender sus módulos.</p>
+  <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Comercio</th><th>Dueño</th><th>Fecha</th><th></th></tr></thead><tbody>${p.map(fila).join("")||'<tr><td colspan="4" class="mute">No hay altas pendientes.</td></tr>'}</tbody></table></div>
+  ${r.length?`<h3>Ya revisadas</h3><div class="card" style="padding:0;overflow:auto"><table><tbody>${r.slice().reverse().map(fila).join("")}</tbody></table></div>`:""}`;
 }
 function campo(k,v){
   if(OPC[k])return`<label>${esc(k)}<select data-k="${esc(k)}">${OPC[k].map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
@@ -465,8 +601,49 @@ async function guardarUsu(btn){
     await cargar();vista="usuarios";pintar();toast(u?"Usuario actualizado.":"Operador creado. Acordate de compartirle la planilla.");
   }catch(e){falla(e)}finally{btn.disabled=false}
 }
+async function guardarBurbuja(btn){
+  if(!puede("editar")||!BUR)return;const c=CLI.find(x=>x.ID===BUR.id);if(!c)return;
+  const alias={};Object.keys(BUR.alias).forEach(k=>{const v=String(BUR.alias[k]||"").trim();if(v)alias[k]=v});
+  btn.disabled=true;
+  try{const r=await get("Clientes!A"+c._fila+":A"+c._fila);
+    if(((r[0]||[])[0]||"")!==c.ID){toast("La planilla cambió. Actualizo y probá de nuevo.");await cargar();BUR=null;pintar();return}
+    await put("Clientes!V"+c._fila+":W"+c._fila,[[BUR.mods.join(", "),Object.keys(alias).length?JSON.stringify(alias):""]]);
+    await cargar();BUR=null;pintar();toast("Burbuja guardada.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function agregarAcceso(btn){
+  if(!puede("editar"))return;const c=CLI.find(x=>x.ID===abierto);
+  const g=$("accGmail").value.trim().toLowerCase(),n=$("accNombre").value.trim(),rol=$("accRol").value;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g)){toast("Poné un Gmail válido.");return}
+  if(ACC.some(a=>norm(a.Gmail)===norm(g)&&a.Estado!=="Inactivo")){toast("Ese Gmail ya tiene acceso a una burbuja.");return}
+  if(USU.some(u=>norm(u.Gmail)===norm(g))){toast("Ese Gmail es de un socio u operador del backoffice.");return}
+  btn.disabled=true;
+  try{await add("'Accesos app'!A:G",[[g,c.ID,rol,n,"Activo",hoy(),me]]);await cargar();pintar();toast("Acceso agregado.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function estadoAcceso(btn){
+  if(!puede("editar"))return;const a=ACC.find(x=>x._fila===+btn.dataset.f);if(!a)return;
+  btn.disabled=true;
+  try{const r=await get("'Accesos app'!A"+a._fila+":A"+a._fila);
+    if(norm((r[0]||[])[0])!==norm(a.Gmail)){toast("La planilla cambió. Probá de nuevo.");await cargar();pintar();return}
+    await put("'Accesos app'!E"+a._fila,[[a.Estado==="Inactivo"?"Activo":"Inactivo"]]);await cargar();pintar();toast("Listo.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
+async function revisarAlta(btn,ok){
+  if(!puede("editar"))return;const a=(ALT||[]).find(x=>x._fila===+btn.dataset.f);if(!a)return;
+  btn.disabled=true;
+  try{const r=await get("'Altas pendientes'!B"+a._fila+":B"+a._fila);
+    if(norm((r[0]||[])[0])!==norm(a.Gmail)){toast("La planilla cambió. Probá de nuevo.");await cargar();pintar();return}
+    let id="";
+    if(ok){await cargar();id=nuevoID();
+      const v={Nombre:a.Comercio||a.Nombre,"Dueño":a.Nombre,Gmail:a.Gmail,"Teléfono":a.Tel,Rubro:a.Rubro,Estado:"Activo",Etapa:"1. Diagnóstico","Fecha de alta":hoy(),Origen:"Registro en Netto"};
+      await add("Clientes!A:U",[COLS.map(k=>k==="ID"?id:k==="Cargó"?me:k==="Actualizado"?hoy():(v[k]??""))])}
+    await put("'Altas pendientes'!G"+a._fila+":H"+a._fila,[[ok?"Aprobada "+id:"Rechazada",me+" "+hoy()]]);
+    await cargar();if(ok){abierto=id;vista="ficha"}pintar();toast(ok?"Burbuja "+id+" creada. Cargale la planilla y los módulos.":"Alta rechazada.")}
+  catch(e){falla(e)}finally{btn.disabled=false}
+}
 function csv(){
-  const lista=CLI.filter(coincide);const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  const lista=CLI.filter(coincide);const q=s=>{let v=String(s??"");if(/^[=+@\t\r]|^-(?!\d)/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const txt="﻿"+[COLS.map(q).join(";")].concat(lista.map(c=>COLS.map(k=>q(c[k])).join(";"))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download="netto-clientes-"+hoy().replace(/\//g,"-")+".csv";a.click();
 }
@@ -490,13 +667,20 @@ document.addEventListener("click",e=>{
   if(a==="recargar"){const c=abierto&&CLI.find(x=>x.ID===abierto);cargar().then(()=>c&&vista==="ficha"?cargarExtra(c,true):null).then(()=>{if(!YO)return sinAcceso();pintar()},falla);return}
   if(a==="nuevo"){abierto=null;confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
   if(a==="editar"){confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
-  if(a==="volver"){vista="clientes";pintar();return}
+  if(a==="volver"){vista=desde||"burbujas";pintar();return}
+  if(a==="vercomo"){try{localStorage.setItem("netto.burbuja",t.dataset.c);sessionStorage.removeItem("netto.splash")}catch(e){}window.open("../","_blank","noopener");return}
   if(a==="ficha"){vista="ficha";pintar();return}
   if(a==="guardar"){guardarCliente(t);return}
   if(a==="nota"){guardarNota(t);return}
   if(a==="agente"){enseniar(t);return}
   if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente'.")}return}
   if(a==="csv"){csv();return}
+  if(a==="mod"&&BUR){const k=t.dataset.mod;BUR.mods=BUR.mods.includes(k)?BUR.mods.filter(x=>x!==k):MODS.map(m=>m[0]).filter(x=>x===k||BUR.mods.includes(x));BUR.cambio=true;pintar();return}
+  if(a==="burguardar"){guardarBurbuja(t);return}
+  if(a==="accagregar"){agregarAcceso(t);return}
+  if(a==="accestado"){estadoAcceso(t);return}
+  if(a==="altaok"){revisarAlta(t,true);return}
+  if(a==="altano"){revisarAlta(t,false);return}
   if(a==="subir"){subirExcel(t);return}
   if(a==="subirno"){SUBIDA=null;pintar();return}
   if(a==="modelo"){modelo();return}
@@ -504,9 +688,10 @@ document.addEventListener("click",e=>{
   if(a==="usueditar"){editUsu=+t.dataset.f;vista="usuform";pintar();return}
   if(a==="usuvolver"){vista="usuarios";pintar();return}
   if(a==="usuguardar"){guardarUsu(t);return}
-  if(t.dataset.id){if(vista==="notas")filtro.q="";abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
+  if(t.dataset.id){if(vista==="notas")filtro.q="";if(["burbujas","clientes","notas"].includes(vista))desde=vista;abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
 });
 document.addEventListener("input",e=>{
+  if(e.target.dataset&&e.target.dataset.alias&&BUR){BUR.alias[e.target.dataset.alias]=e.target.value;BUR.cambio=true;return}
   if(e.target.id==="q"){filtro.q=e.target.value;const p=e.target.selectionStart;pintar();const q=$("q");if(q){q.focus();q.setSelectionRange(p,p)}}
 });
 document.addEventListener("change",e=>{
