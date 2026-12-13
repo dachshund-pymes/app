@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
+<meta name="netto-version" content="2026-12-13.4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -367,6 +368,7 @@ const ROUTER="https://script.google.com/macros/s/AKfycbxraUftYRZuEXgP6TPcTsEsw6F
 const NAVS=["inicio","trabajos","nuevo","plata","pagos","clientes"];
 const NOMBRES={inicio:"Inicio",trabajos:"Trabajos",nuevo:"Nuevo",plata:"Plata",pagos:"Pagos",clientes:"Clientes"};
 const BK="netto.burbuja";
+window.NETTO_VER=(document.querySelector('meta[name="netto-version"]')||{}).content||"";
 let BUR=null,resolverP;
 window.nettoBurbujaP=new Promise(r=>resolverP=r);
 async function router(body){const r=await fetch(ROUTER,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});if(!r.ok)throw{code:"router_http"};return r.json()}
@@ -618,7 +620,7 @@ clientes(M){
     return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
 }};
 const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]&&modOn(h)?h:(NAVS.find(k=>modOn(k))||"inicio")};
-function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
+function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google. · Versión '+esc(window.NETTO_VER)+'</p>';
   $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])});
   if(!modOn("nuevo"))$("view").querySelectorAll('a[href="#nuevo"]').forEach(a=>a.hidden=true)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
@@ -939,7 +941,18 @@ function formFoto(){
   const solo=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   let ev=null;
-  if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+  /* App instalada: al abrirla o volver a ella, si hay una versión nueva publicada se recarga sola (salvo que estés escribiendo) */
+  (function(){let mirando=false;
+    async function revisar(){if(mirando||document.hidden||location.protocol!=="https:")return;mirando=true;
+      try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+        const m=(await r.text()).match(/<meta name="netto-version" content="([^"]+)"/);if(!m||!window.NETTO_VER||m[1]===window.NETTO_VER)return;
+        let ya="";try{ya=sessionStorage.getItem("netto.actualizando")||""}catch(e){}if(ya===m[1])return;
+        const t=document.getElementById("ncTxt");if((t&&t.value.trim())||document.querySelector(".ov"))return;
+        try{sessionStorage.setItem("netto.actualizando",m[1])}catch(e){}location.reload()}
+      catch(e){}finally{mirando=false}}
+    window.nettoRevisarVersion=revisar;
+    addEventListener("visibilitychange",()=>{if(!document.hidden)revisar()});setTimeout(revisar,1500)})();
   if(solo())return;
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;b.hidden=false});
   addEventListener("appinstalled",()=>{ev=null;b.hidden=true;toast("Listo, Netto quedó instalada")});
@@ -1275,6 +1288,7 @@ function chatPara(p){
 function abrir(si){
   abierto=si;$("ncWin").hidden=!si;$("ncBtn").setAttribute("aria-expanded",si);
   const cel=matchMedia("(max-width:600px)").matches;document.body.classList.toggle("nc-full",si);
+  if(window.nettoAjChat)window.nettoAjChat();
   if(si){if(!$("ncMsgs").children.length)saludo();if(!cel)$("ncTxt").focus();cargarBase()}else{if(typeof pararDictado==="function")pararDictado();if(typeof cerrarAvisoDictado==="function")cerrarAvisoDictado();$("ncBtn").focus()}}
 function burbuja(txt,quien,extra){const m=document.createElement("div");m.className="nc-m "+quien+(extra?" "+extra:"");m.textContent=txt;const c=$("ncMsgs");c.appendChild(m);c.scrollTop=c.scrollHeight;return m}
 function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
@@ -1294,6 +1308,11 @@ async function preguntar(t){
    En iPhone, o si el navegador no lo trae, no da permiso o no arranca, se usa el micrófono del teclado.
    Nunca traba la pantalla: tocar el micrófono de nuevo frena, y se corta solo (ver window.nettoDictado). */
 let ncRec=null;
+/* iPhone: con el teclado abierto el chat se achica a lo que queda visible, así el campo y el aviso no quedan tapados */
+if(window.visualViewport){const vv=window.visualViewport,aj=()=>{const w=$("ncWin");if(!w)return;
+  if(w.hidden||!matchMedia("(max-width:600px)").matches){w.style.height="";w.style.top="";return}
+  w.style.height=Math.round(vv.height)+"px";w.style.top=Math.round(vv.offsetTop)+"px";const c=$("ncMsgs");if(c)c.scrollTop=c.scrollHeight};
+  vv.addEventListener("resize",aj);vv.addEventListener("scroll",aj);window.nettoAjChat=aj}
 function micQuieto(){const m=$("ncMic");if(m){m.classList.remove("on");m.setAttribute("aria-pressed","false");m.title="Dictar: contame lo que pasó"}}
 function pararDictado(){if(ncRec)ncRec.parar();else micQuieto()}
 /* iPhone: el dictado del navegador se traba, así que se dicta con el micrófono del teclado. Aviso a la vista, arriba del campo */
@@ -1302,7 +1321,7 @@ function cerrarAvisoDictado(){const h=$("ncHint");if(h)h.remove();const t=$("ncT
 function dictarConTeclado(){
   micAviso();const t=$("ncTxt"),f=$("ncForm");
   let h=$("ncHint");if(!h&&f){h=document.createElement("div");h.id="ncHint";h.className="nc-hint";h.setAttribute("role","status");
-    h.innerHTML='<b>Dictale a Netto con el teclado</b>Tocá el micrófono 🎤 del teclado (abajo, al lado de la barra espaciadora), hablá y después tocá la flecha.<span>¿No ves el micrófono? Ajustes › General › Teclado › Activar dictado.</span><button type="button" aria-label="Cerrar aviso">×</button>';
+    h.innerHTML='<b>Dictale a Netto con el teclado</b>Se abre el teclado: tocá el micrófono 🎤 que está abajo a la derecha, debajo de las letras, hablá y después tocá la flecha para mandar.<span>¿No ves ese micrófono? Ajustes › General › Teclado › Activar dictado. Versión '+esc(window.NETTO_VER||"")+'</span><button type="button" aria-label="Cerrar aviso">×</button>';
     h.querySelector("button").onclick=()=>{cerrarAvisoDictado();t&&t.focus()};f.parentNode.insertBefore(h,f)}
   clearTimeout(dictarConTeclado.t);dictarConTeclado.t=setTimeout(cerrarAvisoDictado,20000);
   if(t){if(t.dataset.ph===undefined)t.dataset.ph=t.placeholder||"";t.placeholder="Tocá 🎤 en el teclado y hablá…";t.focus()}}
