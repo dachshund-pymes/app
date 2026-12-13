@@ -286,40 +286,18 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
 .sin-entrenar #ncAdj{display:none!important}
 .bsel{margin-top:10px;max-width:100%;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:inherit;backdrop-filter:blur(6px);cursor:pointer}
 .bsel option{color:#111}
-/* ==== PANEL DE SOCIOS (inicio de los socios con todas las burbujas) ==== */
-/* ---------- Panel de socios (inicio de los socios: todas las burbujas y los avisos que no pueden esperar) ---------- */
-.modo-panel .nav,.modo-panel #ncBtn,.modo-panel #ncWin,.modo-panel #ref,.modo-panel #upd,.modo-panel #burSel,.modo-panel #aPanel{display:none!important}
-body.modo-panel{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
-.modo-panel .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pn-av{display:grid;gap:8px}
-.pn-it{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:10px 14px;background:var(--card);cursor:pointer;text-align:left;width:100%}
-.pn-it:hover{border-color:var(--vi);border-left-color:var(--c)}
-.pn-it .o{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 16px Archivo,sans-serif;color:#fff;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),transparent 45%),var(--c)}
-.pn-it .x{flex:1}.pn-it .x b{display:block;font-weight:600;overflow-wrap:anywhere}.pn-it .x span{color:var(--mute);font-size:13px}
-.pn-it .go{flex:none;color:var(--vi);font-weight:700;font-size:14px}
-.pn-mas{margin-top:10px}
-.pn-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-.pn-q{flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
-.pn-f{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:600;font-size:14px}
-.pn-f.on{background:var(--vi);border-color:var(--vi);color:#fff}
-.pn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 10px}
-.pb{--c:var(--grn);position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;cursor:pointer;padding:4px;border-radius:16px;text-align:center}
-.pb .o{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font:800 28px Archivo,sans-serif;color:#fff;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.75) 0,rgba(255,255,255,.18) 20%,transparent 46%),radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c) 75%,#6D28D9) 0,var(--c) 100%);box-shadow:inset -6px -9px 18px rgba(0,0,0,.18),0 10px 24px -12px var(--c);transition:transform .2s}
-.pb:hover .o,.pb:focus-visible .o{transform:scale(1.08)}
-.pb:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
-.pb .nm{font-weight:600;font-size:14px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.pb .id{font-size:12px;color:var(--mute)}
-.pb .bd{position:absolute;top:0;right:calc(50% - 46px);min-width:24px;height:24px;border-radius:99px;padding:0 7px;display:grid;place-items:center;font:700 13px Inter,sans-serif;color:#fff;background:var(--c);border:2px solid var(--bg)}
-.pb.n0{--c:var(--red)}.pb.n1{--c:var(--amb)}.pb.n2{--c:var(--blu)}.pb.off{--c:#a1a1aa}.pb.off .o{filter:grayscale(.6);opacity:.75}
-.pb.n0 .o::after{content:"";position:absolute;width:76px;height:76px;border-radius:50%;border:2px solid var(--red);animation:pnPulso 1.8s ease-out infinite}
-@keyframes pnPulso{from{transform:scale(1);opacity:.8}to{transform:scale(1.4);opacity:0}}
-.pn-ley{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:16px}
-.pn-ley i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.pn-prog{height:6px;border-radius:3px;background:var(--vi2);overflow:hidden;margin:8px 0 16px}.pn-prog i{display:block;height:100%;background:var(--vi);transition:width .3s}
-.pn-pie{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:13px;margin-top:26px}
-@media (prefers-reduced-motion:reduce){.pb.n0 .o::after{animation:none}.pb .o{transition:none}}
-@media (max-width:600px){.pn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pb .o,.pb.n0 .o::after{width:64px;height:64px}.pb .o{font-size:24px}.pb .bd{right:calc(50% - 40px)}}
-/* ==== FIN PANEL DE SOCIOS ==== */
+/* ==== SOCIOS DENTRO DE UNA BURBUJA: barra "Solo socios" (el cliente no la ve) ==== */
+.socio{position:relative;z-index:2;background:#1e1236;color:#fff;font-size:14px;border-bottom:3px solid #f59e0b}
+.socio .wrap{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-top:10px;padding-bottom:10px}
+.socio .tag{flex:none;background:#f59e0b;color:#1a1200;font-weight:800;font-size:11px;letter-spacing:.05em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
+.socio .tx{flex:1 1 220px;opacity:.92;line-height:1.35}
+.socio .al{flex:none;color:#fde68a;font-weight:600}
+.socio a{flex:none;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:7px 13px;font-weight:600;text-decoration:none;white-space:nowrap;min-height:36px;display:inline-flex;align-items:center}
+.socio a.pr{background:#fff;color:#6D28D9;border-color:#fff}
+.socio a:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
+.socio{animation:nbAparece .35s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width:600px){.socio .tx{flex-basis:100%}}
+/* ==== FIN SOCIOS ==== */
 /* ==== CARGA RÁPIDA (dictado y foto de factura) ==== */
 .vz-mic{display:inline-flex;align-items:center;gap:8px;margin-top:8px}
 .vz-mic.on{background:var(--red);color:#fff}
@@ -335,27 +313,18 @@ body.modo-panel{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 #inst[hidden]{display:none}
 /* ==== FIN CARGA RÁPIDA ==== */
 /* ==== ANIMACIONES DE BURBUJAS ====
-   Las burbujas del panel aparecen inflándose una tras otra, flotan suave y se agrandan al salir.
-   Las hojas de carga suben desde abajo y la lista de Nuevo entra en cascada. Con "reducir movimiento" no se mueve nada. */
+   Las burbujas de todos los clientes viven en el backoffice (centro de comandos). Acá: el logo responde al toque,
+   las hojas de carga suben desde abajo y la lista de Nuevo entra en cascada. Con "reducir movimiento" no se mueve nada. */
 .brand .mk{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
 .brand .mk:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .brand .mk:active .logo{transform:scale(.88)}
 .brand .logo{transition:transform .18s}
-.pn-grid.entra .pb{animation:pbInfla .55s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i,0) * 45ms)}
-.pb .o{animation:pbFlota 4.6s ease-in-out infinite;animation-delay:calc(var(--i,0) * -370ms)}
-.pb:active .o{transform:scale(.9)}
-.pb.sale .o{animation:pbSale .32s ease-in forwards}
-.modo-panel .kpi{animation:nbAparece .4s cubic-bezier(.2,.8,.2,1) both}.modo-panel .kpi:nth-child(2){animation-delay:60ms}.modo-panel .kpi:nth-child(3){animation-delay:120ms}
-.pn-it{animation:nbAparece .35s cubic-bezier(.2,.8,.2,1) both}
 .todo .it{animation:nbAparece .35s cubic-bezier(.2,.8,.2,1) both}.todo .it:nth-child(2){animation-delay:40ms}.todo .it:nth-child(3){animation-delay:80ms}.todo .it:nth-child(4){animation-delay:120ms}.todo .it:nth-child(5){animation-delay:160ms}.todo .it:nth-child(n+6){animation-delay:200ms}
 .ov{animation:ovIn .2s ease both}
 .ov .sheet{animation:shSube .34s cubic-bezier(.2,1.1,.3,1) both}
-@keyframes pbInfla{0%{opacity:0;transform:scale(.3) translateY(18px)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
-@keyframes pbFlota{50%{translate:0 -5px}}
-@keyframes pbSale{to{transform:scale(1.35);opacity:0}}
 @keyframes ovIn{from{opacity:0}}
 @keyframes shSube{from{transform:translateY(40px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.pn-grid.entra .pb,.pb .o,.pb.sale .o,.kpi,.pn-it,.todo .it,.ov,.ov .sheet{animation:none}.brand .logo{transition:none}}
+@media (prefers-reduced-motion:reduce){.socio,.todo .it,.ov,.ov .sheet{animation:none}.brand .logo{transition:none}}
 /* ==== FIN ANIMACIONES DE BURBUJAS ==== */
 </style>
 
@@ -423,8 +392,8 @@ function aplicarBurbuja(){
     const s=document.createElement("select");s.id="burSel";s.className="bsel";s.setAttribute("aria-label","Burbuja que estás viendo (solo socios)");s.title="Solo socios: elegí qué burbuja ver";
     s.innerHTML=[{cliente_id:BUR.burbuja.cliente_id,comercio:BUR.burbuja.comercio}].concat(BUR.otras_burbujas).map(o=>'<option value="'+esc(o.cliente_id)+'">Socio · viendo '+esc(o.cliente_id+" "+o.comercio)+'</option>').join("");
     s.onchange=()=>{try{localStorage.setItem(BK,s.value)}catch(e){}location.reload()};$("upd").after(s)}
-  /* Socios: botón para volver al panel con todas las burbujas */
-  if(BUR&&BUR.usuario.es_socio&&!$("aPanel")){const b=document.createElement("button");b.type="button";b.id="aPanel";b.className="bsel";b.textContent="← Panel";b.title="Volver al panel de socios con todas las burbujas";b.setAttribute("aria-label","Volver al panel de socios");b.onclick=()=>volverAlPanel();$("upd").after(b)}}
+  /* Socios: barra "Solo socios" con lo que el cliente no ve */
+  socioBarra()}
 async function resolverBurbuja(tok){
   let pedido="";try{pedido=localStorage.getItem(BK)||""}catch(e){}
   let r=null;
@@ -433,7 +402,7 @@ async function resolverBurbuja(tok){
   catch(e){r=null}
   window.nettoBurbuja=r;resolverP(r);
   if(!r||r.error==="TOKEN_INVALIDO"||r.error==="ERROR_SERVIDOR")return true; /* sigue como antes; si el ingreso venció, Sheets lo pide de nuevo */
-  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();if(!enPanel())splashBurbuja();return true}
+  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
   ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
   $("hh").textContent="Sin burbuja todavía";return false}
 const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:H500",L:"Clientes!A1:C800"};
@@ -536,137 +505,50 @@ document.addEventListener("click",e=>{const b=e.target.closest(".fil button");if
 
 const msgs=()=>Object.values(ERR).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).map(m=>'<div class="state">'+esc(m)+'</div>').join("");
 
-/* ==== PANEL DE SOCIOS ====
-   Para los socios (rol AUDITOR, es_socio en el Router) el inicio ya no es la burbuja de un cliente: es un panel
-   con TODAS las burbujas y los avisos que no pueden esperar, ordenados por urgencia. Tocar una burbuja entra a ese
-   cliente (como hacía el selector "Socio · viendo"); el botón "Panel" del encabezado vuelve acá.
-   Los dueños y empleados de las pymes no ven nada de esto: siguen entrando directo a su burbuja.
-   Datos: lee Clientes, Accesos app y Altas pendientes de Netto · Backoffice y, de cada burbuja activa con planilla,
-   Vencimientos, Trabajos, Caja (solo fechas) y Preguntas. Solo lee: no escribe nada en ninguna planilla.
-   Lo guarda 10 minutos en esta pestaña para no releer 200 planillas en cada visita (botón "Actualizar" para releer).
-   Etapa 2: que un Apps Script programado arme una pestaña "Avisos" en el backoffice y el panel lea solo esa. */
-const BACKOFFICE_ID="1pNpI4g6FiWEAJNC7QF_Q4jo3Sft-TUUOwqeWcRkbMJo";
-const PMODO="netto.modo",PCACHE="netto.panel",PTTL=10*60*1000;
-let PANIM=true,PANEL_ON=false,PDATA=null,PERR="",PPROG=null,PFIL="todas",PQ="",PMAS=false,PAVMAS=false;
+/* ==== SOCIOS ====
+   Los socios (es_socio en el Router: los Gmails de la pestaña Usuarios de Netto · Backoffice) tienen un solo inicio:
+   el BACKOFFICE, con el centro de comandos, los avisos y todas las burbujas. Al abrir la app (web o instalada)
+   van directo ahí, y el logo de Netto también los lleva ahí.
+   Desde el backoffice, tocar una burbuja abre la app con ?burbuja=C001: el socio ve exactamente lo que ve ese
+   cliente y, arriba, la barra "Solo socios" con lo que el cliente no ve (volver al backoffice, ficha, notas,
+   agente, módulos y accesos, y las preguntas del chat sin responder).
+   Los dueños y empleados de las pymes no ven nada de esto: entran directo a su burbuja. */
+const PMODO="netto.modo";
 const esSocio=()=>!!(BUR&&BUR.usuario&&BUR.usuario.es_socio);
-function enPanel(){if(!esSocio())return false;let m="";try{m=sessionStorage.getItem(PMODO)||""}catch(e){}return m!=="burbuja"}
-function irABurbuja(id){try{localStorage.setItem(BK,id);sessionStorage.setItem(PMODO,"burbuja");sessionStorage.removeItem("netto.splash")}catch(e){}history.replaceState(null,"",location.pathname+"#inicio");location.reload()}
-function volverAlPanel(){try{sessionStorage.setItem(PMODO,"panel")}catch(e){}history.replaceState(null,"",location.pathname+"#inicio");location.reload()}
-window.nettoPanel={irABurbuja,volverAlPanel};
-/* Lectura directa de Sheets con el ingreso de Google (solo lectura) */
-async function pFetch(tok,url){let r;try{r=await fetch(url,{headers:{Authorization:"Bearer "+tok}})}catch(e){throw{code:"server_unavailable"}}
-  if(r.status===401)throw{code:"needs_reauth"};if(r.status===403||r.status===404)throw{code:"sinacceso"};if(r.status===400)throw{code:"rango"};if(!r.ok)throw{code:"upstream_error"};return r.json()}
-const pUrl=sid=>"https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sid)+"/values";
-async function pGet(tok,sid,range){try{const j=await pFetch(tok,pUrl(sid)+"/"+encodeURIComponent(range));return j.values||[]}catch(e){if(e.code==="rango")return null;throw e}}
-/* Un pedido por planilla; si falta alguna pestaña (otro rubro), se lee una por una */
-async function pBatch(tok,sid,ranges){try{const j=await pFetch(tok,pUrl(sid)+":batchGet?"+ranges.map(r=>"ranges="+encodeURIComponent(r)).join("&"));return (j.valueRanges||[]).map(v=>v.values||[])}
-  catch(e){if(e.code!=="rango")throw e;return Promise.all(ranges.map(r=>pGet(tok,sid,r)))}}
-function pObjs(v){if(!v||!v.length)return null;const h=v[0].map(x=>String(x).trim());return v.slice(1).filter(r=>r.some(c=>String(c).trim())).map(r=>Object.fromEntries(h.map((k,j)=>[k,r[j]??""])))}
-async function pPool(items,n,fn){let i=0;const w=Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}});await Promise.all(w)}
-const pSid=link=>{const m=String(link||"").match(/\/spreadsheets\/d\/([\w-]+)/);return m?m[1]:""};
-const pIni=s=>([...String(s||"")].find(ch=>/[\p{L}\p{N}]/u.test(ch))||"?").toUpperCase();
-const pNorm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
-/* Avisos de una burbuja. n: 0 = no puede esperar, 1 = esta semana, 2 = para mirar. ts = fecha que ordena (vencimientos). */
-function pAnalizar(c,x){
-  const av=[],add=(n,t,ts)=>av.push({n,t,ts:ts||0});
-  if(c.sinPlanilla){add(2,"No tiene planilla: la app no puede abrir su burbuja.");return av}
-  if(x.error==="sinacceso"){add(1,"No pude leer su planilla: tu Gmail no tiene acceso.");return av}
-  if(x.error){add(1,"No pude leer su planilla ahora. Probá Actualizar en un rato.");return av}
-  (x.V||[]).forEach(v=>{const con=String(v["Concepto"]||"").trim();if(!con)return;if(/pagad/i.test(v["Estado"]))return;
-    const d=pd(v["Vencimiento"]);if(!d)return;const n=days(d),m=money(v["Monto"]),org=String(v["Organismo"]||"").trim();
-    const txt=con+(org?" ("+org+")":"")+(m?" · "+fmt(m):"");
-    if(n<0)add(0,"Venció hace "+(-n)+(n===-1?" día":" días")+": "+txt,d.getTime());
-    else if(n===0)add(0,"Vence hoy: "+txt,d.getTime());
-    else if(n===1)add(0,"Vence mañana: "+txt,d.getTime());
-    else if(n<=7)add(1,"Vence el "+dmy(d)+": "+txt,d.getTime())});
-  const atr=(x.T||[]).filter(t=>{const e=String(t["Estado"]||"").trim(),d=pd(t["Entrega prometida"]);return d&&d<today&&["En producción","Listo para retirar"].includes(e)}).length;
-  if(atr)add(1,atr+(atr===1?" trabajo atrasado":" trabajos atrasados")+" con sus clientes");
-  const pr=(x.P||[]).filter(p=>String(p["Pregunta"]||"").trim()&&!/respondid/i.test(p["Estado"])).length;
-  if(pr)add(1,"El chat no supo responder "+pr+(pr===1?" pregunta":" preguntas")+": enseñale desde el backoffice");
-  if(x.C){const fs=x.C.slice(1).map(r=>pd(r[0])).filter(Boolean);const ult=fs.length?new Date(Math.max(...fs)):null;
-    if(!ult)add(2,"Todavía no cargó movimientos de plata");else{const n=-days(ult);if(n>=14)add(2,"No carga movimientos hace "+n+" días")}}
-  if(!c.accesos)add(2,"Nadie entra a la app todavía: falta el Gmail del dueño o un acceso");
-  return av.sort((a,b)=>a.n-b.n||(a.ts||9e15)-(b.ts||9e15))}
-async function panelCargar(tok,forzar){
-  if(!forzar){try{const o=JSON.parse(sessionStorage.getItem(PCACHE)||"null");if(o&&Date.now()-o.at<PTTL){PDATA=o;return}}catch(e){}}
-  PERR="";PPROG={hechas:0,total:0};pintarPanel();
-  let cli,acc,alt;
-  try{const [c,a,l]=await Promise.all([pGet(tok,BACKOFFICE_ID,"Clientes!A1:W"),pGet(tok,BACKOFFICE_ID,"'Accesos app'!A1:G"),pGet(tok,BACKOFFICE_ID,"'Altas pendientes'!A1:H")]);cli=pObjs(c)||[];acc=pObjs(a)||[];alt=pObjs(l)||[]}
-  catch(e){PPROG=null;PERR=e.code==="needs_reauth"?"Tu ingreso de Google venció (dura 1 hora). Tocá «Entrar con Google» arriba.":e.code==="sinacceso"?"Tu Gmail no tiene acceso a la planilla Netto · Backoffice.":"No pude leer el backoffice. Probá Actualizar en un rato.";pintarPanel();return}
-  const gm=c=>pNorm(c["Gmail"]).trim();
-  const L=cli.filter(c=>String(c["ID"]||"").trim()).map(c=>{const id=String(c["ID"]).trim();
-    const accesos=(gm(c)?1:0)+acc.filter(a=>String(a["Cliente"]).trim()===id&&!/inactiv/i.test(a["Estado"])).length;
-    return{id,nombre:String(c["Nombre"]||id).trim(),rubro:String(c["Rubro"]||"").trim(),estado:String(c["Estado"]||"Activo").trim()||"Activo",sid:pSid(c["Planilla (link)"]),accesos}});
-  L.forEach(c=>c.sinPlanilla=!c.sid);
-  const act=L.filter(c=>/^activ/i.test(c.estado));PPROG={hechas:0,total:act.length};pintarPanel();
-  const X={};
-  await pPool(act.filter(c=>c.sid),4,async c=>{
-    try{const [V,T,C,P]=await pBatch(tok,c.sid,["Vencimientos!A1:H500","Trabajos!A1:M800","Caja!A1:A3000","Preguntas!A1:D500"]);X[c.id]={V:pObjs(V),T:pObjs(T),C:C,P:pObjs(P)}}
-    catch(e){if(e.code==="needs_reauth")throw e;X[c.id]={error:e.code==="sinacceso"?"sinacceso":"error"}}
-    PPROG.hechas++;if(PPROG.hechas%4===0||PPROG.hechas===PPROG.total)pintarPanel()}).catch(e=>{PERR="Tu ingreso de Google venció en la mitad de la lectura. Tocá «Entrar con Google» arriba."});
-  act.filter(c=>!c.sid).forEach(()=>{PPROG.hechas++});
-  const burbujas=L.map(c=>({...c,avisos:/^activ/i.test(c.estado)?pAnalizar(c,X[c.id]||{}):[]}));
-  const altas=alt.filter(a=>!/aprobad|rechazad/i.test(a["Estado"])).map(a=>({comercio:String(a["Comercio"]||a["Gmail"]||"").trim(),fecha:String(a["Fecha"]||"").trim()}));
-  PDATA={at:Date.now(),burbujas,altas};PPROG=null;
-  try{sessionStorage.setItem(PCACHE,JSON.stringify(PDATA))}catch(e){}
-  pintarPanel()}
-const pNivel=b=>!/^activ/i.test(b.estado)?"off":b.avisos.length?"n"+Math.min(...b.avisos.map(a=>a.n)):"ok";
-const PNIV={n0:["No puede esperar","var(--red)"],n1:["Esta semana","var(--amb)"],n2:["Para mirar","var(--blu)"],ok:["Al día","var(--grn)"],off:["Pausada o baja","#a1a1aa"]};
-function pBurbujaHTML(b,i){const k=pNivel(b),urg=b.avisos.filter(a=>a.n===Math.min(...b.avisos.map(a=>a.n))).length;
-  const lbl=b.nombre+", "+b.id+". "+PNIV[k][0]+(b.avisos.length?", "+b.avisos.length+(b.avisos.length===1?" aviso":" avisos"):"")+". Entrar a la burbuja.";
-  return '<button type="button" class="pb '+k+'" style="--i:'+Math.min(i||0,30)+'" data-pb="'+esc(b.id)+'" '+(k==="off"||b.sinPlanilla?'data-pbx="1" ':'')+'aria-label="'+esc(lbl)+'" title="'+esc(b.avisos.map(a=>a.t).join("\n")||PNIV[k][0])+'"><span class="o">'+esc(pIni(b.nombre))+'</span>'+(b.avisos.length&&k!=="off"?'<span class="bd" aria-hidden="true">'+(k==="n2"?b.avisos.length:urg)+'</span>':'')+'<span class="nm">'+esc(b.nombre)+'</span><span class="id">'+esc(b.id)+(b.rubro?" · "+esc(b.rubro):"")+'</span></button>'}
-function pGrid(anim){if(!PDATA)return"";const ord={n0:0,n1:1,n2:2,ok:3,off:4};const q=pNorm(PQ).trim();
-  let B=PDATA.burbujas.slice().sort((a,b)=>ord[pNivel(a)]-ord[pNivel(b)]||a.nombre.localeCompare(b.nombre,"es"));
-  if(q)B=B.filter(b=>pNorm(b.nombre+" "+b.id+" "+b.rubro).includes(q));
-  if(PFIL!=="todas")B=B.filter(b=>PFIL==="atencion"?["n0","n1"].includes(pNivel(b)):pNivel(b)===PFIL);
-  if(!B.length)return'<div class="empty">'+(q?"Ninguna burbuja coincide con «"+esc(PQ)+"».":"No hay burbujas en este grupo.")+'</div>';
-  /* Con muchos clientes, las burbujas al día se pliegan para no tapar las que necesitan algo */
-  const LIM=24,vis=PMAS||PFIL!=="todas"||q?B:B.filter((b,i)=>i<LIM||!["ok","off"].includes(pNivel(b))),resto=B.length-vis.length;
-  return '<div class="pn-grid'+(anim?" entra":"")+'">'+vis.map(pBurbujaHTML).join("")+'</div>'+(resto?'<button type="button" class="btn sec pn-mas" data-pmas="1">Mostrar '+resto+(resto===1?" burbuja más":" burbujas más")+' (al día o en pausa)</button>':'')}
-function pintarPanel(){
-  if(!PANEL_ON)return;
-  const B=PDATA?PDATA.burbujas:[],act=B.filter(b=>/^activ/i.test(b.estado)),cnt=k=>act.filter(b=>pNivel(b)===k).length;
-  $("hl").textContent="Panel de socios";
-  if(PDATA){const n0=cnt("n0");$("hn").textContent=n0?n0+(n0===1?" burbuja":" burbujas"):"Todo en orden";$("hh").textContent=n0?(n0===1?"necesita":"necesitan")+" atención hoy, de "+act.length+(act.length===1?" activa":" activas"):"Ninguna de las "+act.length+(act.length===1?" burbuja activa":" burbujas activas")+" tiene algo urgente hoy"}
-  else{$("hn").textContent="—";$("hh").textContent=PPROG&&PPROG.total?"Leyendo "+PPROG.hechas+" de "+PPROG.total+(PPROG.total===1?" planilla":" planillas")+"…":"Leyendo el backoffice…"}
-  const K=[["n0","No puede esperar",cnt("n0"),"vencido o vence hoy o mañana"],["n1","Esta semana",cnt("n1"),"vencimientos, atrasos o preguntas"],["ok","Al día",cnt("ok"),"sin avisos"]];
-  $("kpis").innerHTML=PDATA?K.map(k=>'<button type="button" class="kpi'+(PFIL===k[0]?" on":"")+'" data-pf="'+k[0]+'"><span class="l">'+k[1]+'</span><span class="num">'+k[2]+'</span><span class="s">'+k[3]+'</span></button>').join(""):"";
-  let h=PERR?'<div class="state">'+esc(PERR)+'</div>':"";
-  if(!PDATA){h+=(PPROG&&PPROG.total?'<div class="pn-prog" role="progressbar" aria-valuemin="0" aria-valuemax="'+PPROG.total+'" aria-valuenow="'+PPROG.hechas+'"><i style="width:'+(PPROG.hechas/PPROG.total*100).toFixed(0)+'%"></i></div>':'')+(PERR?'':'<div class="empty">Juntando los avisos de todas las burbujas…</div>');$("view").innerHTML=h;return}
-  const AV=[];act.forEach(b=>b.avisos.filter(a=>a.n<2).forEach(a=>AV.push({...a,b})));
-  AV.sort((a,b)=>a.n-b.n||(a.ts||9e15)-(b.ts||9e15)||a.b.nombre.localeCompare(b.b.nombre,"es"));
-  const verAv=PAVMAS?AV:AV.slice(0,8);
-  h+='<div class="sech"><h2>Lo que no puede esperar</h2><span class="note">'+(AV.length?AV.length+(AV.length===1?" aviso":" avisos")+" en "+new Set(AV.map(a=>a.b.id)).size+(new Set(AV.map(a=>a.b.id)).size===1?" burbuja":" burbujas"):"")+'</span></div>';
-  h+=PDATA.altas.length?'<a class="pn-it" style="--c:#db2777;text-decoration:none;color:inherit;margin-bottom:8px" href="backoffice/"><span class="o">+</span><span class="x"><b>'+PDATA.altas.length+(PDATA.altas.length===1?" alta espera":" altas esperan")+' que la aprueben</b><span>'+esc(PDATA.altas.slice(0,3).map(a=>a.comercio).join(", "))+(PDATA.altas.length>3?"…":"")+'</span></span><span class="go">Backoffice ›</span></a>':"";
-  h+=AV.length?'<div class="pn-av">'+verAv.map(a=>'<button type="button" class="pn-it" style="--c:'+(a.n===0?"var(--red)":"var(--amb)")+'" data-pb="'+esc(a.b.id)+'"'+(a.b.sinPlanilla?' data-pbx="1"':'')+'><span class="o" aria-hidden="true">'+esc(pIni(a.b.nombre))+'</span><span class="x"><b>'+esc(a.b.nombre)+'</b><span>'+esc(a.t)+'</span></span><span class="go">Entrar ›</span></button>').join("")+'</div>'+(AV.length>verAv.length?'<button type="button" class="btn sec pn-mas" data-pavmas="1">Ver los '+AV.length+' avisos</button>':'')
-    :(PDATA.altas.length?'':'<div class="ok">✓ Nada vencido ni por vencer esta semana en ninguna burbuja.</div>');
-  h+='<div class="sech"><h2>Burbujas</h2><span class="note">'+B.length+(B.length===1?" cliente":" clientes")+'</span></div>'+
-    '<div class="pn-tools"><input class="pn-q" id="pnQ" type="search" placeholder="Buscar por comercio, ID o rubro" aria-label="Buscar burbuja" value="'+esc(PQ)+'">'+
-    [["todas","Todas"],["atencion","Necesitan algo"],["n2","Para mirar"],["ok","Al día"]].map(f=>'<button type="button" class="pn-f'+(PFIL===f[0]?" on":"")+'" data-pfil="'+f[0]+'" aria-pressed="'+(PFIL===f[0])+'">'+f[1]+'</button>').join("")+'</div>'+
-    '<div id="pnGrid">'+pGrid(PANIM)+'</div>'+
-    '<div class="pn-ley" aria-hidden="true">'+Object.values(PNIV).map(v=>'<span><i style="background:'+v[1]+'"></i>'+v[0]+'</span>').join("")+'<span>El número es la cantidad de avisos</span></div>'+
-    '<div class="pn-pie"><span>Leído '+esc(new Date(PDATA.at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}))+' de las planillas de cada cliente. Solo lectura.</span><button type="button" class="btn sec" data-pref="1">Actualizar</button><a class="btn sec" href="backoffice/">Abrir el backoffice</a></div>';
-  $("view").innerHTML=h;PANIM=false}
-document.addEventListener("click",e=>{if(!PANEL_ON)return;
-  const t=e.target.closest("[data-pb],[data-pf],[data-pfil],[data-pmas],[data-pavmas],[data-pref]");if(!t)return;
-  if(t.dataset.pb){if(t.dataset.pbx){toast("Esa burbuja no tiene planilla o está en pausa: revisala en el backoffice.");return}
-    const id=t.dataset.pb;if(t.classList.contains("pb")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){t.classList.add("sale");setTimeout(()=>irABurbuja(id),280)}else irABurbuja(id);return}
-  if(t.dataset.pf){PFIL=PFIL===t.dataset.pf?"todas":t.dataset.pf;PANIM=true;pintarPanel();document.getElementById("pnGrid")?.scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(t.dataset.pfil){PFIL=t.dataset.pfil;PANIM=true;pintarPanel();return}
-  if(t.dataset.pmas){PMAS=true;$("pnGrid").innerHTML=pGrid(true);return}
-  if(t.dataset.pavmas){PAVMAS=true;pintarPanel();return}
-  if(t.dataset.pref&&mcp&&mcp.token())panelCargar(mcp.token(),true)});
-/* Tocar el logo o "Netto": los socios vuelven al panel (o, si ya están ahí, al principio con todas las burbujas); un cliente vuelve a su Inicio. */
+/* Entrada desde el backoffice: ?burbuja=C001 deja elegida esa burbuja en esta pestaña */
+(function(){try{const q=new URLSearchParams(location.search),id=(q.get("burbuja")||"").trim();if(!q.has("burbuja"))return;
+  if(/^[\w-]{1,40}$/.test(id)){localStorage.setItem(BK,id);sessionStorage.setItem(PMODO,"burbuja");sessionStorage.removeItem("netto.splash")}
+  q.delete("burbuja");const r=q.toString();history.replaceState(null,"",location.pathname+(r?"?"+r:"")+(location.hash||"#inicio"))}catch(e){}})();
+/* ¿Este socio tiene que ir al backoffice? Sí, salvo que haya entrado a una burbuja en esta pestaña. */
+function socioAlCentro(){if(!esSocio())return false;let m="";try{m=sessionStorage.getItem(PMODO)||""}catch(e){}return m!=="burbuja"}
+function irAlBackoffice(reemplazar){try{sessionStorage.removeItem(PMODO)}catch(e){}if(reemplazar)location.replace("backoffice/");else location.assign("backoffice/")}
+window.nettoSocios={irAlBackoffice,socioAlCentro};
+function socioBarra(){
+  if(!esSocio()||$("socio"))return;
+  const b=BUR.burbuja,id=String(b.cliente_id||""),fic="backoffice/?c="+encodeURIComponent(id);
+  const d=document.createElement("div");d.id="socio";d.className="socio pad";d.setAttribute("role","region");d.setAttribute("aria-label","Solo socios");
+  d.innerHTML='<div class="wrap"><span class="tag">Solo socios</span><span class="tx">Estás dentro de <b></b>: abajo ves lo mismo que ve el cliente. Esta barra el cliente no la ve.</span><span class="al" id="socioAl" hidden></span>'+
+    '<a class="pr" href="backoffice/">← Backoffice</a><a href="'+esc(fic)+'">Ficha, notas y agente</a><a href="'+esc(fic+"&s=burbuja")+'">Módulos y accesos</a></div>';
+  d.querySelector(".tx b").textContent=(b.comercio||id)+(id?" ("+id+")":"");
+  const top=document.querySelector("header.top");if(top)top.after(d);else document.body.prepend(d);
+  socioAvisos()}
+/* Lo que solo le importa al socio: preguntas que el chat de este cliente no supo responder (pestaña Preguntas). Solo lee. */
+async function socioAvisos(){
+  const t=mcp&&mcp.token&&mcp.token();if(!t||!SID)return;
+  try{const r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(SID)+"/values/"+encodeURIComponent("Preguntas!A1:D500"),{headers:{Authorization:"Bearer "+t}});if(!r.ok)return;
+    const v=(await r.json()).values||[],H=(v[0]||[]).map(x=>String(x).trim()),iP=H.indexOf("Pregunta"),iE=H.indexOf("Estado");if(iP<0)return;
+    const n=v.slice(1).filter(f=>String(f[iP]||"").trim()&&!/respondid/i.test(f[iE]||"")).length;
+    const a=$("socioAl");if(a&&n){a.textContent=n+(n===1?" pregunta del chat sin responder":" preguntas del chat sin responder");a.hidden=false}}catch(e){}}
+/* Al salir de la burbuja hacia el backoffice, la próxima vez que abra la app vuelve al centro */
+document.addEventListener("click",e=>{if(e.target.closest("#socio a")){try{sessionStorage.removeItem(PMODO)}catch(x){}}});
+/* Tocar el logo o "Netto": los socios vuelven al backoffice (su inicio); un cliente vuelve a su Inicio. */
 function irAlCentro(){
-  if(PANEL_ON){PFIL="todas";PQ="";PMAS=false;PAVMAS=false;PANIM=true;pintarPanel();scrollTo({top:0,behavior:"smooth"});return}
-  if(esSocio()){volverAlPanel();return}
+  if(esSocio()){irAlBackoffice(false);return}
   if(location.hash!=="#inicio")location.hash="#inicio";else{render();scrollTo({top:0,behavior:"smooth"})}}
 document.addEventListener("click",e=>{if(e.target.closest(".brand .mk"))irAlCentro()});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest(".brand .mk")){e.preventDefault();irAlCentro()}});
 (function(){const m=document.querySelector(".brand .mk");if(m){m.setAttribute("role","button");m.tabIndex=0;m.title="Ir al inicio";m.setAttribute("aria-label","Netto: ir al inicio")}})();
-document.addEventListener("input",e=>{if(!PANEL_ON||e.target.id!=="pnQ")return;PQ=e.target.value;$("pnGrid").innerHTML=pGrid()});
-async function panelIniciar(tok){PANEL_ON=true;document.body.classList.add("modo-panel");pintarPanel();await panelCargar(tok,false);pintarPanel()}
-/* ==== FIN PANEL DE SOCIOS ==== */
+/* ==== FIN SOCIOS ==== */
 
 const VIEWS={
 inicio(M){
@@ -715,7 +597,7 @@ clientes(M){
     return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
 }};
 const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]&&modOn(h)?h:(NAVS.find(k=>modOn(k))||"inicio")};
-function render(){if(PANEL_ON){pintarPanel();return}const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
+function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
   $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])});
   if(!modOn("nuevo"))$("view").querySelectorAll('a[href="#nuevo"]').forEach(a=>a.hidden=true)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
@@ -1082,7 +964,7 @@ function googleSheets(){
   mcp=g;
   lb.onclick=()=>{lb.disabled=true;lb.textContent="Abriendo Google…";g.login()};
   if(g.signedIn()){lb.hidden=true;$("hh").textContent="Buscando tu burbuja…";render();
-    if(await resolverBurbuja(g.token())){if(enPanel()){panelIniciar(g.token());return}$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
+    if(await resolverBurbuja(g.token())){if(socioAlCentro()){$("hh").textContent="Abriendo el backoffice…";irAlBackoffice(true);return}$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
     return}
   lb.hidden=false;
   ERR.x=g.backErr()==="access_denied"?"No se dio el permiso. Tocá 'Entrar con Google' y aceptá ver y editar las hojas de cálculo.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";
