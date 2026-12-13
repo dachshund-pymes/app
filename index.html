@@ -798,6 +798,25 @@ function nettoEntender(txt){
   return out}
 window.nettoEntender=nettoEntender;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+/* Dictado con la voz del navegador, sin trabar nunca la pantalla.
+   En iPhone y iPad (Safari y la app instalada) el dictado del navegador queda "grabando" sin escuchar y traba la app,
+   así que ahí no se usa: se abre el teclado para usar su micrófono, que en iPhone funciona bien.
+   En los demás: corta solo si en 8 s no empezó a escuchar, tiene un tope de 60 s, y si "Terminar" no cierra en 1,5 s lo aborta. */
+const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function dictadoOk(){return !!SR&&!esIOS()}
+function dictado(o){
+  let rec;try{rec=new SR()}catch(e){setTimeout(()=>o.onFin&&o.onFin("no-arranca"),0);return{parar(){},vivo:()=>false}}
+  let vivo=true,oyo=false;const T=[];
+  const fin=err=>{if(!vivo)return;vivo=false;T.forEach(clearTimeout);rec.onstart=rec.onaudiostart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort()}catch(e){}o.onFin&&o.onFin(err||null)};
+  rec.lang="es-AR";rec.continuous=true;rec.interimResults=!!o.parciales;
+  rec.onstart=rec.onaudiostart=()=>{oyo=true};
+  rec.onresult=ev=>{oyo=true;try{o.onResultado(ev)}catch(e){}};
+  rec.onerror=ev=>fin(ev&&ev.error||"error");
+  rec.onend=()=>fin(null);
+  T.push(setTimeout(()=>{if(!oyo)fin("no-arranca")},8000),setTimeout(()=>fin(null),60000));
+  try{rec.start()}catch(e){fin("no-arranca")}
+  return{parar(){if(!vivo)return;try{rec.stop()}catch(e){}T.push(setTimeout(()=>fin(null),1500))},vivo:()=>vivo}}
+window.nettoDictado={ok:dictadoOk,iniciar:dictado};
 function vzFila(m,k){const sel=(n,ops,v,ph)=>'<select class="in2" name="'+n+k+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+ops.map(o=>'<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
   return '<div class="vz-r" data-k="'+k+'"><label class="ck"><input type="checkbox" name="ok'+k+'" checked> Cargar este movimiento</label><div class="fr">«'+esc(m.frase)+'»</div><div class="g">'+
     sel("t",["Ingreso","Egreso"],m.tipo,"¿Entra o sale?")+sel("c",m.tipo==="Ingreso"?CAT_IN:m.tipo==="Egreso"?CAT_OUT:[],m.cat,"Motivo")+
@@ -808,7 +827,7 @@ function formVoz(){
   let N=0;
   const f=open('<h3>Contale a Netto lo del día</h3><p class="note">Escribí o dictá lo que vendiste, cobraste o pagaste. Por ejemplo: «Vendí 380 mil en efectivo, pagué 90 mil de harina por transferencia». Antes de guardar vas a ver cada movimiento para revisarlo.</p>'+
     '<textarea class="in2" name="txt" id="vzTxt" rows="4" aria-label="Lo que pasó hoy"></textarea>'+
-    (SR?'<button class="btn sec vz-mic" type="button" id="vzMic" aria-pressed="false">🎙 Dictar</button>':'<p class="note">Para dictar, usá el micrófono del teclado del teléfono.</p>')+
+    (dictadoOk()?'<button class="btn sec vz-mic" type="button" id="vzMic" aria-pressed="false">🎙 Dictar</button>':'<p class="note">Para dictar, tocá el micrófono del teclado del teléfono.</p>')+
     '<button class="btn sec" type="button" id="vzVer" style="margin-top:8px">Ver qué entendió</button><div id="vzRows" class="vz-rows" aria-live="polite"></div>',
   async(val,form)=>{
     if(!N){mostrar();if(!N)throw{code:"form",message:"No encontré importes. Probá con algo como «vendí 380 mil en efectivo»."};return false}
@@ -826,14 +845,15 @@ function formVoz(){
   f.addEventListener("change",e=>{const s=e.target;if(!/^t\d+$/.test(s.name||""))return;const k=s.name.slice(1),c=f.querySelector('[name="c'+k+'"]');
     c.innerHTML='<option value="">Motivo</option>'+(s.value==="Ingreso"?CAT_IN:s.value==="Egreso"?CAT_OUT:[]).map(o=>'<option>'+esc(o)+'</option>').join("")});
   const mic=f.querySelector("#vzMic");
-  if(mic){let rec=null;const parar=()=>{if(rec){try{rec.stop()}catch(e){}rec=null}mic.classList.remove("on");mic.textContent="🎙 Dictar";mic.setAttribute("aria-pressed","false")};
-    mic.onclick=()=>{if(rec){parar();return}
-      try{rec=new SR()}catch(e){toast("Este navegador no deja dictar. Usá el micrófono del teclado.");return}
-      rec.lang="es-AR";rec.continuous=true;rec.interimResults=false;const base=tx.value?tx.value.replace(/\s*$/," "):"";let dicho="";
-      rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)dicho+=ev.results[i][0].transcript+" ";tx.value=(base+dicho).trim();tx.dispatchEvent(new Event("input"))};
-      rec.onerror=ev=>{toast(ev.error==="not-allowed"||ev.error==="service-not-allowed"?"Para dictar, permití el micrófono en el navegador.":"Se cortó el dictado. Probá de nuevo.");parar()};
-      rec.onend=()=>{if(rec)parar()};
-      try{rec.start();mic.classList.add("on");mic.textContent="■ Terminar";mic.setAttribute("aria-pressed","true")}catch(e){parar()}};
+  if(mic){let rec=null;const quieto=()=>{mic.classList.remove("on");mic.textContent="🎙 Dictar";mic.setAttribute("aria-pressed","false")};
+    const parar=()=>{if(rec)rec.parar();else quieto()};
+    mic.onclick=()=>{if(rec&&rec.vivo()){parar();return}
+      const base=tx.value?tx.value.replace(/\s*$/," "):"";let dicho="";
+      mic.classList.add("on");mic.textContent="■ Terminar";mic.setAttribute("aria-pressed","true");
+      rec=dictado({onResultado:ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)dicho+=ev.results[i][0].transcript+" ";tx.value=(base+dicho).trim();tx.dispatchEvent(new Event("input"))},
+        onFin:err=>{rec=null;quieto();if(err==="not-allowed"||err==="service-not-allowed")toast("Para dictar, permití el micrófono en el navegador o usá el del teclado.");
+          else if(err==="no-arranca")toast("El dictado no arrancó. Usá el micrófono del teclado.");else if(err&&err!=="aborted"&&err!=="no-speech")toast("Se cortó el dictado. Probá de nuevo.");
+          if(err)tx.focus()}})};
     f.closest(".ov").addEventListener("click",e=>{if(e.target.id==="fx"||e.target.classList.contains("ov"))parar()})}
   setTimeout(()=>tx.focus(),50)}
 /* Foto de factura: las facturas electrónicas traen un QR de ARCA con los datos del comprobante (RG 4892).
@@ -861,10 +881,14 @@ async function nettoLeerQr(file){
   let lib;try{lib=await cargarJsQR()}catch(e){return null}
   let img;try{img=await createImageBitmap(file)}catch(e){img=await new Promise(ok=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);ok(null)};im.src=u})}
   if(!img)return null;
-  const W=img.width,H=img.height;
-  for(const max of [1400,2200,900]){const k=Math.min(1,max/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
-    const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d",{willReadFrequently:true});cx.drawImage(img,0,0,w,h);
-    const d=cx.getImageData(0,0,w,h),r=lib(d.data,w,h,{inversionAttempts:"attemptBoth"});if(r){const q=qrArca(r.data);if(q)return q}}
+  /* Se prueba de a un tamaño y se le devuelve el turno a la pantalla entre intentos, para que nunca se trabe;
+     en total no pasa de unos 12 s. */
+  const W=img.width,H=img.height,t0=Date.now(),respira=()=>new Promise(r=>setTimeout(r,30));
+  for(const [max,inv] of [[1000,"dontInvert"],[1600,"dontInvert"],[700,"attemptBoth"],[1300,"onlyInvert"]]){
+    if(Date.now()-t0>12000)break;await respira();
+    const k=Math.min(1,max/Math.max(W,H)),w=Math.round(W*k),h=Math.round(H*k);
+    try{const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d",{willReadFrequently:true});cx.drawImage(img,0,0,w,h);
+      const d=cx.getImageData(0,0,w,h),r=lib(d.data,w,h,{inversionAttempts:inv});cv.width=cv.height=0;if(r){const q=qrArca(r.data);if(q)return q}}catch(e){}}
   return null}
 window.nettoLeerQr=nettoLeerQr;window.nettoCaja=pre=>formCaja(pre||{});
 function formFoto(){
@@ -878,7 +902,7 @@ function formFoto(){
   const out=ov.querySelector("#fqOut");
   ov.querySelector("#fqIn").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;
     out.innerHTML='<div class="empty">Buscando el código QR…</div>';
-    const q=await nettoLeerQr(file);
+    let q=null;try{q=await nettoLeerQr(file)}catch(x){q=null}e.target.value="";
     if(!q){out.innerHTML='<div class="state">No encontré el código QR de ARCA en la foto. Probá más cerca, con buena luz y la factura derecha, o tocá «Cargar a mano».</div>';return}
     out.innerHTML='<div class="fq"><b>'+esc(q.tipo)+' '+esc(q.nro)+'</b><br>Emitida por CUIT '+esc(q.cuit)+' el '+esc(dmy(new Date(q.fecha+"T00:00")))+'<br>Total: <b>'+esc(fmt(q.imp))+'</b>'+(q.mon!=="PES"?' ('+esc(q.mon+" "+q.impOrig)+' a '+esc(q.ctz)+')':'')+
       (q.nc?'<br><span style="color:var(--amb)">Es una nota de crédito: revisá si va como ingreso o como egreso.</span>':'')+'</div>'+
@@ -1224,7 +1248,7 @@ function chatPara(p){
 function abrir(si){
   abierto=si;$("ncWin").hidden=!si;$("ncBtn").setAttribute("aria-expanded",si);
   const cel=matchMedia("(max-width:600px)").matches;document.body.classList.toggle("nc-full",si);
-  if(si){if(!$("ncMsgs").children.length)saludo();if(!cel)$("ncTxt").focus();cargarBase()}else $("ncBtn").focus()}
+  if(si){if(!$("ncMsgs").children.length)saludo();if(!cel)$("ncTxt").focus();cargarBase()}else{if(typeof pararDictado==="function")pararDictado();$("ncBtn").focus()}}
 function burbuja(txt,quien,extra){const m=document.createElement("div");m.className="nc-m "+quien+(extra?" "+extra:"");m.textContent=txt;const c=$("ncMsgs");c.appendChild(m);c.scrollTop=c.scrollHeight;return m}
 function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
 function saludo(){
@@ -1239,21 +1263,24 @@ async function preguntar(t){
   esp.remove();if(r.card){tarjeta(r.card);return}if(r.txt)burbuja(r.txt,"a");if(r.sug)sugerir(r.sug);
   if(r.permisoCal){const s=$("ncSug");s.innerHTML='<button type="button">Dar permiso a Google Calendar</button>';s.querySelector("button").onclick=()=>window.nettoRegistrar.pedirCalendario()}}
 
-/* Micrófono del chat: dicta con el reconocimiento de voz del navegador (es-AR) y deja el texto para revisar y enviar.
-   Si el navegador no lo trae o no da permiso, se usa el micrófono del teclado del teléfono. */
+/* Micrófono del chat: dicta con la voz del navegador (es-AR) y deja el texto para revisar y enviar.
+   En iPhone, o si el navegador no lo trae, no da permiso o no arranca, se usa el micrófono del teclado.
+   Nunca traba la pantalla: tocar el micrófono de nuevo frena, y se corta solo (ver window.nettoDictado). */
 let ncRec=null;
-function pararDictado(){if(ncRec){try{ncRec.stop()}catch(e){}ncRec=null}const m=$("ncMic");if(m){m.classList.remove("on");m.setAttribute("aria-pressed","false")}}
-function dictarConTeclado(){$("ncTxt").focus();burbuja("Para dictarme, tocá el micrófono del teclado, hablá y después tocá la flecha. Por ejemplo: «vendí 380 mil en efectivo y pagué 45 mil de luz».","a")}
+function micQuieto(){const m=$("ncMic");if(m){m.classList.remove("on");m.setAttribute("aria-pressed","false");m.title="Dictar: contame lo que pasó"}}
+function pararDictado(){if(ncRec)ncRec.parar();else micQuieto()}
+function dictarConTeclado(){const t=$("ncTxt");t.focus();burbuja("Para dictarme, tocá el micrófono del teclado (abajo, al lado de la barra espaciadora), hablá y después tocá la flecha. Por ejemplo: «vendí 380 mil en efectivo y pagué 45 mil de luz».","a")}
 function dictarChat(){
-  if(ncRec){pararDictado();return}
-  const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SRC){dictarConTeclado();return}
-  let rec;try{rec=new SRC()}catch(e){dictarConTeclado();return}
-  ncRec=rec;rec.lang="es-AR";rec.continuous=true;rec.interimResults=true;
+  if(ncRec&&ncRec.vivo()){pararDictado();return}
+  const D=window.nettoDictado;if(!D||!D.ok()){dictarConTeclado();return}
   const t=$("ncTxt"),base=t.value.trim()?t.value.trim()+" ":"";let fin="";
-  rec.onresult=ev=>{let tmp="";for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)fin+=r[0].transcript+" ";else tmp+=r[0].transcript}t.value=(base+fin+tmp).trim()};
-  rec.onerror=ev=>{const sin=ev.error==="not-allowed"||ev.error==="service-not-allowed";pararDictado();if(sin)dictarConTeclado();else if(ev.error!=="aborted"&&ev.error!=="no-speech")burbuja("Se cortó el dictado. Probá de nuevo o usá el micrófono del teclado.","a")};
-  rec.onend=()=>{if(ncRec===rec){pararDictado();if(t.value.trim())t.focus()}};
-  try{rec.start();const m=$("ncMic");m.classList.add("on");m.setAttribute("aria-pressed","true")}catch(e){pararDictado();dictarConTeclado()}}
+  const m=$("ncMic");m.classList.add("on");m.setAttribute("aria-pressed","true");m.title="Grabando: tocá de nuevo para terminar";
+  ncRec=D.iniciar({parciales:true,
+    onResultado:ev=>{let tmp="";for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)fin+=r[0].transcript+" ";else tmp+=r[0].transcript}t.value=(base+fin+tmp).trim()},
+    onFin:err=>{ncRec=null;micQuieto();
+      if(err==="not-allowed"||err==="service-not-allowed"||err==="no-arranca"){dictarConTeclado();return}
+      if(err&&err!=="aborted"&&err!=="no-speech")burbuja("Se cortó el dictado. Probá de nuevo o usá el micrófono del teclado.","a");
+      if(t.value.trim())t.focus()}})}
 /* Cámara del chat: lee el QR de ARCA de la factura (window.nettoLeerQr) y abre la carga de Caja ya completa. */
 async function fotoAlChat(f){
   pararDictado();burbuja("📷 Foto de factura","u");$("ncSug").innerHTML="";const esp=burbuja("Buscando el código QR de ARCA…","a","esc");
