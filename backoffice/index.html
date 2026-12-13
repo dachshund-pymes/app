@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://sheets.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Netto · Backoffice</title>
@@ -72,6 +74,64 @@ dt{font-size:12px;color:var(--mute)}dd{margin:0;word-break:break-word}
 .mod.on .sw{background:var(--vi);justify-content:flex-end}
 .burb{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--vi);color:#fff;font-weight:700;flex:none}
 @media (max-width:700px){.hide-m{display:none}}
+/* ===== Pulido general ===== */
+header{background:linear-gradient(120deg,#4c1d95,#6D28D9 45%,#8b5cf6);box-shadow:0 8px 28px -12px rgba(76,29,149,.7)}
+.card{box-shadow:0 1px 2px rgba(22,18,31,.04),0 12px 30px -20px rgba(76,29,149,.45)}
+button,.btn{transition:transform .15s ease,box-shadow .15s ease,background-color .15s,opacity .15s}
+button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 8px 18px -10px rgba(109,40,217,.8)}
+button:not(:disabled):active{transform:translateY(0) scale(.98)}
+.tabs{gap:8px}.tabs button{border-radius:99px;padding:7px 16px}
+.tabs button.on{background:linear-gradient(120deg,#6D28D9,#8b5cf6);box-shadow:0 8px 18px -10px rgba(109,40,217,.9)}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(139,92,246,.45);outline-offset:1px;border-color:#8b5cf6}
+.kpi{transition:transform .2s}.kpi:hover{transform:translateY(-2px)}
+.mod{transition:border-color .2s,background-color .2s,transform .15s}.mod:hover{transform:translateY(-1px)}
+.sw{transition:background-color .2s}
+.burb{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.65) 0,rgba(255,255,255,.12) 22%,#8b5cf6 58%,#4c1d95 100%);box-shadow:inset -4px -6px 12px rgba(0,0,0,.2),0 6px 16px -6px rgba(109,40,217,.8);animation:bbFlota 4s ease-in-out infinite}
+#app.entra>*{animation:bbEntra .34s cubic-bezier(.2,.8,.2,1) both}
+#app.entra>*:nth-child(2){animation-delay:.04s}#app.entra>*:nth-child(3){animation-delay:.08s}#app.entra>*:nth-child(4){animation-delay:.12s}#app.entra>*:nth-child(5){animation-delay:.16s}
+@keyframes bbEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* ===== Centro de comandos de burbujas ===== */
+.cosmos{position:relative;overflow:hidden;border-radius:24px;padding:22px 22px 18px;margin-bottom:14px;color:#fff;background:radial-gradient(110% 90% at 12% 0%,#8b5cf6 0%,transparent 55%),radial-gradient(80% 70% at 100% 100%,#db2777 0%,transparent 55%),linear-gradient(160deg,#3b0764,#1e1036 72%);box-shadow:0 24px 60px -24px rgba(76,29,149,.75)}
+.cosmos::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.6px);background-size:44px 44px;opacity:.12;pointer-events:none;animation:bbDeriva 60s linear infinite}
+.cosmos-h{position:relative;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+.cosmos h2{font-size:26px;margin:0;letter-spacing:-.02em}
+.cosmos-h p{margin:6px 0 0;opacity:.8;max-width:430px;font-size:14px}
+.cks{display:grid;grid-template-columns:repeat(4,minmax(100px,1fr));gap:8px}
+.ck{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);border-radius:14px;padding:10px 12px;transition:transform .2s}
+.ck:hover{transform:translateY(-2px)}
+.ck b{display:block;font-size:26px;line-height:1.1}.ck span{font-size:12px;opacity:.82}
+.ck.alerta{background:rgba(251,191,36,.18);border-color:rgba(251,191,36,.55)}
+.ck.alerta b{color:#fde68a}
+.orbita{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:34px 26px;padding:30px 6px 18px;min-height:220px}
+.bb{--c1:rgba(52,211,153,.85);--c2:rgba(124,58,237,.5);position:relative;width:var(--s);height:var(--s);border-radius:50%;padding:0;display:grid;place-items:center;align-content:center;gap:2px;color:#fff;font-weight:700;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.8) 0,rgba(255,255,255,.2) 18%,var(--c2) 56%,var(--c1) 100%);border:1px solid rgba(255,255,255,.4);box-shadow:inset -7px -11px 24px rgba(0,0,0,.2),inset 5px 7px 16px rgba(255,255,255,.28),0 14px 34px -10px var(--c2);animation:bbFlota var(--t) ease-in-out var(--d) infinite,bbNace .6s cubic-bezier(.2,1.5,.4,1) both}
+.orbita .bb:not(:disabled):hover,.orbita .bb:focus-visible{transform:scale(1.13);z-index:2;outline:none;box-shadow:inset -7px -11px 24px rgba(0,0,0,.2),inset 5px 7px 16px rgba(255,255,255,.28),0 0 0 5px rgba(255,255,255,.22),0 20px 44px -10px var(--c2)}
+.bb-i{font-size:calc(var(--s)*.34);font-weight:800;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.bb-id{font-size:10px;letter-spacing:.04em;opacity:.9}
+.bb-n{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.bb.e-pausado,.bb.e-prospecto{--c1:rgba(251,191,36,.9);--c2:rgba(180,83,9,.45)}
+.bb.e-baja{--c1:rgba(161,161,170,.75);--c2:rgba(63,63,70,.5);filter:grayscale(.7);opacity:.65}
+.bb.falta::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed rgba(251,191,36,.9);animation:bbGira 14s linear infinite}
+.bb.alta{--c1:rgba(244,114,182,.95);--c2:rgba(219,39,119,.5)}
+.bb.alta::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(244,114,182,.85);animation:bbPulso 1.8s ease-out infinite}
+.leyenda{position:relative;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12px;opacity:.85;margin-top:16px}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.lg-a{background:#34d399}.lg-p{background:#fbbf24}.lg-b{background:#a1a1aa}.lg-n{background:#f472b6}.lg-f{border:2px dashed #fbbf24}
+.bcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:12px}
+.bc{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
+.bc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#8b5cf6,#34d399)}
+.bc.e-pausado::before,.bc.e-prospecto::before{background:var(--amb)}.bc.e-baja::before{background:#a1a1aa}
+.bc:hover{transform:translateY(-3px);box-shadow:0 18px 36px -20px rgba(76,29,149,.6)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--vi2);color:var(--ink);font-weight:600}
+.bc-pie{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+.ok{color:var(--grn)}
+@keyframes bbFlota{0%,100%{translate:0 0}25%{translate:4px -8px}50%{translate:-3px -14px}75%{translate:-5px -6px}}
+@keyframes bbNace{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+@keyframes bbPulso{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@keyframes bbGira{to{transform:rotate(360deg)}}
+@keyframes bbDeriva{to{background-position:440px 220px}}
+@media (max-width:700px){.cks{grid-template-columns:repeat(2,1fr)}.cosmos{padding:16px;border-radius:18px}.orbita{gap:32px 16px}}
+@media (prefers-reduced-motion:reduce){.bb,.burb{animation-duration:16s,.01s!important}.bb.alta::before,.bb.falta::after,.cosmos::before{animation:none}#app.entra>*{animation-duration:.01s}button:not(:disabled):hover,.kpi:hover,.ck:hover,.bc:hover,.mod:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -241,7 +301,7 @@ const put=(range,values,sid=SID)=>api(sid,"PUT",range,RAW,{values});
 const add=(range,values,sid=SID)=>api(sid,"POST",range,":append"+RAW+"&insertDataOption=INSERT_ROWS",{values});
 
 /* ---------- datos ---------- */
-let ACC=[],ALT=null,CLI=[],NOT=[],USU=[],YO=null,vista="clientes",filtro={q:"",estado:"",etapa:"",ref:"",origen:""},abierto=null,editUsu=null;
+let ACC=[],ALT=null,CLI=[],NOT=[],USU=[],YO=null,vista="burbujas",desde="burbujas",filtro={q:"",estado:"",etapa:"",ref:"",origen:""},abierto=null,editUsu=null;
 const EXTRA={}; /* por cliente: {estado:"cargando"|"ok"|"sin"|"error", kpi, agente, preguntas, sid} */
 const puede=p=>!!YO&&YO.Estado==="Activo"&&(YO.Rol==="Administrador"||YO.Permisos.split(",").map(s=>s.trim()).includes(p));
 const esAdmin=()=>!!YO&&YO.Estado==="Activo"&&YO.Rol==="Administrador";
@@ -294,11 +354,13 @@ function coincide(c){
 /* ---------- pantallas ---------- */
 function marco(inner){
   const t=(v,txt,on)=>`<button data-v="${v}" class="${on?"on":""}">${txt}</button>`;
-  return `<div class="tabs">${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("altas","Altas pendientes"+(altasPend().length?" ("+altasPend().length+")":""),vista==="altas")}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
+  return `<div class="tabs">${t("burbujas","Burbujas",vista==="burbujas")}${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("altas","Altas pendientes"+(altasPend().length?" ("+altasPend().length+")":""),vista==="altas")}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
 }
 function pintar(){
-  const V={altas:vAltas,clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
-  $("app").innerHTML=marco((V[vista]||vClientes)());
+  const V={burbujas:vBurbujas,altas:vAltas,clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
+  const app=$("app"),nueva=vista!==pintar.ult||abierto!==pintar.ab;pintar.ult=vista;pintar.ab=abierto;
+  app.innerHTML=marco((V[vista]||vBurbujas)());
+  if(nueva){app.classList.remove("entra");void app.offsetWidth;app.classList.add("entra")}
 }
 const sel=(id,ops,val,ph)=>`<select id="${id}"><option value="">${esc(ph)}</option>${ops.filter(Boolean).map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
 function vClientes(){
@@ -369,7 +431,7 @@ function vFicha(){
   const c=CLI.find(x=>x.ID===abierto);if(!c)return`<div class="msg">No se encontró el cliente.</div>`;
   const x=EXTRA[c.ID];if(!x){cargarExtra(c).then(()=>{if(vista==="ficha"&&abierto===c.ID)pintar()})}
   const notas=NOT.filter(n=>n.ID===c.ID).sort((a,b)=>b._fila-a._fila);
-  return `<div class="card"><div class="row"><button class="sec" data-act="volver">← Clientes</button><span style="flex:1"></span>${puede("editar")?'<button data-act="editar">Editar</button>':""}</div>
+  return `<div class="card"><div class="row"><button class="sec" data-act="volver">← Volver</button><span style="flex:1"></span>${puede("editar")?'<button data-act="editar">Editar</button>':""}</div>
   <h2 style="margin-top:12px">${esc(c.Nombre)} <span class="mute" style="font-weight:500">· ${esc(c.ID)}</span> <span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></h2>
   <div class="mute" style="font-size:13px">${esc(c.Rubro||"")}${c.Rubro?" · ":""}${esc(c.Origen||"")} · cargó ${esc(c["Cargó"]||"—")} · actualizado ${esc(c.Actualizado||"—")}</div></div>
   <div class="card"><h3>Resumen</h3>${vResumen(c,x)}</div>
@@ -380,6 +442,31 @@ function vFicha(){
   <div class="card"><h3>Notas y seguimiento (${notas.length})</h3>
   ${puede("notas")?`<div class="row"><select id="nTipo">${TIPOS.map(t=>`<option>${t}</option>`).join("")}</select></div><p><textarea id="nTxt" placeholder="Qué pasó, qué pidió el dueño, qué hay que hacer…"></textarea></p><button data-act="nota">Guardar nota</button>`:""}
   ${notas.map(n=>`<div class="note"><div class="h">${esc(n.Fecha)} · ${esc(n.Tipo)} · ${esc(n.Cargo)}</div>${esc(n.Detalle).replace(/\n/g,"<br>")}</div>`).join("")||'<p class="mute">Todavía no hay notas.</p>'}</div>`;
+}
+/* ===== Centro de comandos: todas las burbujas de un vistazo ===== */
+const slug=s=>norm(s||"Activo").replace(/[^a-z]/g,"")||"activo";
+const sinPlanilla=c=>!idPlanilla(c["Planilla (link)"]);
+const gmailsDueno=c=>String(c.Gmail||"").split(/[,;\s]+/).filter(Boolean);
+const accesosDe=c=>ACC.filter(a=>a.Cliente===c.ID&&a.Estado!=="Inactivo").length+gmailsDueno(c).length;
+function vBurbujas(){
+  const pend=altasPend(),C=CLI.slice();
+  const atn=[];C.forEach(c=>{if(c.Estado!=="Activo")return;if(sinPlanilla(c))atn.push([c,"No tiene planilla: la app no puede abrir su burbuja."]);if(!accesosDe(c))atn.push([c,"Nadie entra todavía: falta el Gmail del dueño o un acceso."])});
+  const nodo=(c,i)=>{const n=modsDe(c).length,a=accesosDe(c),s=Math.round(72+n*5+Math.min(a,6)*7);
+    return `<button type="button" class="bb e-${slug(c.Estado)}${sinPlanilla(c)?" falta":""}" data-id="${esc(c.ID)}" style="--s:${s}px;--d:-${((i*1.7)%9).toFixed(1)}s;--t:${7+(i%4)}s;animation-delay:-${((i*1.7)%9).toFixed(1)}s,${(i*.07).toFixed(2)}s" title="${esc(c.Nombre)} · ${esc(c.Estado||"Activo")} · ${n} módulos · ${a} ${a===1?"acceso":"accesos"}"><span class="bb-i">${esc((c.Nombre||"?").trim().charAt(0).toUpperCase())}</span><span class="bb-id">${esc(c.ID)}</span><span class="bb-n">${esc(c.Nombre)}</span></button>`};
+  const nueva=(a,i)=>`<button type="button" class="bb alta" data-v="altas" style="--s:60px;--d:-${(i*1.3).toFixed(1)}s;--t:5s" title="Alta pendiente: ${esc(a.Comercio||a.Gmail)}"><span class="bb-i">+</span><span class="bb-id">NUEVA</span><span class="bb-n">${esc(a.Comercio||a.Gmail)}</span></button>`;
+  const K=(n,t,cls)=>`<div class="ck ${cls||""}"><b>${n}</b><span>${t}</span></div>`;
+  const personas=C.reduce((s,c)=>s+accesosDe(c),0);
+  const tarjeta=c=>{const al=aliasDe(c),mods=modsDe(c),a=accesosDe(c),sp=sinPlanilla(c);
+    return `<div class="bc e-${slug(c.Estado)}"><div class="row"><span class="burb">${esc((c.Nombre||"?").trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(c.Nombre)}</b><div class="mute" style="font-size:12px">${esc(c.ID)} · ${esc(c.Rubro||"Sin rubro")}${c.Referente?" · "+esc(c.Referente):""}</div></div><span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></div>
+    <div class="chips">${mods.map(k=>{const m=MODS.find(x=>x[0]===k);return m?`<span class="chip">${esc(al[k]||m[1])}</span>`:""}).join("")}</div>
+    <div class="bc-pie"><span class="${sp?"warn":"ok"}">${sp?"Sin planilla":"Planilla conectada"}</span><span class="mute">· ${a} ${a===1?"acceso":"accesos"}</span><span style="flex:1"></span><button class="chico sec" data-id="${esc(c.ID)}">Abrir</button><button class="chico" data-act="vercomo" data-c="${esc(c.ID)}" ${sp||c.Estado!=="Activo"?"disabled":""}>Ver como el cliente</button></div></div>`};
+  return `<section class="cosmos"><div class="cosmos-h"><div><h2>Centro de comandos</h2><p>Cada burbuja es una pyme con su planilla, sus módulos y su gente. Tocá una para abrirla.</p></div>
+    <div class="cks">${K(C.filter(c=>c.Estado==="Activo").length,"Burbujas activas")}${K(pend.length,"Altas pendientes",pend.length?"alerta":"")}${K(personas,"Personas con acceso")}${K(atn.length,"Para revisar",atn.length?"alerta":"")}</div></div>
+    <div class="orbita">${C.map(nodo).join("")}${pend.map(nueva).join("")}${C.length||pend.length?"":'<p style="opacity:.8">Todavía no hay burbujas. Cuando una pyme se registre en Netto, aparece acá.</p>'}</div>
+    <div class="leyenda"><span><i class="lg-a"></i>Activa</span><span><i class="lg-p"></i>Pausada o prospecto</span><span><i class="lg-b"></i>Baja</span><span><i class="lg-n"></i>Alta pendiente</span><span><i class="lg-f"></i>Sin planilla</span><span>Tamaño = módulos + personas</span></div></section>
+  ${pend.length?`<div class="card"><div class="row"><h3 style="margin:0;flex:1;color:#db2777">Altas pendientes (${pend.length})</h3><button class="chico" data-v="altas">Revisarlas</button></div><div class="chips" style="margin-top:8px">${pend.map(a=>`<span class="chip">${esc(a.Comercio||a.Gmail)}</span>`).join("")}</div></div>`:""}
+  ${atn.length?`<div class="card"><h3 style="color:var(--amb)">Para revisar (${atn.length})</h3>${atn.map(([c,t])=>`<div class="note" data-id="${esc(c.ID)}" style="cursor:pointer"><b>${esc(c.Nombre)}</b> · ${esc(t)}</div>`).join("")}</div>`:""}
+  <div class="bcs">${C.map(tarjeta).join("")}</div>`;
 }
 const altasPend=()=>(ALT||[]).filter(a=>!/aprobad|rechazad/i.test(a.Estado));
 function modsDe(c){const v=String(c.Modulos||"").split(",").map(s=>s.trim()).filter(Boolean);return v.length?v:MODS_HOY.slice()}
@@ -392,7 +479,7 @@ function vBurbuja(c){
   const m=MODS.map(([k,n,d,prox])=>{const on=BUR.mods.includes(k);return`<div class="mod${on?" on":""}${prox?" prox":""}"><div style="flex:1;min-width:0"><b>${esc(BUR.alias[k]||n)}</b><small>${prox?"Próximamente · ":""}${esc(d)}</small></div>${prox?"":`<button class="sw" data-act="mod" data-mod="${k}" aria-label="${on?"Apagar":"Prender"} ${esc(n)}" ${ed?"":"disabled"}></button>`}</div>`}).join("");
   const al=MODS.filter(x=>!x[3]).map(([k,n])=>`<label>${esc(n)} se llama<input data-alias="${k}" value="${esc(BUR.alias[k]||"")}" placeholder="${esc(n)}" ${ed?"":"readonly"}></label>`).join("");
   return `<div class="card"><div class="row"><span class="burb">${esc((c.Nombre||"?").trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Burbuja de ${esc(c.Nombre)}</h3><div class="mute" style="font-size:13px">Lo que prendan acá es lo que ve el dueño en su app. Cada pyme tiene los suyos.</div></div>
-  <span class="mute" style="font-size:12px" title="Se activa cuando la app lea las burbujas (hito 2)">Ver como el cliente: próximamente</span></div>
+  <button class="chico" data-act="vercomo" data-c="${esc(c.ID)}" ${sinPlanilla(c)||c.Estado!=="Activo"?"disabled title=\"Necesita planilla y estado Activo\"":""}>Ver como el cliente</button></div>
   <div class="mods" style="margin-top:12px">${m}</div>
   <h3 style="margin-top:16px">Nombres a medida</h3><p class="mute" style="margin-top:0;font-size:13px">Vacío = el nombre de siempre. Ej.: Trabajos → Pedidos.</p><div class="grid">${al}</div>
   ${ed?`<div class="row" style="margin-top:12px"><button data-act="burguardar">Guardar burbuja</button>${BUR.cambio?'<span class="warn">Hay cambios sin guardar.</span>':""}</div>`:""}
@@ -556,7 +643,7 @@ async function revisarAlta(btn,ok){
   catch(e){falla(e)}finally{btn.disabled=false}
 }
 function csv(){
-  const lista=CLI.filter(coincide);const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+  const lista=CLI.filter(coincide);const q=s=>{let v=String(s??"");if(/^[=+@\t\r]|^-(?!\d)/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const txt="﻿"+[COLS.map(q).join(";")].concat(lista.map(c=>COLS.map(k=>q(c[k])).join(";"))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download="netto-clientes-"+hoy().replace(/\//g,"-")+".csv";a.click();
 }
@@ -580,7 +667,8 @@ document.addEventListener("click",e=>{
   if(a==="recargar"){const c=abierto&&CLI.find(x=>x.ID===abierto);cargar().then(()=>c&&vista==="ficha"?cargarExtra(c,true):null).then(()=>{if(!YO)return sinAcceso();pintar()},falla);return}
   if(a==="nuevo"){abierto=null;confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
   if(a==="editar"){confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
-  if(a==="volver"){vista="clientes";pintar();return}
+  if(a==="volver"){vista=desde||"burbujas";pintar();return}
+  if(a==="vercomo"){try{localStorage.setItem("netto.burbuja",t.dataset.c);sessionStorage.removeItem("netto.splash")}catch(e){}window.open("../","_blank","noopener");return}
   if(a==="ficha"){vista="ficha";pintar();return}
   if(a==="guardar"){guardarCliente(t);return}
   if(a==="nota"){guardarNota(t);return}
@@ -600,7 +688,7 @@ document.addEventListener("click",e=>{
   if(a==="usueditar"){editUsu=+t.dataset.f;vista="usuform";pintar();return}
   if(a==="usuvolver"){vista="usuarios";pintar();return}
   if(a==="usuguardar"){guardarUsu(t);return}
-  if(t.dataset.id){if(vista==="notas")filtro.q="";abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
+  if(t.dataset.id){if(vista==="notas")filtro.q="";if(["burbujas","clientes","notas"].includes(vista))desde=vista;abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
 });
 document.addEventListener("input",e=>{
   if(e.target.dataset&&e.target.dataset.alias&&BUR){BUR.alias[e.target.dataset.alias]=e.target.value;BUR.cambio=true;return}
