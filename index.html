@@ -331,6 +331,29 @@ body.modo-panel{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .fq b{font-size:16px}
 #inst[hidden]{display:none}
 /* ==== FIN CARGA RÁPIDA ==== */
+/* ==== ANIMACIONES DE BURBUJAS ====
+   Las burbujas del panel aparecen inflándose una tras otra, flotan suave y se agrandan al salir.
+   Las hojas de carga suben desde abajo y la lista de Nuevo entra en cascada. Con "reducir movimiento" no se mueve nada. */
+.brand .mk{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.brand .mk:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.brand .mk:active .logo{transform:scale(.88)}
+.brand .logo{transition:transform .18s}
+.pn-grid.entra .pb{animation:pbInfla .55s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i,0) * 45ms)}
+.pb .o{animation:pbFlota 4.6s ease-in-out infinite;animation-delay:calc(var(--i,0) * -370ms)}
+.pb:active .o{transform:scale(.9)}
+.pb.sale .o{animation:pbSale .32s ease-in forwards}
+.modo-panel .kpi{animation:nbAparece .4s cubic-bezier(.2,.8,.2,1) both}.modo-panel .kpi:nth-child(2){animation-delay:60ms}.modo-panel .kpi:nth-child(3){animation-delay:120ms}
+.pn-it{animation:nbAparece .35s cubic-bezier(.2,.8,.2,1) both}
+.todo .it{animation:nbAparece .35s cubic-bezier(.2,.8,.2,1) both}.todo .it:nth-child(2){animation-delay:40ms}.todo .it:nth-child(3){animation-delay:80ms}.todo .it:nth-child(4){animation-delay:120ms}.todo .it:nth-child(5){animation-delay:160ms}.todo .it:nth-child(n+6){animation-delay:200ms}
+.ov{animation:ovIn .2s ease both}
+.ov .sheet{animation:shSube .34s cubic-bezier(.2,1.1,.3,1) both}
+@keyframes pbInfla{0%{opacity:0;transform:scale(.3) translateY(18px)}60%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes pbFlota{50%{translate:0 -5px}}
+@keyframes pbSale{to{transform:scale(1.35);opacity:0}}
+@keyframes ovIn{from{opacity:0}}
+@keyframes shSube{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pn-grid.entra .pb,.pb .o,.pb.sale .o,.kpi,.pn-it,.todo .it,.ov,.ov .sheet{animation:none}.brand .logo{transition:none}}
+/* ==== FIN ANIMACIONES DE BURBUJAS ==== */
 </style>
 
 <header class="top pad"><div class="fx" aria-hidden="true"></div><div class="wrap">
@@ -521,7 +544,7 @@ const msgs=()=>Object.values(ERR).filter(Boolean).filter((v,i,a)=>a.indexOf(v)==
    Etapa 2: que un Apps Script programado arme una pestaña "Avisos" en el backoffice y el panel lea solo esa. */
 const BACKOFFICE_ID="1pNpI4g6FiWEAJNC7QF_Q4jo3Sft-TUUOwqeWcRkbMJo";
 const PMODO="netto.modo",PCACHE="netto.panel",PTTL=10*60*1000;
-let PANEL_ON=false,PDATA=null,PERR="",PPROG=null,PFIL="todas",PQ="",PMAS=false,PAVMAS=false;
+let PANIM=true,PANEL_ON=false,PDATA=null,PERR="",PPROG=null,PFIL="todas",PQ="",PMAS=false,PAVMAS=false;
 const esSocio=()=>!!(BUR&&BUR.usuario&&BUR.usuario.es_socio);
 function enPanel(){if(!esSocio())return false;let m="";try{m=sessionStorage.getItem(PMODO)||""}catch(e){}return m!=="burbuja"}
 function irABurbuja(id){try{localStorage.setItem(BK,id);sessionStorage.setItem(PMODO,"burbuja");sessionStorage.removeItem("netto.splash")}catch(e){}history.replaceState(null,"",location.pathname+"#inicio");location.reload()}
@@ -586,17 +609,17 @@ async function panelCargar(tok,forzar){
   pintarPanel()}
 const pNivel=b=>!/^activ/i.test(b.estado)?"off":b.avisos.length?"n"+Math.min(...b.avisos.map(a=>a.n)):"ok";
 const PNIV={n0:["No puede esperar","var(--red)"],n1:["Esta semana","var(--amb)"],n2:["Para mirar","var(--blu)"],ok:["Al día","var(--grn)"],off:["Pausada o baja","#a1a1aa"]};
-function pBurbujaHTML(b){const k=pNivel(b),urg=b.avisos.filter(a=>a.n===Math.min(...b.avisos.map(a=>a.n))).length;
+function pBurbujaHTML(b,i){const k=pNivel(b),urg=b.avisos.filter(a=>a.n===Math.min(...b.avisos.map(a=>a.n))).length;
   const lbl=b.nombre+", "+b.id+". "+PNIV[k][0]+(b.avisos.length?", "+b.avisos.length+(b.avisos.length===1?" aviso":" avisos"):"")+". Entrar a la burbuja.";
-  return '<button type="button" class="pb '+k+'" data-pb="'+esc(b.id)+'" '+(k==="off"||b.sinPlanilla?'data-pbx="1" ':'')+'aria-label="'+esc(lbl)+'" title="'+esc(b.avisos.map(a=>a.t).join("\n")||PNIV[k][0])+'"><span class="o">'+esc(pIni(b.nombre))+'</span>'+(b.avisos.length&&k!=="off"?'<span class="bd" aria-hidden="true">'+(k==="n2"?b.avisos.length:urg)+'</span>':'')+'<span class="nm">'+esc(b.nombre)+'</span><span class="id">'+esc(b.id)+(b.rubro?" · "+esc(b.rubro):"")+'</span></button>'}
-function pGrid(){if(!PDATA)return"";const ord={n0:0,n1:1,n2:2,ok:3,off:4};const q=pNorm(PQ).trim();
+  return '<button type="button" class="pb '+k+'" style="--i:'+Math.min(i||0,30)+'" data-pb="'+esc(b.id)+'" '+(k==="off"||b.sinPlanilla?'data-pbx="1" ':'')+'aria-label="'+esc(lbl)+'" title="'+esc(b.avisos.map(a=>a.t).join("\n")||PNIV[k][0])+'"><span class="o">'+esc(pIni(b.nombre))+'</span>'+(b.avisos.length&&k!=="off"?'<span class="bd" aria-hidden="true">'+(k==="n2"?b.avisos.length:urg)+'</span>':'')+'<span class="nm">'+esc(b.nombre)+'</span><span class="id">'+esc(b.id)+(b.rubro?" · "+esc(b.rubro):"")+'</span></button>'}
+function pGrid(anim){if(!PDATA)return"";const ord={n0:0,n1:1,n2:2,ok:3,off:4};const q=pNorm(PQ).trim();
   let B=PDATA.burbujas.slice().sort((a,b)=>ord[pNivel(a)]-ord[pNivel(b)]||a.nombre.localeCompare(b.nombre,"es"));
   if(q)B=B.filter(b=>pNorm(b.nombre+" "+b.id+" "+b.rubro).includes(q));
   if(PFIL!=="todas")B=B.filter(b=>PFIL==="atencion"?["n0","n1"].includes(pNivel(b)):pNivel(b)===PFIL);
   if(!B.length)return'<div class="empty">'+(q?"Ninguna burbuja coincide con «"+esc(PQ)+"».":"No hay burbujas en este grupo.")+'</div>';
   /* Con muchos clientes, las burbujas al día se pliegan para no tapar las que necesitan algo */
   const LIM=24,vis=PMAS||PFIL!=="todas"||q?B:B.filter((b,i)=>i<LIM||!["ok","off"].includes(pNivel(b))),resto=B.length-vis.length;
-  return '<div class="pn-grid">'+vis.map(pBurbujaHTML).join("")+'</div>'+(resto?'<button type="button" class="btn sec pn-mas" data-pmas="1">Mostrar '+resto+(resto===1?" burbuja más":" burbujas más")+' (al día o en pausa)</button>':'')}
+  return '<div class="pn-grid'+(anim?" entra":"")+'">'+vis.map(pBurbujaHTML).join("")+'</div>'+(resto?'<button type="button" class="btn sec pn-mas" data-pmas="1">Mostrar '+resto+(resto===1?" burbuja más":" burbujas más")+' (al día o en pausa)</button>':'')}
 function pintarPanel(){
   if(!PANEL_ON)return;
   const B=PDATA?PDATA.burbujas:[],act=B.filter(b=>/^activ/i.test(b.estado)),cnt=k=>act.filter(b=>pNivel(b)===k).length;
@@ -617,18 +640,27 @@ function pintarPanel(){
   h+='<div class="sech"><h2>Burbujas</h2><span class="note">'+B.length+(B.length===1?" cliente":" clientes")+'</span></div>'+
     '<div class="pn-tools"><input class="pn-q" id="pnQ" type="search" placeholder="Buscar por comercio, ID o rubro" aria-label="Buscar burbuja" value="'+esc(PQ)+'">'+
     [["todas","Todas"],["atencion","Necesitan algo"],["n2","Para mirar"],["ok","Al día"]].map(f=>'<button type="button" class="pn-f'+(PFIL===f[0]?" on":"")+'" data-pfil="'+f[0]+'" aria-pressed="'+(PFIL===f[0])+'">'+f[1]+'</button>').join("")+'</div>'+
-    '<div id="pnGrid">'+pGrid()+'</div>'+
+    '<div id="pnGrid">'+pGrid(PANIM)+'</div>'+
     '<div class="pn-ley" aria-hidden="true">'+Object.values(PNIV).map(v=>'<span><i style="background:'+v[1]+'"></i>'+v[0]+'</span>').join("")+'<span>El número es la cantidad de avisos</span></div>'+
     '<div class="pn-pie"><span>Leído '+esc(new Date(PDATA.at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}))+' de las planillas de cada cliente. Solo lectura.</span><button type="button" class="btn sec" data-pref="1">Actualizar</button><a class="btn sec" href="backoffice/">Abrir el backoffice</a></div>';
-  $("view").innerHTML=h}
+  $("view").innerHTML=h;PANIM=false}
 document.addEventListener("click",e=>{if(!PANEL_ON)return;
   const t=e.target.closest("[data-pb],[data-pf],[data-pfil],[data-pmas],[data-pavmas],[data-pref]");if(!t)return;
-  if(t.dataset.pb){if(t.dataset.pbx){toast("Esa burbuja no tiene planilla o está en pausa: revisala en el backoffice.");return}irABurbuja(t.dataset.pb);return}
-  if(t.dataset.pf){PFIL=PFIL===t.dataset.pf?"todas":t.dataset.pf;pintarPanel();document.getElementById("pnGrid")?.scrollIntoView({behavior:"smooth",block:"start"});return}
-  if(t.dataset.pfil){PFIL=t.dataset.pfil;pintarPanel();return}
-  if(t.dataset.pmas){PMAS=true;$("pnGrid").innerHTML=pGrid();return}
+  if(t.dataset.pb){if(t.dataset.pbx){toast("Esa burbuja no tiene planilla o está en pausa: revisala en el backoffice.");return}
+    const id=t.dataset.pb;if(t.classList.contains("pb")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){t.classList.add("sale");setTimeout(()=>irABurbuja(id),280)}else irABurbuja(id);return}
+  if(t.dataset.pf){PFIL=PFIL===t.dataset.pf?"todas":t.dataset.pf;PANIM=true;pintarPanel();document.getElementById("pnGrid")?.scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(t.dataset.pfil){PFIL=t.dataset.pfil;PANIM=true;pintarPanel();return}
+  if(t.dataset.pmas){PMAS=true;$("pnGrid").innerHTML=pGrid(true);return}
   if(t.dataset.pavmas){PAVMAS=true;pintarPanel();return}
   if(t.dataset.pref&&mcp&&mcp.token())panelCargar(mcp.token(),true)});
+/* Tocar el logo o "Netto": los socios vuelven al panel (o, si ya están ahí, al principio con todas las burbujas); un cliente vuelve a su Inicio. */
+function irAlCentro(){
+  if(PANEL_ON){PFIL="todas";PQ="";PMAS=false;PAVMAS=false;PANIM=true;pintarPanel();scrollTo({top:0,behavior:"smooth"});return}
+  if(esSocio()){volverAlPanel();return}
+  if(location.hash!=="#inicio")location.hash="#inicio";else{render();scrollTo({top:0,behavior:"smooth"})}}
+document.addEventListener("click",e=>{if(e.target.closest(".brand .mk"))irAlCentro()});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest(".brand .mk")){e.preventDefault();irAlCentro()}});
+(function(){const m=document.querySelector(".brand .mk");if(m){m.setAttribute("role","button");m.tabIndex=0;m.title="Ir al inicio";m.setAttribute("aria-label","Netto: ir al inicio")}})();
 document.addEventListener("input",e=>{if(!PANEL_ON||e.target.id!=="pnQ")return;PQ=e.target.value;$("pnGrid").innerHTML=pGrid()});
 async function panelIniciar(tok){PANEL_ON=true;document.body.classList.add("modo-panel");pintarPanel();await panelCargar(tok,false);pintarPanel()}
 /* ==== FIN PANEL DE SOCIOS ==== */
