@@ -479,8 +479,10 @@ function marcarBurbujas(){
   let vis=0;document.querySelectorAll("#app [data-cf]").forEach(el=>{const c=CLI.find(x=>x.ID===el.dataset.cf);const ok=!c||pasaFiltro(c);el.hidden=!ok;if(ok&&el.classList.contains("bc"))vis++});
   const n=$("bqN");if(n)n.textContent=vis+" de "+CLI.length+(CLI.length===1?" cliente":" clientes")}
 function entrar(id,el){
-  const ir=()=>location.assign("../?burbuja="+encodeURIComponent(id));
-  if(el&&el.classList.contains("bb")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){el.classList.add("sale");setTimeout(ir,300)}else ir()}
+  /* Va directo: la burbuja ya se anima mientras abre, y la app muestra la entrada apenas carga */
+  const c=CLI.find(x=>x.ID===id),n=c&&c.Nombre?"&n="+encodeURIComponent(String(c.Nombre).slice(0,60)):"";
+  if(el&&el.classList.contains("bb")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)el.classList.add("sale");
+  location.assign("../?burbuja="+encodeURIComponent(id)+n)}
 /* ===== Contactos: todas las personas de todas las burbujas (dueños, accesos y altas que esperan) ===== */
 function contactos(){
   const L=[];

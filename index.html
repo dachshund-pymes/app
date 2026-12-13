@@ -237,12 +237,18 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .nc-sug{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:var(--bg)}
 .nc-sug button{border:1px solid var(--vi);color:var(--vi);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .nc-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
-.nc-in input{flex:1;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:15px}
+.nc-in input{flex:1;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
 .nc-in button{width:42px;height:42px;border-radius:12px;border:0;background:var(--vi);color:#fff;cursor:pointer;display:grid;place-items:center}.nc-in button svg{width:20px;height:20px}
 .nc-in .nc-adj{background:var(--bg);color:var(--vi);border:1px solid var(--line);flex:none}
 .nc-in #ncMic.on{background:var(--red);color:#fff;border-color:var(--red);animation:pnPulsoMic 1.4s ease-out infinite}
 @keyframes pnPulsoMic{0%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}70%{box-shadow:0 0 0 10px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
-@media (prefers-reduced-motion:reduce){.nc-in #ncMic.on{animation:none}}
+.nc-in button{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.nc-in button svg{pointer-events:none}
+.nc-in #ncMic.aviso{background:var(--vi);color:#fff;border-color:var(--vi);animation:pnPulsoVi 1s ease-out 2}
+@keyframes pnPulsoVi{0%{box-shadow:0 0 0 0 rgba(109,40,217,.55);transform:scale(1)}30%{transform:scale(1.12)}70%{box-shadow:0 0 0 12px rgba(109,40,217,0);transform:scale(1)}100%{box-shadow:0 0 0 0 rgba(109,40,217,0)}}
+.nc-hint{position:relative;margin:0 10px 8px;padding:10px 34px 10px 12px;border-radius:12px;background:var(--vi2);border:1px solid var(--vi);font-size:14px;line-height:1.4;animation:nbAparece .25s ease both}
+.nc-hint b{display:block;margin-bottom:2px}.nc-hint span{display:block;margin-top:4px;color:var(--mute);font-size:13px}
+.nc-hint button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.nc-in #ncMic.on,.nc-in #ncMic.aviso,.nc-hint{animation:none}}
 .nc-pie{font-size:11px;color:var(--mute);text-align:center;padding:0 10px 8px;background:var(--card)}
 body.reg .nc-btn,body.reg .nc-win{display:none}
 /* Celular: el chat ocupa toda la pantalla; con la × se cierra y el botón sigue flotando */
@@ -274,6 +280,7 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
 @keyframes nbFlota{50%{translate:0 -9px}}
 @keyframes nbAparece{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes nbFuera{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
+.nb-splash.espera{animation:none}.nb-splash.espera.cierra{animation:nbFuera .45s ease forwards}
 #view.vin{animation:nbAparece .3s cubic-bezier(.2,.8,.2,1) both}
 .nav a{transition:color .2s,background .2s}
 .nav a.on svg{animation:nbPop .35s cubic-bezier(.2,1.6,.4,1)}
@@ -373,8 +380,21 @@ function burbujasFx(el,n){if(!el||el.childElementCount)return;for(let i=0;i<n;i+
 window.nettoFx=burbujasFx;
 burbujasFx(document.querySelector(".top .fx"),9);
 /* Al entrar a una burbuja: se infla la burbuja del comercio (una vez por sesión y burbuja) */
+/* Entrada desde el backoffice: la animación sale apenas carga la página, sin esperar al servidor */
+function splashEntrada(id,nombre){
+  const c=String(nombre||id),ini=([...c].find(ch=>/[\p{L}\p{N}]/u.test(ch))||"N").toUpperCase();
+  const d=document.createElement("div");d.className="nb-splash espera";d.id="nbEntrada";d.setAttribute("aria-hidden","true");d.dataset.t=String(Date.now());
+  d.innerHTML='<div class="fx"></div><div><div class="nb-orb"></div><p>Entrando a la burbuja<b></b></p></div>';
+  d.querySelector(".nb-orb").textContent=ini;d.querySelector("p b").textContent=c;
+  (document.body||document.documentElement).appendChild(d);burbujasFx(d.querySelector(".fx"),14);
+  d.addEventListener("click",cerrarEntrada);setTimeout(cerrarEntrada,9000)}
+function cerrarEntrada(){
+  const d=document.getElementById("nbEntrada");if(!d||d.classList.contains("cierra"))return;
+  const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches,espera=Math.max(0,900-(Date.now()-(+d.dataset.t||0)));
+  setTimeout(()=>{d.classList.add("cierra");setTimeout(()=>d.remove(),quieto?0:460)},espera)}
 function splashBurbuja(){
-  if(!BUR)return;const id=BUR.burbuja.cliente_id;let visto="";try{visto=sessionStorage.getItem("netto.splash")||""}catch(e){}
+  if(!BUR)return;const id=BUR.burbuja.cliente_id;
+  const en=document.getElementById("nbEntrada");if(en){if(BUR.burbuja.comercio){en.querySelector("p b").textContent=String(BUR.burbuja.comercio)}cerrarEntrada();return}let visto="";try{visto=sessionStorage.getItem("netto.splash")||""}catch(e){}
   if(visto===id)return;try{sessionStorage.setItem("netto.splash",id)}catch(e){}
   const c=String(BUR.burbuja.comercio||id),ini=([...c].find(ch=>/[\p{L}\p{N}]/u.test(ch))||"N").toUpperCase();
   const d=document.createElement("div");d.className="nb-splash";d.setAttribute("aria-hidden","true");
@@ -517,8 +537,9 @@ const PMODO="netto.modo";
 const esSocio=()=>!!(BUR&&BUR.usuario&&BUR.usuario.es_socio);
 /* Entrada desde el backoffice: ?burbuja=C001 deja elegida esa burbuja en esta pestaña */
 (function(){try{const q=new URLSearchParams(location.search),id=(q.get("burbuja")||"").trim();if(!q.has("burbuja"))return;
-  if(/^[\w-]{1,40}$/.test(id)){localStorage.setItem(BK,id);sessionStorage.setItem(PMODO,"burbuja");sessionStorage.removeItem("netto.splash")}
-  q.delete("burbuja");const r=q.toString();history.replaceState(null,"",location.pathname+(r?"?"+r:"")+(location.hash||"#inicio"))}catch(e){}})();
+  if(/^[\w-]{1,40}$/.test(id)){localStorage.setItem(BK,id);sessionStorage.setItem(PMODO,"burbuja");sessionStorage.setItem("netto.splash",id);
+    const n=(q.get("n")||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,60);try{splashEntrada(id,n)}catch(e){}}
+  q.delete("burbuja");q.delete("n");const r=q.toString();history.replaceState(null,"",location.pathname+(r?"?"+r:"")+(location.hash||"#inicio"))}catch(e){}})();
 /* ¿Este socio tiene que ir al backoffice? Sí, salvo que haya entrado a una burbuja en esta pestaña. */
 function socioAlCentro(){if(!esSocio())return false;let m="";try{m=sessionStorage.getItem(PMODO)||""}catch(e){}return m!=="burbuja"}
 function irAlBackoffice(reemplazar){try{sessionStorage.removeItem(PMODO)}catch(e){}if(reemplazar)location.replace("backoffice/");else location.assign("backoffice/")}
@@ -993,7 +1014,7 @@ function googleSheets(){
   lb.hidden=false;
   ERR.x=g.backErr()==="access_denied"?"No se dio el permiso. Tocá 'Entrar con Google' y aceptá ver y editar las hojas de cálculo.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";
   $("hh").textContent="Falta entrar con Google";render();
-})().finally(()=>resolverP(window.nettoBurbuja||null));
+})().finally(()=>{resolverP(window.nettoBurbuja||null);cerrarEntrada()});
 }
 </script>
 
@@ -1242,13 +1263,19 @@ function chatPara(p){
     $("ncCam").onclick=()=>$("ncFoto").click();
     $("ncFoto").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)fotoAlChat(f)};
     $("ncMic").onclick=dictarChat;
+    /* En iPhone: responde al apenas tocar (también si lo mantenés apretado como en WhatsApp) */
+    if(window.nettoDictado&&!window.nettoDictado.ok()){const mi=$("ncMic");
+      mi.addEventListener("touchstart",()=>micAviso(),{passive:true});
+      mi.addEventListener("touchend",e=>{e.preventDefault();dictarChat()});
+      mi.addEventListener("contextmenu",e=>e.preventDefault())}
+    $("ncTxt").addEventListener("input",()=>{if($("ncHint")&&$("ncTxt").value.trim())cerrarAvisoDictado()});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto)abrir(false)});
   }
   b.hidden=false;b.setAttribute("aria-label","Abrir el chat con Netto");b.title="Chat con Netto";$("ncNom").textContent="Asesor de "+p.comercio+" · modo prueba"}
 function abrir(si){
   abierto=si;$("ncWin").hidden=!si;$("ncBtn").setAttribute("aria-expanded",si);
   const cel=matchMedia("(max-width:600px)").matches;document.body.classList.toggle("nc-full",si);
-  if(si){if(!$("ncMsgs").children.length)saludo();if(!cel)$("ncTxt").focus();cargarBase()}else{if(typeof pararDictado==="function")pararDictado();$("ncBtn").focus()}}
+  if(si){if(!$("ncMsgs").children.length)saludo();if(!cel)$("ncTxt").focus();cargarBase()}else{if(typeof pararDictado==="function")pararDictado();if(typeof cerrarAvisoDictado==="function")cerrarAvisoDictado();$("ncBtn").focus()}}
 function burbuja(txt,quien,extra){const m=document.createElement("div");m.className="nc-m "+quien+(extra?" "+extra:"");m.textContent=txt;const c=$("ncMsgs");c.appendChild(m);c.scrollTop=c.scrollHeight;return m}
 function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
 function saludo(){
@@ -1269,7 +1296,16 @@ async function preguntar(t){
 let ncRec=null;
 function micQuieto(){const m=$("ncMic");if(m){m.classList.remove("on");m.setAttribute("aria-pressed","false");m.title="Dictar: contame lo que pasó"}}
 function pararDictado(){if(ncRec)ncRec.parar();else micQuieto()}
-function dictarConTeclado(){const t=$("ncTxt");t.focus();burbuja("Para dictarme, tocá el micrófono del teclado (abajo, al lado de la barra espaciadora), hablá y después tocá la flecha. Por ejemplo: «vendí 380 mil en efectivo y pagué 45 mil de luz».","a")}
+/* iPhone: el dictado del navegador se traba, así que se dicta con el micrófono del teclado. Aviso a la vista, arriba del campo */
+function micAviso(){const m=$("ncMic");if(!m)return;m.classList.remove("aviso");void m.offsetWidth;m.classList.add("aviso");clearTimeout(micAviso.t);micAviso.t=setTimeout(()=>m.classList.remove("aviso"),2200)}
+function cerrarAvisoDictado(){const h=$("ncHint");if(h)h.remove();const t=$("ncTxt");if(t&&t.dataset.ph!==undefined){t.placeholder=t.dataset.ph;delete t.dataset.ph}}
+function dictarConTeclado(){
+  micAviso();const t=$("ncTxt"),f=$("ncForm");
+  let h=$("ncHint");if(!h&&f){h=document.createElement("div");h.id="ncHint";h.className="nc-hint";h.setAttribute("role","status");
+    h.innerHTML='<b>Dictale a Netto con el teclado</b>Tocá el micrófono 🎤 del teclado (abajo, al lado de la barra espaciadora), hablá y después tocá la flecha.<span>¿No ves el micrófono? Ajustes › General › Teclado › Activar dictado.</span><button type="button" aria-label="Cerrar aviso">×</button>';
+    h.querySelector("button").onclick=()=>{cerrarAvisoDictado();t&&t.focus()};f.parentNode.insertBefore(h,f)}
+  clearTimeout(dictarConTeclado.t);dictarConTeclado.t=setTimeout(cerrarAvisoDictado,20000);
+  if(t){if(t.dataset.ph===undefined)t.dataset.ph=t.placeholder||"";t.placeholder="Tocá 🎤 en el teclado y hablá…";t.focus()}}
 function dictarChat(){
   if(ncRec&&ncRec.vivo()){pararDictado();return}
   const D=window.nettoDictado;if(!D||!D.ok()){dictarConTeclado();return}
