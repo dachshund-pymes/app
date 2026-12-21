@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.3">
+<meta name="netto-version" content="2026-12-21.4">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -619,9 +619,8 @@ function socioBarra(){
   socioAvisos()}
 /* Lo que solo le importa al socio: preguntas que el chat de este cliente no supo responder (pestaña Preguntas). Solo lee. */
 async function socioAvisos(){
-  const t=mcp&&mcp.token&&mcp.token();if(!t||!SID)return;
-  try{const r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(SID)+"/values/"+encodeURIComponent("Preguntas!A1:D500"),{headers:{Authorization:"Bearer "+t}});if(!r.ok)return;
-    const v=(await r.json()).values||[],H=(v[0]||[]).map(x=>String(x).trim()),iP=H.indexOf("Pregunta"),iE=H.indexOf("Estado");if(iP<0)return;
+  if(!mcp||!SID)return;
+  try{const v=(await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range:"Preguntas!A1:D500"})).payload.values||[],H=(v[0]||[]).map(x=>String(x).trim()),iP=H.indexOf("Pregunta"),iE=H.indexOf("Estado");if(iP<0)return;
     const n=v.slice(1).filter(f=>String(f[iP]||"").trim()&&!/respondid/i.test(f[iE]||"")).length;
     const a=$("socioAl");if(a&&n){a.textContent=n+(n===1?" pregunta del chat sin responder":" preguntas del chat sin responder");a.hidden=false}}catch(e){}}
 /* Al salir de la burbuja hacia el backoffice, la próxima vez que abra la app vuelve al centro */
@@ -831,7 +830,7 @@ window.nettoRegistrar={
     throw{code:"upstream_error"}},
   pedirCalendario:()=>{if(mcp)mcp.login(CAL_SCOPE)}
 };
-async function readAll(){const out={};for(const [k,range] of Object.entries(RANGES)){const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}return out}
+async function readAll(){const out={};await Promise.all(Object.entries(RANGES).map(async([k,range])=>{const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}));return out}
 async function checkRow(sheet,r,col,expect){const res=await call("get_values",{spreadsheetId:SID,range:sheet+"!"+col+r},{cache:false});const v=res.payload?.values?.[0]?.[0];if(String(v??"").trim()!==String(expect).trim())throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
 function werr(e){const c=e&&e.code;
   if(c==="form"||c==="moved")return e.message;
@@ -846,7 +845,7 @@ function rerr(c){return c==="server_not_connected"?"Tocá 'Entrar con Google' (a
 function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent=(BUR?"Planilla de "+BUR.burbuja.comercio:"Planilla Control Imprenta")+" · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 const unsub=[];
 function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
-async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";for(const [k,range] of Object.entries(RANGES)){try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}render()}
+async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";await Promise.all(Object.entries(RANGES).map(async([k,range])=>{try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}));render()}
 
 /* ==== CARGA RÁPIDA: dictado o texto, y foto de factura ====
    Sin servicios pagos. El dictado usa el reconocimiento de voz que ya trae el navegador del teléfono
@@ -1059,8 +1058,10 @@ render();
 const GCID="937690472557-l6hfnhbs2b35rds5n1h0e70u17tc9k2h.apps.googleusercontent.com";
 function googleSheets(){
   /* Ingreso por redirección (sin ventana emergente): Google vuelve a esta misma página con el permiso en la dirección. */
-  let tok=null,exp=0;const KEY="netto_tok",SCOPE="https://www.googleapis.com/auth/spreadsheets email";
-  const BASE=()=>"https://sheets.googleapis.com/v4/spreadsheets/"+SID+"/values/",W="?valueInputOption=USER_ENTERED";
+  /* Desde la versión 2026-12-21.4 el ingreso pide SOLO el Gmail (openid email): la planilla de la burbuja
+     la lee y la escribe el Router de burbujas en nombre del cliente. Así cualquier cliente dado de alta entra
+     sin estar en la lista de prueba de Google y sin el cartel de "app no verificada". */
+  let tok=null,exp=0;const KEY="netto_tok",SCOPE="openid email";
   const REDIR=location.origin+location.pathname;
   const lost=()=>{tok=null;try{localStorage.removeItem(KEY)}catch(e){};const b=$("login");if(b)b.hidden=false};
   let backErr=null;
@@ -1078,19 +1079,20 @@ function googleSheets(){
     const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE+(typeof extra==="string"&&extra?" "+extra:""),include_granted_scopes:"true",state:st});
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString());
     return new Promise(()=>{})}
-  async function api(method,range,suffix,body){
+  async function hoja(op,range,valores){
     if(!tok||Date.now()>exp){lost();throw{code:"needs_reauth"}}
-    let r;try{r=await fetch(BASE()+encodeURIComponent(range)+(suffix||""),{method,headers:body?{Authorization:"Bearer "+tok,"Content-Type":"application/json"}:{Authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:"server_unavailable"}}
-    if(r.status===401){lost();throw{code:"needs_reauth"}}
-    if(r.status===403||r.status===404)throw{code:"tool_error"};
-    if(!r.ok)throw{code:"upstream_error"};
-    return r.json()}
+    let j;try{j=await router({action:"hoja",access_token:tok,cliente_id:BUR?BUR.burbuja.cliente_id:"",op,rango:range,valores})}catch(e){throw{code:"server_unavailable"}}
+    if(j&&j.ok)return j;
+    const e=j&&j.error;
+    if(e==="TOKEN_INVALIDO"){lost();throw{code:"needs_reauth"}}
+    if(e==="OCUPADO_REINTENTAR"||e==="ERROR_SERVIDOR")throw{code:"upstream_error"};
+    throw{code:"tool_error",detalle:e}}
   const sinFormula=v=>typeof v==="string"&&/^[=+@\t\r]|^-(?!\d)/.test(v)?"'"+v:v;
   const seguro=vals=>(vals||[]).map(r=>Array.isArray(r)?r.map(sinFormula):r);
   function callTool(_s,tool,i){
-    if(tool==="get_values")return api("GET",i.range).then(j=>({payload:{values:j.values||[]}}));
-    if(tool==="update_values")return api("PUT",i.range,W,{values:seguro(i.values)}).then(j=>({payload:j}));
-    if(tool==="append_values")return api("POST",i.range,":append"+W+"&insertDataOption=INSERT_ROWS",{values:seguro(i.values)}).then(j=>({payload:j}));
+    if(tool==="get_values")return hoja("leer",i.range).then(j=>({payload:{values:j.values||[]}}));
+    if(tool==="update_values")return hoja("actualizar",i.range,seguro(i.values)).then(j=>({payload:j}));
+    if(tool==="append_values")return hoja("agregar",i.range,seguro(i.values)).then(j=>({payload:j}));
     return Promise.reject({code:"tool_error"})}
   function watchTool(s,tool,i,cb,o){let on=true;const run=()=>callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})});run();const t=setInterval(run,(o&&o.refetchInterval)||120000);return()=>{on=false;clearInterval(t)}}
   return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
@@ -1106,7 +1108,7 @@ function googleSheets(){
     if(await resolverBurbuja(g.token())){if(socioAlCentro()){$("hh").textContent="Abriendo el backoffice…";irAlBackoffice(true);return}$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
     return}
   lb.hidden=false;
-  ERR.x=g.backErr()==="access_denied"?"No se dio el permiso. Tocá 'Entrar con Google' y aceptá ver y editar las hojas de cálculo.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";
+  ERR.x=g.backErr()==="access_denied"?"No se completó el ingreso con Google. Tocá 'Entrar con Google' y elegí tu Gmail.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail con el que te diste de alta en Netto.";
   $("hh").textContent="Falta entrar con Google";render();
 })().finally(()=>{resolverP(window.nettoBurbuja||null);cerrarEntrada()});
 }
