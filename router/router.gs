@@ -406,7 +406,9 @@ function preparar_(quien, id) {
         s.setFrozenRows(1);
         (CFG.FECHAS[t] || []).forEach(n => s.getRange(2, n, s.getMaxRows() - 1, 1).setNumberFormat("dd/mm/yyyy"));
       });
-      DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(CFG.CARPETA_PLANILLAS));
+      // Moverla a la carpeta compartida necesita el permiso de Drive; si todavía no se dio, queda en el Drive de Maxi
+      try { DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(CFG.CARPETA_PLANILLAS)); }
+      catch (err) { console.warn("No se pudo mover la planilla a la carpeta: " + err); }
       url = ss.getUrl();
       h.getRange(f + 1, iPl + 1).setValue(url);
       creada = true;
