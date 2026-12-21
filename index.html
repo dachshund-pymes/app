@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.1">
+<meta name="netto-version" content="2026-12-21.2">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -281,6 +281,41 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
   .nc-pie{display:none}
   body.nc-full{overflow:hidden}body.nc-full .nc-btn{display:none}
 }
+/* ==== CHAT MÁS AMPLIO (21/12/2026) ====
+   Botón más abajo y más chico; ventana más ancha y alta (llega casi hasta arriba) y tapa el botón mientras está abierta;
+   encabezado y barra de escritura más finos, íconos más chicos: queda más lugar para la conversación. */
+.nc-btn{bottom:calc(76px + env(safe-area-inset-bottom,0px));width:52px;height:52px}.nc-btn svg{width:26px;height:26px}
+.nc-btn .nc-dot{top:3px;right:3px;width:11px;height:11px}
+.nc-win{bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(480px,calc(100vw - 32px));height:min(820px,calc(100dvh - 96px - env(safe-area-inset-bottom,0px)));border-radius:16px}
+body.nc-full .nc-btn{display:none}
+.nc-hd{padding:8px 8px 8px 12px;gap:8px}
+.nc-hd .logo{width:28px;height:28px;border-radius:8px}.nc-hd .logo svg{width:18px;height:18px}
+.nc-hd b{font-size:14px}.nc-hd small{font-size:11px}
+.nc-hd button{width:30px;height:30px;font-size:18px;border-radius:8px}
+.nc-msgs{padding:12px 12px 8px;gap:6px}
+.nc-m{max-width:88%}
+.nc-in{align-items:center;gap:2px;padding:6px 8px}
+.nc-in .nc-adj{width:32px;height:32px;border:0;background:none;border-radius:50%;color:var(--mute)}
+.nc-in .nc-adj:hover{color:var(--vit);background:var(--vi2)}
+.nc-in .nc-adj svg{width:18px;height:18px}
+.nc-in input{min-height:38px;border-radius:999px;padding:0 14px;margin:0 4px}
+.nc-in input:focus{outline:none;border-color:var(--vi);box-shadow:0 0 0 3px color-mix(in srgb,var(--vi) 18%,transparent)}
+.nc-in button[type=submit]{width:36px;height:36px;border-radius:50%;flex:none}.nc-in button[type=submit] svg{width:18px;height:18px}
+.nc-in #ncMic.on{color:#fff}
+.nc-pie{display:none}
+@media(max-width:600px){
+  .nc-btn{width:50px;height:50px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}.nc-btn svg{width:25px;height:25px}
+  .nc-win{inset:0;width:100%;height:100dvh;border-radius:0}
+  .nc-hd{padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px 12px}
+  .nc-hd button{width:36px;height:36px;font-size:22px}
+  .nc-msgs{padding:10px 10px 6px}
+  .nc-m{max-width:90%}
+  .nc-in{padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .nc-in .nc-adj{width:36px;height:36px}.nc-in .nc-adj svg{width:19px;height:19px}
+  .nc-in input{min-height:40px}
+  .nc-in button[type=submit]{width:40px;height:40px}
+}
+/* ==== FIN CHAT MÁS AMPLIO ==== */
 /* Burbujas */
 .top{position:relative;overflow:hidden}
 .top>.wrap{position:relative;z-index:1}
@@ -1321,8 +1356,7 @@ function burbuja(txt,quien,extra){const m=document.createElement("div");m.classN
 function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x)+'</button>').join("");$("ncSug").querySelectorAll("button").forEach(b=>b.onclick=()=>preguntar(b.textContent))}
 function saludo(){
   const nom=(chatP.dueno||"").split(" ")[0];
-  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+". Te ayudo con los números del comercio: cuánto te deben, cómo venís este mes y qué vence. También podés contarme lo que pasó («vendí hoy 150.000 a Tanza», «pagué la luz 30 mil», «el 20 vence el IVA») y lo anoto por vos.","a");
-  sugerir(["¿Cómo vengo este mes?","¿Cuánto me deben?","¿Qué vence esta semana?","¿Qué podés hacer?"])}
+  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+". ¿En qué te ayudo?","a")}
 async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
 async function preguntar(t){
   burbuja(t,"u");$("ncSug").innerHTML="";const esp=burbuja("Escribiendo…","a","esc");
