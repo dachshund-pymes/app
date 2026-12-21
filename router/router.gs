@@ -22,6 +22,10 @@
  *   Solo pestañas de la lista HOJAS. El OPERADOR no ve Caja ni Vencimientos.
  *   Requisito: la cuenta que publica el Router (Maxi) tiene que poder editar la planilla de cada cliente.
  *
+ * Versión 6: el DUEÑO maneja sus operadores desde "Tu perfil" de la app (action "operadores": listar | guardar | baja).
+ * Cada operador tiene en "Accesos app" la columna "Permisos": los módulos que el dueño le tildó, más "saldos" si puede ver montos.
+ * Si "Permisos" está vacía (filas viejas o cargadas desde el backoffice), el operador ve lo mismo que antes.
+ *
  * Llamada desde la app (sin preflight CORS: usar text/plain):
  *   fetch(ROUTER_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
  *         body:JSON.stringify({action:"resolver",access_token:tok,cliente_id:"C001"})})
@@ -39,6 +43,7 @@ const CFG = {
   MODULOS_SOLO_DUENO: ["plata", "pagos"],
   HOJAS: ["Trabajos", "Caja", "Vencimientos", "Clientes", "Agente", "Preguntas"],
   HOJAS_SOLO_DUENO: ["Caja", "Vencimientos"],
+  HOJA_MODULO: { Caja: "plata", Vencimientos: "pagos" }, // el operador las usa solo si el dueño le tildó ese módulo
   // Carpeta compartida de los socios: ahí se crean las planillas de las burbujas nuevas
   CARPETA_PLANILLAS: "1tDB1Ijy6V3I-33oMBB72lz7YeCOt9o4q",
   MODULOS_NUEVA: "inicio, trabajos, nuevo, plata, pagos, clientes, chat, agenda",
@@ -53,7 +58,7 @@ const CFG = {
   },
   FECHAS: { Trabajos: [2, 7], Caja: [1], Vencimientos: [4] } // columnas con formato dd/mm/aaaa
 };
-const VERSION = 5;
+const VERSION = 6;
 
 function doGet() {
   return out_({ ok: true, servicio: "netto-router", version: VERSION });
@@ -68,6 +73,7 @@ function doPost(e) {
     if (!quien) return out_({ ok: false, error: "TOKEN_INVALIDO" });
     if (body.action === "registrar") return out_(registrar_(quien, body.payload || {}));
     if (body.action === "hoja") return out_(hoja_api_(quien, body));
+    if (body.action === "operadores") return out_(operadores_(quien, body));
     if (body.action === "preparar_burbuja") return out_(preparar_(quien, String(body.cliente_id || "").trim().toUpperCase()));
     return out_(resolver_(quien, String(body.cliente_id || "").trim().toUpperCase()));
   } catch (err) {
@@ -128,7 +134,8 @@ function resolver_(quien, pedido) {
     const id = String(a["Cliente"] || "").trim().toUpperCase();
     if (norm_(a["Gmail"]) !== g || !activo_(a["Estado"]) || !porId[id]) return;
     const rol = /oper/i.test(a["Rol"]) ? "OPERADOR" : "DUENO";
-    if (!miembro[id] || miembro[id].rol === "OPERADOR") miembro[id] = { rol: rol, nombre: String(a["Nombre"] || "") };
+    if (!miembro[id] || miembro[id].rol === "OPERADOR") miembro[id] = { rol: rol, nombre: String(a["Nombre"] || ""),
+      perm: String(a["Permisos"] || "").trim() ? lista_(a["Permisos"]) : null };
   });
 
   const permitidos = esSocio ? clientes.filter(c => activo_(c.estado)).map(c => c.id) : Object.keys(miembro);
@@ -148,7 +155,9 @@ function resolver_(quien, pedido) {
 
   const rol = esSocio && !miembro[id] ? "AUDITOR" : (miembro[id] ? miembro[id].rol : "AUDITOR");
   const base = b.modulos.length ? b.modulos : CFG.MODULOS_POR_DEFECTO;
-  const modulos = rol === "OPERADOR" ? base.filter(m => CFG.MODULOS_SOLO_DUENO.indexOf(m) < 0) : base;
+  const perm = rol === "OPERADOR" && miembro[id] ? miembro[id].perm : null;
+  // Operador: lo que el dueño le tildó; sin "Permisos" (filas viejas), todo menos Plata y Pagos, como antes
+  const modulos = rol !== "OPERADOR" ? base : perm ? base.filter(m => perm.indexOf(m) >= 0) : base.filter(m => CFG.MODULOS_SOLO_DUENO.indexOf(m) < 0);
 
   return {
     ok: true,
@@ -158,9 +167,10 @@ function resolver_(quien, pedido) {
       cliente_id: b.id, comercio: b.comercio, razon_social: b.razon_social, rubro: b.rubro,
       sheet_id: b.sheet_id, modulos: modulos, alias: b.alias,
       permisos: {
-        ver_saldos: rol !== "OPERADOR",
-        editar_vencimientos: rol !== "OPERADOR",
-        entrenar_agente: rol === "AUDITOR"
+        ver_saldos: rol !== "OPERADOR" || !!(perm && perm.indexOf("saldos") >= 0),
+        editar_vencimientos: rol !== "OPERADOR" || modulos.indexOf("pagos") >= 0,
+        entrenar_agente: rol === "AUDITOR",
+        gestionar_operadores: rol === "DUENO" || rol === "AUDITOR"
       }
     },
     otras_burbujas: permitidos.filter(x => x !== id).map(x => ({ cliente_id: x, comercio: porId[x].comercio }))
@@ -185,7 +195,7 @@ function hoja_api_(quien, b) {
   if (!m) return { ok: false, error: "RANGO_INVALIDO" };
   const nombre = m[1].trim(), a1 = m[2];
   if (CFG.HOJAS.indexOf(nombre) < 0) return { ok: false, error: "HOJA_NO_PERMITIDA" };
-  if (r.usuario.rol === "OPERADOR" && CFG.HOJAS_SOLO_DUENO.indexOf(nombre) >= 0) return { ok: false, error: "SIN_PERMISO" };
+  if (r.usuario.rol === "OPERADOR" && CFG.HOJAS_SOLO_DUENO.indexOf(nombre) >= 0 && r.burbuja.modulos.indexOf(CFG.HOJA_MODULO[nombre]) < 0) return { ok: false, error: "SIN_PERMISO" };
   const ss = SpreadsheetApp.openById(r.burbuja.sheet_id);
   const h = ss.getSheetByName(nombre);
   if (!h) return { ok: false, error: "SIN_HOJA" };
@@ -225,6 +235,63 @@ function celda_(c) {
   let s = String(c == null ? "" : c).slice(0, 5000);
   if (/^[=+@\t\r]|^-(?!\d)/.test(s)) s = "'" + s;
   return s;
+}
+
+/* ---------- operadores del comercio (los maneja el dueño desde "Tu perfil") ---------- */
+function operadores_(quien, b) {
+  const id = String(b.cliente_id || "").trim().toUpperCase();
+  const r = resolver_(quien, id);
+  if (!r.ok || r.status !== "ACTIVO") return { ok: false, error: r.error || r.status || "SIN_BURBUJA" };
+  if (r.usuario.rol !== "DUENO" && r.usuario.rol !== "AUDITOR") return { ok: false, error: "SOLO_DUENO" };
+  const elegibles = r.burbuja.modulos.slice();
+  const bo = SpreadsheetApp.openById(CFG.BACKOFFICE_ID);
+  const h = hoja_(bo, CFG.TAB_ACCESOS, ["Gmail", "Cliente", "Rol", "Nombre", "Estado", "Fecha", "Agregado por", "Permisos"]);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: "OCUPADO_REINTENTAR" };
+  try {
+    const cab = h.getRange(1, 1, 1, Math.max(1, h.getLastColumn())).getValues()[0].map(x => String(x).trim());
+    if (cab.indexOf("Permisos") < 0) { h.getRange(1, cab.length + 1).setValue("Permisos"); cab.push("Permisos"); }
+    const col = k => cab.indexOf(k);
+    const leer = () => h.getLastRow() > 1 ? h.getRange(2, 1, h.getLastRow() - 1, cab.length).getValues() : [];
+    const esOp = f => String(f[col("Cliente")]).trim().toUpperCase() === id && /oper/i.test(f[col("Rol")]);
+    const datos = leer();
+    const op = String(b.op || "listar");
+    if (op === "guardar" || op === "baja") {
+      const g = norm_(b.gmail);
+      if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(g)) return { ok: false, error: "GMAIL_INVALIDO" };
+      const i = datos.findIndex(f => norm_(f[col("Gmail")]) === g && esOp(f));
+      if (op === "baja") {
+        if (i < 0) return { ok: false, error: "NO_ENCONTRADO" };
+        h.getRange(i + 2, col("Estado") + 1).setValue("Inactivo");
+      } else {
+        if (g === quien.gmail) return { ok: false, error: "ES_VOS" };
+        const esDueno = datos.some(f => norm_(f[col("Gmail")]) === g && String(f[col("Cliente")]).trim().toUpperCase() === id &&
+          !/oper/i.test(f[col("Rol")]) && activo_(f[col("Estado")])) ||
+          filas_(bo, "Clientes").some(c => String(c["ID"]).trim().toUpperCase() === id &&
+          String(c["Gmail"] || "").split(/[,;\s]+/).map(norm_).indexOf(g) >= 0);
+        if (esDueno) return { ok: false, error: "ES_DUENO" };
+        const nombre = limpio_(b.nombre);
+        if (nombre.length < 2) return { ok: false, error: "FALTA_NOMBRE" };
+        const pedidos = (Array.isArray(b.permisos) ? b.permisos : []).map(norm_);
+        const perm = elegibles.filter(m => pedidos.indexOf(m) >= 0);
+        if (!perm.length) return { ok: false, error: "SIN_MODULOS" };
+        if (pedidos.indexOf("saldos") >= 0) perm.push("saldos");
+        const fila = i >= 0 ? datos[i].slice() : cab.map(() => "");
+        const pon = (k, v) => { if (col(k) >= 0) fila[col(k)] = v; };
+        pon("Gmail", g); pon("Cliente", id); pon("Rol", "Operador"); pon("Nombre", nombre); pon("Estado", "Activo"); pon("Permisos", perm.join(", "));
+        if (i < 0) { pon("Fecha", new Date()); pon("Agregado por", quien.gmail); h.appendRow(fila); }
+        else h.getRange(i + 2, 1, 1, fila.length).setValues([fila]);
+      }
+      SpreadsheetApp.flush();
+    }
+    const lista = (op === "listar" ? datos : leer()).filter(esOp).map(f => ({
+      gmail: norm_(f[col("Gmail")]), nombre: String(f[col("Nombre")] || ""),
+      activo: activo_(f[col("Estado")]), permisos: lista_(f[col("Permisos")])
+    }));
+    return { ok: true, operadores: lista, elegibles: elegibles };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ---------- alta de una pyme nueva ---------- */
