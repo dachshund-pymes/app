@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.8">
+<meta name="netto-version" content="2026-12-21.9">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -1492,13 +1492,14 @@ function perfil(){
     +'<label class="fl">Teléfono<small>'+(p.telefonoValidado?"Validado por WhatsApp":"Sin validar: se valida cuando escribas por primera vez al WhatsApp de Netto")+'</small><input class="in2" value="'+esc(p.telefono||"")+'" readonly aria-readonly="true"></label>'
     +'<button type="button" class="lnk" id="pfSol">Solicitar edición del Gmail o del teléfono</button>'
     +(p.burbuja?'<div class="demo">Burbuja '+esc(p.cliente_id)+(p.rol==="AUDITOR"?' · entrás como socio de Netto':p.rol==="OPERADOR"?' · entrás como operador':'')+'</div>':p.modoPrueba?'<div class="demo">Modo prueba: este perfil está guardado solo en este navegador.</div>':"")
+    +(p.burbuja&&(p.rol==="DUENO"||p.rol==="AUDITOR")?'<div class="fl"><span>Operadores</span><small>Personas de tu equipo que entran con su propio Gmail y ven solo lo que les tildes.</small><button type="button" class="btn sec" id="pfOps" style="margin-top:6px">Ver y agregar operadores</button></div>':'')
     +'<div class="fl" role="group" aria-labelledby="pfTemaL"><span id="pfTemaL">Apariencia</span><small>Se aplica al instante y queda guardada en este dispositivo.</small><div class="tema">'
     +TEMAS.map(([k,nom,cl])=>'<button type="button" data-tema="'+k+'" aria-pressed="'+(temaActual()===k)+'"><i class="'+cl+'" aria-hidden="true"></i>'+nom+'</button>').join("")+'</div></div>'
     +'<div class="acts"><button class="btn" type="submit">Guardar cambios</button></div>',
     async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due");
       if(c.length<2)return"Escribí el nombre del comercio.";if(d.length<3)return"Escribí el nombre y apellido del dueño.";
       const n={...p,comercio:p.burbuja?p.comercio:c,dueno:d,editado:new Date().toISOString()};await guardar(n);document.querySelector(".lg").remove();estado(n);toast2("Cambios guardados.");return""},true);
-  $("pfSol").onclick=()=>solicitar(p);
+  $("pfSol").onclick=()=>solicitar(p);const po=$("pfOps");if(po)po.onclick=()=>operadores(p);
   document.querySelectorAll(".tema button").forEach(b=>b.onclick=()=>{temaPoner(b.dataset.tema);
     document.querySelectorAll(".tema button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))})}
 
@@ -1524,6 +1525,50 @@ function solicitar(p){
       else toast2("Pedido registrado. Modo prueba: todavía falta el correo de los socios, así que no se envió.");
       return""},true);
   $("solVolver").onclick=()=>perfil()}
+/* ===== Operadores: el dueño suma a su equipo con su Gmail y les tilda qué pueden ver y usar =====
+   Se guardan en el backoffice (pestaña "Accesos app", columna "Permisos") a través del Router (action "operadores", versión 6).
+   Si el Router todavía es la versión 4, la pantalla avisa que falta publicarlo. */
+const OP_NOM={inicio:"Inicio",trabajos:"Trabajos",nuevo:"Cargar con el botón Nuevo",plata:"Movimientos (lo que entró y salió)",pagos:"Obligaciones (impuestos, cheques, gastos fijos)",clientes:"Clientes",chat:"Chat con el asesor Netto",agenda:"Agenda",saldos:"Ver montos y saldos (Inicio y Tablero)"};
+const OP_BASE=["inicio","trabajos","nuevo","clientes","chat","agenda"];
+const opNom=k=>{const a=BUR2&&BUR2.burbuja&&BUR2.burbuja.alias;return k!=="saldos"&&a&&a[k]?String(a[k]):OP_NOM[k]||k};
+const OP_ERR={SOLO_DUENO:"Solo el dueño del comercio puede manejar operadores.",GMAIL_INVALIDO:"Revisá el Gmail: tiene que ser una dirección completa, por ejemplo juan@gmail.com.",ES_VOS:"Ese es tu propio Gmail.",ES_DUENO:"Ese Gmail ya es dueño de este comercio.",FALTA_NOMBRE:"Escribí el nombre del operador.",SIN_MODULOS:"Tildá al menos una sección.",NO_ENCONTRADO:"No encontré ese operador. Volvé a abrir la lista y probá de nuevo.",TOKEN_INVALIDO:"Tu ingreso con Google venció. Salí y volvé a entrar.",OCUPADO_REINTENTAR:"El sistema está ocupado. Probá de nuevo en unos segundos."};
+async function opPedir(p,extra){
+  let r;try{r=await window.nettoRouter({action:"operadores",access_token:token(),cliente_id:p.cliente_id,...extra})}catch(e){return{error:"No se pudo conectar. Revisá la conexión y probá de nuevo."}}
+  if(r&&r.ok&&Array.isArray(r.operadores))return r;
+  if(r&&r.ok)return{error:"Esta opción todavía no está activa: falta publicar la versión nueva del Router de Netto (la publica Maxi)."};
+  return{error:OP_ERR[r&&r.error]||"No se pudo ("+((r&&r.error)||"error")+"). Probá de nuevo."}}
+async function operadores(p){
+  caja('<div class="stp">Tu perfil</div><h3>Operadores</h3><p>Cargando…</p>',async()=>"",true);
+  const r=await opPedir(p,{op:"listar"});if(!document.querySelector(".lg"))return;
+  const L=r.operadores||[];
+  const fila=(o,i)=>'<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0'+(o.activo?'':';opacity:.65')+'"><b>'+esc(o.nombre||o.gmail)+'</b>'+(o.activo?'':' · sin acceso')+'<br><small>'+esc(o.gmail)+'</small><br><small>'+esc(o.permisos.length?o.permisos.map(opNom).join(" · "):"Lo de siempre: todo menos Movimientos y Obligaciones")+'</small>'
+    +'<div class="acts" style="margin-top:8px"><button type="button" class="btn sec" data-ope="'+i+'">'+(o.activo?"Editar":"Volver a darle acceso")+'</button>'+(o.activo?'<button type="button" class="btn sec" data-opb="'+i+'">Quitar acceso</button>':'')+'</div></div>';
+  const ov=caja('<div class="stp">Tu perfil</div><h3>Operadores</h3><p>Entran a Netto con su propio Gmail y ven solo lo que les tildes. Los montos y saldos los ven únicamente si se lo das.</p>'
+    +(r.error?'<p style="color:var(--red);font-weight:600">'+esc(r.error)+'</p>':L.length?L.map(fila).join(""):'<p><b>Todavía no agregaste operadores.</b></p>')
+    +'<div class="acts">'+(r.error?'':'<button class="btn" type="submit">＋ Agregar operador</button>')+'<button class="btn sec" type="button" id="opVolver">Volver al perfil</button></div>',
+    async()=>{opForm(p,null,r.elegibles);return""},true);
+  $("opVolver").onclick=()=>perfil();
+  ov.querySelectorAll("[data-ope]").forEach(b=>b.onclick=()=>opForm(p,L[+b.dataset.ope],r.elegibles));
+  ov.querySelectorAll("[data-opb]").forEach(b=>b.onclick=async()=>{const o=L[+b.dataset.opb];
+    if(!b.dataset.sure){b.dataset.sure="1";b.textContent="¿Seguro? Tocá de nuevo";return}
+    b.disabled=true;b.textContent="Quitando…";const x=await opPedir(p,{op:"baja",gmail:o.gmail});
+    if(x.error){toast2(x.error);b.disabled=false;b.textContent="Quitar acceso";delete b.dataset.sure;return}
+    toast2((o.nombre||o.gmail)+" ya no puede entrar.");operadores(p)})}
+function opForm(p,o,eleg){
+  const keys=(eleg||OP_BASE).concat(["saldos"]),viejo=o&&!o.permisos.length;
+  const tiene=k=>o&&!viejo?o.permisos.indexOf(k)>=0:OP_BASE.indexOf(k)>=0;
+  caja('<div class="stp">Operadores</div><h3>'+(o?"Editar operador":"Agregar operador")+'</h3><p>Va a entrar a Netto con su propio Gmail y va a ver solo lo que tildes. Lo podés cambiar cuando quieras.</p>'
+    +'<label class="fl">Nombre y apellido<input class="in2" name="nom" maxlength="60" autocomplete="off" value="'+esc(o?o.nombre:"")+'" required></label>'
+    +'<label class="fl">Gmail<small>'+(o?"Para cambiar el Gmail, quitale el acceso y agregalo de nuevo.":"Con el que va a entrar a la app.")+'</small><input class="in2" name="gm" type="email" autocomplete="off" maxlength="80" value="'+esc(o?o.gmail:"")+'" '+(o?'readonly aria-readonly="true"':'required')+'></label>'
+    +'<fieldset style="border:0;padding:0;margin:12px 0 0"><legend style="font-weight:700;margin-bottom:2px">Qué puede ver y usar</legend>'
+    +keys.map(k=>'<label style="display:flex;gap:10px;align-items:center;padding:7px 0;font-weight:500;cursor:pointer"><input type="checkbox" name="pm" value="'+esc(k)+'"'+(tiene(k)?" checked":"")+' style="width:20px;height:20px;flex:none;accent-color:var(--vi)">'+esc(opNom(k))+'</label>').join("")+'</fieldset>'
+    +'<div class="acts"><button class="btn" type="submit">'+(o?"Guardar cambios":"Agregar operador")+'</button><button class="btn sec" type="button" id="opVolver">Volver</button></div>',
+    async f=>{const nom=f.querySelector('[name="nom"]').value.trim(),gm=f.querySelector('[name="gm"]').value.trim().toLowerCase(),pm=[...f.querySelectorAll('[name="pm"]:checked')].map(x=>x.value);
+      if(nom.length<2)return OP_ERR.FALTA_NOMBRE;if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(gm))return OP_ERR.GMAIL_INVALIDO;if(gm===mail)return OP_ERR.ES_VOS;
+      if(!pm.some(k=>k!=="saldos"))return OP_ERR.SIN_MODULOS;
+      const r=await opPedir(p,{op:"guardar",gmail:gm,nombre:nom,permisos:pm});if(r.error)return r.error;
+      toast2(o?"Cambios guardados.":"Listo: "+nom+" ya puede entrar con "+gm+".");operadores(p);return""},true);
+  $("opVolver").onclick=()=>operadores(p)}
 function toast2(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
 
 /* Portada: lo primero que ve quien no entró con Google. El botón usa el ingreso de Maxi (#login). */
