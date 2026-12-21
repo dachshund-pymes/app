@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.3">
+<meta name="netto-version" content="2026-12-21.4">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -508,7 +508,7 @@ async function resolverBurbuja(tok){
   if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
   ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
   $("hh").textContent="Sin burbuja todavía";return false}
-const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:H500",L:"Clientes!A1:C800"};
+const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:J500",L:"Clientes!A1:C800"};
 const SERV=["Talonarios","Sellos automáticos","Recambio de goma de sello","Etiquetas y rótulos","Remitos y facturas","Tarjetas personales","Impresión digital","Diseño","Troquelado","Otros"];
 const EST=["Presupuestado","En producción","Listo para retirar","Entregado","Cancelado"];
 const CAT_IN=["Seña","Cobro de trabajo","Otro ingreso"],CAT_OUT=["Papel e insumos","Tercerizados","Alquiler","Servicios (luz, internet)","Impuestos","Sueldos","Mantenimiento","Retiro del dueño","Otros gastos"];
@@ -529,6 +529,17 @@ const dmy=d=>d?d.toLocaleDateString("es-AR",{day:"numeric",month:"short"}):"sin 
 const ddmmyyyy=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
 const iso2dmy=s=>{if(!s)return"";const [y,m,d]=s.split("-");return d+"/"+m+"/"+y};
 const dmy2iso=d=>d?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):"";
+/* Pagos fijos: columnas I "Tipo" (Fijo/Eventual) y J "Repetir" ("Siempre" o la cantidad de meses) de Vencimientos.
+   Fijo por N meses: se cargan las N cuotas de una vez. Fijo siempre: al marcarlo pagado se agenda solo el del mes siguiente. */
+const sumarMes=(d,k)=>{const y=d.getFullYear(),m=d.getMonth()+k,u=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(d.getDate(),u))};
+const repTxt=v=>v.tipo!=="Fijo"?"Eventual":v.rep==="Siempre"?"Fijo · todos los meses":"Fijo · "+v.rep+" meses";
+async function cabVen(){const r=await call("get_values",{spreadsheetId:SID,range:"Vencimientos!I1:J1"},{cache:false});const h=r.payload?.values?.[0]||[];if(String(h[0]??"").trim()!=="Tipo"||String(h[1]??"").trim()!=="Repetir")await call("update_values",{spreadsheetId:SID,range:"Vencimientos!I1:J1",values:[["Tipo","Repetir"]]})}
+async function siguienteFijo(v){
+  if(v.tipo!=="Fijo"||v.rep!=="Siempre"||!v.d)return false;
+  const prox=sumarMes(v.d,1);
+  const ya=model().ven.some(x=>x._r!==v._r&&x.con===v.con&&x.est==="Pendiente"&&x.d&&x.d>v.d);if(ya)return false;
+  await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",ddmmyyyy(prox),v.monto?Number(v.monto):"","","Pendiente",v.notas||"","Fijo","Siempre"]]});return prox;
+}
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>b.toString(16).padStart(2,"0")).join("");
 function rows(p){const v=p&&(p.values||p.payload?.values);if(!Array.isArray(v)||!v.length)return[];const h=v[0].map(x=>String(x).trim());const out=[];v.slice(1).forEach((r,i)=>{if(!r.some(c=>String(c).trim()))return;const o=Object.fromEntries(h.map((k,j)=>[k,r[j]??""]));o._r=i+2;out.push(o)});return out}
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
@@ -540,7 +551,7 @@ function model(){
   const jobs=T.map(t=>{const est=String(t["Estado"]).trim(),pr=money(t["Precio"]),nro=String(t["Nro"]).trim(),ent=pd(t["Entrega prometida"]);const conf=!["Presupuestado","Cancelado"].includes(est);const cli=String(t["Cliente"]).trim();
     return{_r:t._r,raw:t,nro,cli,serv:String(t["Servicio"]).trim(),desc:String(t["Descripción"]).trim(),cant:String(t["Cantidad"]).trim(),est,pr,mat:money(t["Costo materiales"]),ter:money(t["Tercerizado"]),notas:String(t["Notas"]).trim(),cob:cob[nro]||0,saldo:conf?Math.max(0,pr-(cob[nro]||0)):0,conf,ent,fecha:pd(t["Fecha"]),wa:wa[cli]||"",atr:!!ent&&ent<today&&["En producción","Listo para retirar"].includes(est)}});
   const caja=C.map(c=>({_r:c._r,d:pd(c["Fecha"]),tipo:String(c["Tipo"]).trim(),cat:String(c["Categoría"]).trim(),nro:String(c["Nro trabajo"]).trim(),quien:String(c["Cliente o proveedor"]).trim(),med:String(c["Medio de pago"]).trim(),imp:money(c["Importe"])}));
-  const ven=V.map(v=>({_r:v._r,con:String(v["Concepto"]).trim(),org:String(v["Organismo"]).trim(),d:pd(v["Vencimiento"]),monto:money(v["Monto"]),cuota:String(v["Cuota"]).trim(),est:String(v["Estado"]).trim()||"Pendiente",notas:String(v["Notas"]).trim()})).filter(v=>v.con);
+  const ven=V.map(v=>({_r:v._r,con:String(v["Concepto"]).trim(),org:String(v["Organismo"]).trim(),d:pd(v["Vencimiento"]),monto:money(v["Monto"]),cuota:String(v["Cuota"]).trim(),est:String(v["Estado"]).trim()||"Pendiente",notas:String(v["Notas"]).trim(),tipo:String(v["Tipo"]??"").trim()||"Eventual",rep:String(v["Repetir"]??"").trim()})).filter(v=>v.con);
   const cli=L.map(c=>({_r:c._r,n:String(c["Cliente"]).trim(),wa:String(c["WhatsApp"]).replace(/\D/g,""),tipo:String(c["Tipo"]).trim()})).filter(c=>c.n);
   const m0=new Date(today.getFullYear(),today.getMonth(),1);const mes=caja.filter(c=>c.d&&c.d>=m0);
   const ent=mes.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),sal=mes.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
@@ -638,9 +649,8 @@ function socioBarra(){
   socioAvisos()}
 /* Lo que solo le importa al socio: preguntas que el chat de este cliente no supo responder (pestaña Preguntas). Solo lee. */
 async function socioAvisos(){
-  const t=mcp&&mcp.token&&mcp.token();if(!t||!SID)return;
-  try{const r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(SID)+"/values/"+encodeURIComponent("Preguntas!A1:D500"),{headers:{Authorization:"Bearer "+t}});if(!r.ok)return;
-    const v=(await r.json()).values||[],H=(v[0]||[]).map(x=>String(x).trim()),iP=H.indexOf("Pregunta"),iE=H.indexOf("Estado");if(iP<0)return;
+  if(!mcp||!SID)return;
+  try{const v=(await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range:"Preguntas!A1:D500"})).payload.values||[],H=(v[0]||[]).map(x=>String(x).trim()),iP=H.indexOf("Pregunta"),iE=H.indexOf("Estado");if(iP<0)return;
     const n=v.slice(1).filter(f=>String(f[iP]||"").trim()&&!/respondid/i.test(f[iE]||"")).length;
     const a=$("socioAl");if(a&&n){a.textContent=n+(n===1?" pregunta del chat sin responder":" preguntas del chat sin responder");a.hidden=false}}catch(e){}}
 /* Al salir de la burbuja hacia el backoffice, la próxima vez que abra la app vuelve al centro */
@@ -910,14 +920,33 @@ function formCaja(pre){
   if(tipo!=="Ingreso")$("jobw").hidden=true;
 }
 function formVen(v){
-  open('<h3>'+(v?"Editar pago":"Nuevo pago a vencer")+'</h3>'+fld("Qué hay que pagar",inp("con","text",v?.con||""),'Ej: "Plan de pago 8 cuotas", "IVA noviembre"')+
-    fld("Organismo",chips("org",ORG,v?.org))+'<div class="two">'+fld("Vence el",inp("d","date",v?dmy2iso(v.d):""))+fld("Monto ($)",inp("monto","number",v?v.monto:"",'inputmode="decimal" min="0"'))+'</div>'+
-    fld("Cuota",inp("cuota","text",v?.cuota||""),'Ej: "3 de 8"')+fld("Notas",'<textarea class="in2" name="notas">'+esc(v?.notas||"")+'</textarea>'),
+  const tipo0=v?.tipo||"Eventual",rep0=v?.rep||"",dur0=rep0&&rep0!=="Siempre"?"Cantidad de meses":"Siempre";
+  const f=open('<h3>'+(v?"Editar pago":"Nuevo pago a vencer")+'</h3>'+fld("Qué hay que pagar",inp("con","text",v?.con||""),'Ej: "Alquiler", "Plan de pago ARCA", "IVA noviembre"')+
+    fld("Organismo",chips("org",ORG,v?.org))+'<div class="two">'+fld(v?"Vence el":"Primer vencimiento",inp("d","date",v?dmy2iso(v.d):""))+fld("Monto ($)",inp("monto","number",v?v.monto:"",'inputmode="decimal" min="0"'))+'</div>'+
+    fld("¿Es un pago fijo o eventual?",chips("tipo",["Eventual","Fijo"],tipo0),"Fijo: se repite todos los meses (alquiler, cuota, servicio). Eventual: se paga una sola vez.")+
+    '<div id="fijw">'+fld("¿Hasta cuándo?",chips("dur",["Siempre","Cantidad de meses"],dur0),v?"Al editar no se crean ni se borran meses: se cambia solo este pago.":"Siempre: cuando lo marques pagado se agenda solo el del mes siguiente.")+
+    '<div id="mesw">'+fld("¿Cuántos meses?",inp("meses","number",rep0&&rep0!=="Siempre"?rep0:"",'inputmode="numeric" min="2" max="120" step="1"'),v?"":"Se cargan todos los meses de una vez, con su número de cuota.")+'</div></div>'+
+    '<div id="cuow">'+fld("Cuota",inp("cuota","text",v?.cuota||""),'Ej: "3 de 8"')+'</div>'+fld("Notas",'<textarea class="in2" name="notas">'+esc(v?.notas||"")+'</textarea>'),
   async val=>{need(val("con"),"Falta qué hay que pagar.");need(val("d"),"Falta la fecha de vencimiento.");
-    const r=[val("con"),val("org"),iso2dmy(val("d")),val("monto")===""?"":Number(val("monto")),val("cuota"),v?.est||"Pendiente",val("notas")];
-    if(v){await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!B"+v._r+":H"+v._r,values:[r]})}
-    else await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),...r]]});
+    const tipo=val("tipo")||"Eventual",dur=val("dur")||"Siempre",n=Math.floor(Number(val("meses")));
+    let rep="";if(tipo==="Fijo"){if(dur==="Siempre")rep="Siempre";else{need(n>=2&&n<=120,"Poné cuántos meses: entre 2 y 120.");rep=String(n)}}
+    const monto=val("monto")===""?"":Number(val("monto"));
+    if(tipo==="Fijo")await cabVen();
+    if(v){
+      const r=[val("con"),val("org"),iso2dmy(val("d")),monto,val("cuota"),v.est||"Pendiente",val("notas"),tipo,rep];
+      await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!B"+v._r+":J"+v._r,values:[r]});return;
+    }
+    if(tipo==="Fijo"&&rep!=="Siempre"){
+      const d0=new Date(val("d")+"T12:00:00"),filas=[];
+      for(let k=0;k<n;k++)filas.push([uid(),val("con"),val("org"),ddmmyyyy(sumarMes(d0,k)),monto,(k+1)+" de "+n,"Pendiente",val("notas"),"Fijo",rep]);
+      await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:filas});return;
+    }
+    await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),val("con"),val("org"),iso2dmy(val("d")),monto,val("cuota"),"Pendiente",val("notas"),tipo,rep]]});
   });
+  const pinta=()=>{const t=f.querySelector('.chips[name="tipo"]').dataset.val,d=f.querySelector('.chips[name="dur"]').dataset.val;
+    $("fijw").hidden=t!=="Fijo";$("mesw").hidden=!(t==="Fijo"&&d==="Cantidad de meses");$("cuow").hidden=!v&&t==="Fijo"&&d==="Cantidad de meses"};
+  f.addEventListener("change",e=>{if(e.target.closest('.chips[name="tipo"],.chips[name="dur"]'))pinta()});
+  pinta();
 }
 function formCli(){
   open('<h3>Nuevo cliente</h3>'+fld("Nombre",inp("n","text",""))+fld("WhatsApp",inp("wa","tel","",'inputmode="numeric"'),"Formato internacional sin espacios. Ej: 5493624000000")+fld("Tipo",chips("tipo",TIPCLI,"Particular")),
@@ -942,10 +971,10 @@ function detailJob(nro){
 function detailVen(r){
   const v=model().ven.find(x=>x._r===+r);if(!v)return;const s=sem(v);
   const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML='<div class="sheet"><h3>'+esc(v.con)+'</h3><div class="kv"><span>Estado</span><b><span class="tag '+s[1]+'">'+esc(s[0])+'</span></b><span>Organismo</span><b>'+esc(v.org||"—")+'</b><span>Vence el</span><b>'+esc(v.d?dmy(v.d):"—")+(v.d&&v.est!=="Pagado"?' ('+(days(v.d)<0?"hace "+(-days(v.d))+" d":"en "+days(v.d)+" d")+')':'')+'</b><span>Monto</span><b>'+esc(v.monto?fmt(v.monto):"—")+'</b>'+(v.cuota?'<span>Cuota</span><b>'+esc(v.cuota)+'</b>':'')+(v.notas?'<span>Notas</span><b>'+esc(v.notas)+'</b>':'')+'</div><div class="acts">'+(v.est==="Pendiente"?'<button class="btn g" id="vp">Ya lo pagué</button>':'')+'<button class="btn sec" id="ve">Editar</button><button class="btn sec" id="vx">Cerrar</button></div><div class="err" id="verr"></div></div>';
+  ov.innerHTML='<div class="sheet"><h3>'+esc(v.con)+'</h3><div class="kv"><span>Estado</span><b><span class="tag '+s[1]+'">'+esc(s[0])+'</span></b><span>Organismo</span><b>'+esc(v.org||"—")+'</b><span>Vence el</span><b>'+esc(v.d?dmy(v.d):"—")+(v.d&&v.est!=="Pagado"?' ('+(days(v.d)<0?"hace "+(-days(v.d))+" d":"en "+days(v.d)+" d")+')':'')+'</b><span>Monto</span><b>'+esc(v.monto?fmt(v.monto):"—")+'</b>'+(v.cuota?'<span>Cuota</span><b>'+esc(v.cuota)+'</b>':'')+'<span>Tipo</span><b>'+esc(repTxt(v))+'</b>'+(v.notas?'<span>Notas</span><b>'+esc(v.notas)+'</b>':'')+'</div><div class="acts">'+(v.est==="Pendiente"?'<button class="btn g" id="vp">Ya lo pagué</button>':'')+'<button class="btn sec" id="ve">Editar</button><button class="btn sec" id="vx">Cerrar</button></div><div class="err" id="verr"></div></div>';
   document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#vx").onclick=close;
   ov.querySelector("#ve").onclick=()=>{close();formVen(v)};
-  const vp=ov.querySelector("#vp");if(vp)vp.onclick=async()=>{if(busy)return;busy=true;vp.disabled=true;vp.textContent="Guardando…";try{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});close();toast("Marcado como pagado ✓");await refresh();formCaja({tipo:"Egreso",cat:"Impuestos",quien:v.org,imp:v.monto||""})}catch(err){ov.querySelector("#verr").textContent=werr(err);vp.disabled=false;vp.textContent="Reintentar"}finally{busy=false}};
+  const vp=ov.querySelector("#vp");if(vp)vp.onclick=async()=>{if(busy)return;busy=true;vp.disabled=true;vp.textContent="Guardando…";try{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});const px=await siguienteFijo(v);close();toast(px?"Pagado ✓ · el próximo vence el "+ddmmyyyy(px):"Marcado como pagado ✓");await refresh();formCaja({tipo:"Egreso",cat:"Impuestos",quien:v.org,imp:v.monto||""})}catch(err){ov.querySelector("#verr").textContent=werr(err);vp.disabled=false;vp.textContent="Reintentar"}finally{busy=false}};
 }
 
 /* ---------- conexión con la planilla ---------- */
@@ -958,8 +987,8 @@ window.nettoRegistrar={
   listas:{SERV,EST,CAT_IN,CAT_OUT,MED,ORG,TIPCLI},
   error:e=>werr(e),
   caja:async m=>{await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[m.fecha,m.tipo,m.cat,m.nro||"",m.quien||"",m.med,Number(m.imp),uid(),""]]});await refresh()},
-  vencimiento:async v=>{await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",v.fecha,v.monto===""||v.monto==null?"":Number(v.monto),v.cuota||"","Pendiente",v.notas||""]]});await refresh()},
-  pagarVencimiento:async v=>{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]})},
+  vencimiento:async v=>{await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",v.fecha,v.monto===""||v.monto==null?"":Number(v.monto),v.cuota||"","Pendiente",v.notas||"",v.tipo||"",v.rep||""]]});await refresh()},
+  pagarVencimiento:async v=>{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});const m=model().ven.find(x=>x._r===v._r);if(m)await siguienteFijo(m)},
   trabajo:async t=>{const fresh=await readAll();
     if(!fresh.L.some(c=>String(c["Cliente"]).trim().toLowerCase()===t.cli.toLowerCase()))await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[t.cli,"","Particular"]]});
     const nro=Math.max(0,...fresh.T.map(x=>Number(String(x["Nro"]).trim())||0))+1;
@@ -976,7 +1005,7 @@ window.nettoRegistrar={
     throw{code:"upstream_error"}},
   pedirCalendario:()=>{if(mcp)mcp.login(CAL_SCOPE)}
 };
-async function readAll(){const out={};for(const [k,range] of Object.entries(RANGES)){const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}return out}
+async function readAll(){const out={};await Promise.all(Object.entries(RANGES).map(async([k,range])=>{const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}));return out}
 async function checkRow(sheet,r,col,expect){const res=await call("get_values",{spreadsheetId:SID,range:sheet+"!"+col+r},{cache:false});const v=res.payload?.values?.[0]?.[0];if(String(v??"").trim()!==String(expect).trim())throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
 function werr(e){const c=e&&e.code;
   if(c==="form"||c==="moved")return e.message;
@@ -991,7 +1020,7 @@ function rerr(c){return c==="server_not_connected"?"Tocá 'Entrar con Google' (a
 function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent=(BUR?"Planilla de "+BUR.burbuja.comercio:"Planilla Control Imprenta")+" · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 const unsub=[];
 function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
-async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";for(const [k,range] of Object.entries(RANGES)){try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}render()}
+async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";await Promise.all(Object.entries(RANGES).map(async([k,range])=>{try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}));render()}
 
 /* ==== CARGA RÁPIDA: dictado o texto, y foto de factura ====
    Sin servicios pagos. El dictado usa el reconocimiento de voz que ya trae el navegador del teléfono
@@ -1204,8 +1233,10 @@ render();
 const GCID="937690472557-l6hfnhbs2b35rds5n1h0e70u17tc9k2h.apps.googleusercontent.com";
 function googleSheets(){
   /* Ingreso por redirección (sin ventana emergente): Google vuelve a esta misma página con el permiso en la dirección. */
-  let tok=null,exp=0;const KEY="netto_tok",SCOPE="https://www.googleapis.com/auth/spreadsheets email";
-  const BASE=()=>"https://sheets.googleapis.com/v4/spreadsheets/"+SID+"/values/",W="?valueInputOption=USER_ENTERED";
+  /* Desde la versión 2026-12-21.4 el ingreso pide SOLO el Gmail (openid email): la planilla de la burbuja
+     la lee y la escribe el Router de burbujas en nombre del cliente. Así cualquier cliente dado de alta entra
+     sin estar en la lista de prueba de Google y sin el cartel de "app no verificada". */
+  let tok=null,exp=0;const KEY="netto_tok",SCOPE="openid email";
   const REDIR=location.origin+location.pathname;
   const lost=()=>{tok=null;try{localStorage.removeItem(KEY)}catch(e){};const b=$("login");if(b)b.hidden=false};
   let backErr=null;
@@ -1223,19 +1254,20 @@ function googleSheets(){
     const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE+(typeof extra==="string"&&extra?" "+extra:""),include_granted_scopes:"true",state:st});
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString());
     return new Promise(()=>{})}
-  async function api(method,range,suffix,body){
+  async function hoja(op,range,valores){
     if(!tok||Date.now()>exp){lost();throw{code:"needs_reauth"}}
-    let r;try{r=await fetch(BASE()+encodeURIComponent(range)+(suffix||""),{method,headers:body?{Authorization:"Bearer "+tok,"Content-Type":"application/json"}:{Authorization:"Bearer "+tok},body:body?JSON.stringify(body):undefined})}catch(e){throw{code:"server_unavailable"}}
-    if(r.status===401){lost();throw{code:"needs_reauth"}}
-    if(r.status===403||r.status===404)throw{code:"tool_error"};
-    if(!r.ok)throw{code:"upstream_error"};
-    return r.json()}
+    let j;try{j=await router({action:"hoja",access_token:tok,cliente_id:BUR?BUR.burbuja.cliente_id:"",op,rango:range,valores})}catch(e){throw{code:"server_unavailable"}}
+    if(j&&j.ok)return j;
+    const e=j&&j.error;
+    if(e==="TOKEN_INVALIDO"){lost();throw{code:"needs_reauth"}}
+    if(e==="OCUPADO_REINTENTAR"||e==="ERROR_SERVIDOR")throw{code:"upstream_error"};
+    throw{code:"tool_error",detalle:e}}
   const sinFormula=v=>typeof v==="string"&&/^[=+@\t\r]|^-(?!\d)/.test(v)?"'"+v:v;
   const seguro=vals=>(vals||[]).map(r=>Array.isArray(r)?r.map(sinFormula):r);
   function callTool(_s,tool,i){
-    if(tool==="get_values")return api("GET",i.range).then(j=>({payload:{values:j.values||[]}}));
-    if(tool==="update_values")return api("PUT",i.range,W,{values:seguro(i.values)}).then(j=>({payload:j}));
-    if(tool==="append_values")return api("POST",i.range,":append"+W+"&insertDataOption=INSERT_ROWS",{values:seguro(i.values)}).then(j=>({payload:j}));
+    if(tool==="get_values")return hoja("leer",i.range).then(j=>({payload:{values:j.values||[]}}));
+    if(tool==="update_values")return hoja("actualizar",i.range,seguro(i.values)).then(j=>({payload:j}));
+    if(tool==="append_values")return hoja("agregar",i.range,seguro(i.values)).then(j=>({payload:j}));
     return Promise.reject({code:"tool_error"})}
   function watchTool(s,tool,i,cb,o){let on=true;const run=()=>callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})});run();const t=setInterval(run,(o&&o.refetchInterval)||120000);return()=>{on=false;clearInterval(t)}}
   return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
@@ -1251,7 +1283,7 @@ function googleSheets(){
     if(await resolverBurbuja(g.token())){if(socioAlCentro()){$("hh").textContent="Abriendo el backoffice…";irAlBackoffice(true);return}$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
     return}
   lb.hidden=false;
-  ERR.x=g.backErr()==="access_denied"?"No se dio el permiso. Tocá 'Entrar con Google' y aceptá ver y editar las hojas de cálculo.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail que tiene acceso a la planilla Control Imprenta.";
+  ERR.x=g.backErr()==="access_denied"?"No se completó el ingreso con Google. Tocá 'Entrar con Google' y elegí tu Gmail.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail con el que te diste de alta en Netto.";
   $("hh").textContent="Falta entrar con Google";render();
 })().finally(()=>{resolverP(window.nettoBurbuja||null);cerrarEntrada()});
 }
