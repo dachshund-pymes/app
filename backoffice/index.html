@@ -7,8 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Netto · Backoffice</title>
+<script>/* Apariencia (la misma que eligen en la app: netto.tema). Va antes del estilo para que no parpadee. */
+(function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"})();</script>
 <link rel="icon" href="../icon-192.png">
 <style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#0f0b1a);--card:light-dark(#ffffff,#181127);--ink:light-dark(#16121f,#f3f0fa);--mute:light-dark(#5b5670,#a9a3bd);--line:light-dark(#e6e2ef,#2a2340);--vi:#6D28D9;--vi2:light-dark(#ede7fb,#2a1d4d);--red:light-dark(#DC2626,#f87171);--grn:light-dark(#059669,#34d399);--amb:light-dark(#D97706,#fbbf24)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -24,6 +27,13 @@ button,.btn{font:inherit;border:0;border-radius:10px;padding:8px 14px;cursor:poi
 button.sec{background:var(--vi2);color:var(--ink)}
 button.chico{padding:4px 10px;font-size:13px}
 header button{background:#fff;color:var(--vi)}
+/* Apariencia: botón en la barra y banda más profunda en oscuro */
+header button.tema{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+header button.tema:hover{background:rgba(255,255,255,.26)}
+header button.tema:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:600px){header button.tema .tx{display:none}}
+:root[data-theme=dark] header{background:linear-gradient(120deg,#22113f,#3b1a7a 60%,#4c1d95)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header{background:linear-gradient(120deg,#22113f,#3b1a7a 60%,#4c1d95)}}
 button:disabled{opacity:.5;cursor:default}
 main{max-width:1100px;margin:0 auto;padding:16px}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
@@ -165,8 +175,15 @@ header button.home:hover .logo{transform:rotate(-8deg) scale(1.06)}.logo{transit
   <span class="sp"></span>
   <span class="who" id="who"></span>
   <button id="login" hidden>Entrar con Google</button>
+  <button id="tema" type="button" class="tema"></button>
   <button id="salir" hidden>Salir</button>
 </header>
+<script>/* Apariencia: cada toque pasa a la siguiente (Automático → Fondo blanco → Oscuro). Se comparte con la app en este dispositivo. */
+(function(){var O=[["auto","◐","Automático"],["claro","☀","Fondo blanco"],["oscuro","☾","Oscuro"]],b=document.getElementById("tema");
+function act(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}for(var i=0;i<O.length;i++)if(O[i][0]===t)return i;return 0}
+function pinta(){var o=O[act()];b.innerHTML="";var s=document.createElement("span");s.setAttribute("aria-hidden","true");s.textContent=o[1];var x=document.createElement("span");x.className="tx";x.textContent=o[2];b.appendChild(s);b.appendChild(x);b.title="Apariencia: "+o[2]+" (tocá para cambiar)";b.setAttribute("aria-label",b.title)}
+b.onclick=function(){var o=O[(act()+1)%O.length];try{if(o[0]==="auto")localStorage.removeItem("netto.tema");else localStorage.setItem("netto.tema",o[0])}catch(e){}var h=document.documentElement;if(o[0]==="auto")delete h.dataset.theme;else h.dataset.theme=o[0]==="claro"?"light":"dark";pinta()};
+pinta()})();</script>
 <main id="app"><div class="msg">Cargando…</div></main>
 <div id="toast"></div>
 
