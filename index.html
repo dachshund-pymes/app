@@ -12,7 +12,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-13.4">
+<meta name="netto-version" content="2026-12-21.1">
+<script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
+(function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
+  var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -23,8 +26,21 @@
    COLOUR violeta #6D28D9, fondo claro/oscuro, rojo deuda, ámbar atención, verde cobrado
    TYPE Archivo + Inter
    LAYOUT barra inferior Inicio · Trabajos · + Nuevo · Plata · Pagos (+ Clientes); contenido centrado hasta 1100px */
-:root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#0f0b1a);--card:light-dark(#ffffff,#181127);--ink:light-dark(#16121f,#f3f0fa);--mute:light-dark(#5b5670,#a9a3bd);--line:light-dark(#e6e2ef,#2a2340);--vi:#6D28D9;--vi2:light-dark(#ede7fb,#2a1d4d);--red:light-dark(#DC2626,#f87171);--amb:light-dark(#D97706,#fbbf24);--grn:light-dark(#059669,#34d399);--blu:light-dark(#2563EB,#60a5fa)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#0f0b1a);--card:light-dark(#ffffff,#181127);--ink:light-dark(#16121f,#f3f0fa);--mute:light-dark(#5b5670,#a9a3bd);--line:light-dark(#e6e2ef,#2a2340);--vi:#6D28D9;--vi2:light-dark(#ede7fb,#2a1d4d);--red:light-dark(#DC2626,#f87171);--amb:light-dark(#D97706,#fbbf24);--grn:light-dark(#059669,#34d399);--blu:light-dark(#2563EB,#60a5fa);--vit:light-dark(#6D28D9,#c4b5fd);--topbg:#6D28D9}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=dark]{--topbg:linear-gradient(160deg,#3b1a7a,#22113f)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--topbg:linear-gradient(160deg,#3b1a7a,#22113f)}}
+/* Apariencia: --vit es el violeta para textos (en oscuro, más claro para que se lea) y --topbg la banda de arriba */
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f6f4fb;--card:#fff;--ink:#16121f;--mute:#5b5670;--line:#e6e2ef;--vi2:#ede7fb;--red:#DC2626;--amb:#D97706;--grn:#059669;--blu:#2563EB;--vit:#6D28D9;--topbg:#6D28D9}}
+.top{background:#6D28D9;background:var(--topbg)}
+.tema{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.tema button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:13px}
+.tema button[aria-pressed=true]{border-color:var(--vi);box-shadow:0 0 0 2px color-mix(in srgb,var(--vi) 35%,transparent);color:var(--vit)}
+.tema button:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+.tema i{display:block;width:100%;max-width:74px;height:46px;border-radius:9px;border:1px solid var(--line);overflow:hidden;background:linear-gradient(#6D28D9 0 34%,#f6f4fb 34%)}
+.tema i::after{content:"";display:block;margin:20px 8px 0;height:12px;border-radius:4px;background:#fff;box-shadow:0 0 0 1px #e6e2ef}
+.tema .os{background:linear-gradient(#3b1a7a 0 34%,#0f0b1a 34%)}.tema .os::after{background:#181127;box-shadow:0 0 0 1px #2a2340}
+.tema .au{background:linear-gradient(90deg,transparent 50%,#0f0b1a 50%),linear-gradient(#6D28D9 0 34%,#f6f4fb 34%)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -32,7 +48,7 @@ h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-he
 button,input,select,textarea{font:inherit;color:inherit}
 .pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1100px;margin:0 auto}
-.top{background:var(--vi);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:22px}
+.top{color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:22px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif}
 .logo{width:36px;height:36px;border-radius:11px;background:#fff;color:var(--vi);display:grid;place-items:center;flex:none}
@@ -80,7 +96,7 @@ h2{font-size:22px;font-weight:800}
 .row:first-child{border-top:0}
 .row .a{font-weight:600;overflow-wrap:anywhere}.row .b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .row .c{grid-column:1/-1;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.row.clk{cursor:pointer}.row.clk:hover .a{color:var(--vi)}
+.row.clk{cursor:pointer}.row.clk:hover .a{color:var(--vit)}
 .bar2{grid-column:1/-1;height:10px;border-radius:5px;background:var(--vi2)}.bar2 i{display:block;height:100%;border-radius:5px;background:var(--vi)}
 .todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:10px}
 .it{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);cursor:pointer;text-align:left;width:100%}
@@ -97,7 +113,7 @@ h2{font-size:22px;font-weight:800}
 .nav .in{display:flex;gap:2px;width:100%;max-width:640px}
 .nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:600}
 .nav a svg{width:22px;height:22px}
-.nav a.on{color:var(--vi);background:var(--vi2)}
+.nav a.on{color:var(--vit);background:var(--vi2)}
 .nav a.plus span.p{width:44px;height:44px;margin-top:-18px;border-radius:14px;background:var(--vi);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px color-mix(in srgb,var(--vi) 40%,transparent)}
 .ov{position:fixed;inset:0;background:rgba(10,6,20,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
@@ -123,7 +139,7 @@ textarea.in2{min-height:72px}
 .fil-s{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--mute);flex:1 1 120px}
 .fil-s select,.fil-s input{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;color:var(--ink);width:100%}
 .fil-s select:disabled{opacity:.5}
-.fil-b,.fil-x{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--vi);background:var(--card);color:var(--vi);font-weight:600;font-size:14px;cursor:pointer;flex:none}
+.fil-b,.fil-x{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--vi);background:var(--card);color:var(--vit);font-weight:600;font-size:14px;cursor:pointer;flex:none}
 .fil-b.on{background:var(--vi);color:#fff}.fil-x{border-color:var(--line);color:var(--mute)}
 .fil-n{margin:0 0 10px}
 .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
@@ -209,7 +225,7 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 }
 .in2[readonly]{opacity:.7;cursor:not-allowed}
 .fixo{display:flex;gap:8px;align-items:flex-end}.fixo .fl{flex:1}
-.lg .lnk{background:none;border:0;color:var(--vi);font-weight:600;cursor:pointer;padding:10px 0 0;font-size:14px}
+.lg .lnk{background:none;border:0;color:var(--vit);font-weight:600;cursor:pointer;padding:10px 0 0;font-size:14px}
 /* Chat de Netto: botón abajo a la derecha y ventana compacta */
 .nc-btn{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:25;width:58px;height:58px;border-radius:50%;border:0;background:var(--vi);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px color-mix(in srgb,var(--vi) 45%,transparent),0 2px 6px rgba(0,0,0,.2)}
 .nc-btn svg{width:30px;height:30px}.nc-btn:focus-visible{outline:3px solid var(--vi);outline-offset:3px}
@@ -226,21 +242,21 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .nc-m.u{align-self:flex-end;background:var(--vi);color:#fff;border-bottom-right-radius:4px}
 .nc-m.esc{color:var(--mute);font-style:italic}
 .nc-card{align-self:stretch;background:var(--card);border:1.5px solid var(--vi);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
-.nc-card h4{margin:0;font:700 15px Archivo,sans-serif;color:var(--vi)}
+.nc-card h4{margin:0;font:700 15px Archivo,sans-serif;color:var(--vit)}
 .nc-card label{display:flex;flex-direction:column;gap:3px;font-weight:600;color:var(--mute);font-size:12px;min-width:0}
 .nc-card input:not([type=checkbox]),.nc-card select{min-height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font:inherit;font-size:16px;color:inherit;width:100%;box-sizing:border-box}
 .nc-card .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nc-card label.chk{flex-direction:row;align-items:center;gap:8px;color:inherit;font-size:13px}.nc-card label.chk input{width:18px;height:18px;accent-color:var(--vi)}
-.nc-card .sub{margin:0;color:var(--mute);font-size:12px}.nc-card .er{color:#b42318;font-size:12px}.nc-card .er:empty{display:none}
+.nc-card .sub{margin:0;color:var(--mute);font-size:12px}.nc-card .er{color:var(--red);font-size:12px}.nc-card .er:empty{display:none}
 .nc-card .acts{display:flex;gap:8px}.nc-card .acts button{flex:1;min-height:40px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;border:1.5px solid var(--vi)}
-.nc-card .ok{background:var(--vi);color:#fff}.nc-card .no{background:var(--card);color:var(--vi)}
+.nc-card .ok{background:var(--vi);color:#fff}.nc-card .no{background:var(--card);color:var(--vit)}
 .nc-card.hecho{opacity:.7;border-color:var(--line)}
 .nc-sug{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:var(--bg)}
-.nc-sug button{border:1px solid var(--vi);color:var(--vi);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer}
+.nc-sug button{border:1px solid var(--vi);color:var(--vit);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .nc-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
 .nc-in input{flex:1;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
 .nc-in button{width:42px;height:42px;border-radius:12px;border:0;background:var(--vi);color:#fff;cursor:pointer;display:grid;place-items:center}.nc-in button svg{width:20px;height:20px}
-.nc-in .nc-adj{background:var(--bg);color:var(--vi);border:1px solid var(--line);flex:none}
+.nc-in .nc-adj{background:var(--bg);color:var(--vit);border:1px solid var(--line);flex:none}
 .nc-in #ncMic.on{background:var(--red);color:#fff;border-color:var(--red);animation:pnPulsoMic 1.4s ease-out infinite}
 @keyframes pnPulsoMic{0%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}70%{box-shadow:0 0 0 10px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
 .nc-in button{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.nc-in button svg{pointer-events:none}
@@ -293,7 +309,7 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
 .sin-chat #ncBtn,.sin-chat #ncWin{display:none!important}
 .sin-entrenar #ncAdj{display:none!important}
 .bsel{margin-top:10px;max-width:100%;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:inherit;backdrop-filter:blur(6px);cursor:pointer}
-.bsel option{color:#111}
+.bsel option{color:var(--ink);background:var(--card)}
 /* ==== SOCIOS DENTRO DE UNA BURBUJA: barra "Solo socios" (el cliente no la ve) ==== */
 .socio{position:relative;z-index:2;background:#1e1236;color:#fff;font-size:14px;border-bottom:3px solid #f59e0b}
 .socio .wrap{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-top:10px;padding-bottom:10px}
@@ -1207,11 +1223,22 @@ function perfil(){
     +'<label class="fl">Teléfono<small>'+(p.telefonoValidado?"Validado por WhatsApp":"Sin validar: se valida cuando escribas por primera vez al WhatsApp de Netto")+'</small><input class="in2" value="'+esc(p.telefono||"")+'" readonly aria-readonly="true"></label>'
     +'<button type="button" class="lnk" id="pfSol">Solicitar edición del Gmail o del teléfono</button>'
     +(p.burbuja?'<div class="demo">Burbuja '+esc(p.cliente_id)+(p.rol==="AUDITOR"?' · entrás como socio de Netto':p.rol==="OPERADOR"?' · entrás como operador':'')+'</div>':p.modoPrueba?'<div class="demo">Modo prueba: este perfil está guardado solo en este navegador.</div>':"")
+    +'<div class="fl" role="group" aria-labelledby="pfTemaL"><span id="pfTemaL">Apariencia</span><small>Se aplica al instante y queda guardada en este dispositivo.</small><div class="tema">'
+    +TEMAS.map(([k,nom,cl])=>'<button type="button" data-tema="'+k+'" aria-pressed="'+(temaActual()===k)+'"><i class="'+cl+'" aria-hidden="true"></i>'+nom+'</button>').join("")+'</div></div>'
     +'<div class="acts"><button class="btn" type="submit">Guardar cambios</button></div>',
     async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due");
       if(c.length<2)return"Escribí el nombre del comercio.";if(d.length<3)return"Escribí el nombre y apellido del dueño.";
       const n={...p,comercio:p.burbuja?p.comercio:c,dueno:d,editado:new Date().toISOString()};await guardar(n);document.querySelector(".lg").remove();estado(n);toast2("Cambios guardados.");return""},true);
-  $("pfSol").onclick=()=>solicitar(p)}
+  $("pfSol").onclick=()=>solicitar(p);
+  document.querySelectorAll(".tema button").forEach(b=>b.onclick=()=>{temaPoner(b.dataset.tema);
+    document.querySelectorAll(".tema button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))})}
+
+/* Apariencia: automática (la del teléfono o la compu), fondo blanco u oscura. Se guarda en este dispositivo (netto.tema). */
+const TEMAS=[["auto","Automático","au"],["claro","Fondo blanco","cl"],["oscuro","Oscuro","os"]];
+function temaActual(){try{const t=localStorage.getItem("netto.tema");return t==="claro"||t==="oscuro"?t:"auto"}catch(e){return"auto"}}
+function temaPoner(t){try{t==="auto"?localStorage.removeItem("netto.tema"):localStorage.setItem("netto.tema",t)}catch(e){}
+  const h=document.documentElement;if(t==="claro")h.dataset.theme="light";else if(t==="oscuro")h.dataset.theme="dark";else delete h.dataset.theme;
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=h.dataset.theme==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)?"#3b1a7a":"#6D28D9"}
 
 function solicitar(p){
   caja('<div class="stp">Pedido a los socios de Netto</div><h3>Solicitar edición</h3><p>El Gmail y el teléfono identifican a tu comercio en la app y en WhatsApp, por eso los cambia un socio de Netto.</p>'
