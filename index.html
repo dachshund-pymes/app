@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.2">
+<meta name="netto-version" content="2026-12-21.3">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -478,7 +478,7 @@ async function resolverBurbuja(tok){
   if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
   ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
   $("hh").textContent="Sin burbuja todavía";return false}
-const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:H500",L:"Clientes!A1:C800"};
+const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:J500",L:"Clientes!A1:C800"};
 const SERV=["Talonarios","Sellos automáticos","Recambio de goma de sello","Etiquetas y rótulos","Remitos y facturas","Tarjetas personales","Impresión digital","Diseño","Troquelado","Otros"];
 const EST=["Presupuestado","En producción","Listo para retirar","Entregado","Cancelado"];
 const CAT_IN=["Seña","Cobro de trabajo","Otro ingreso"],CAT_OUT=["Papel e insumos","Tercerizados","Alquiler","Servicios (luz, internet)","Impuestos","Sueldos","Mantenimiento","Retiro del dueño","Otros gastos"];
@@ -499,6 +499,17 @@ const dmy=d=>d?d.toLocaleDateString("es-AR",{day:"numeric",month:"short"}):"sin 
 const ddmmyyyy=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
 const iso2dmy=s=>{if(!s)return"";const [y,m,d]=s.split("-");return d+"/"+m+"/"+y};
 const dmy2iso=d=>d?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):"";
+/* Pagos fijos: columnas I "Tipo" (Fijo/Eventual) y J "Repetir" ("Siempre" o la cantidad de meses) de Vencimientos.
+   Fijo por N meses: se cargan las N cuotas de una vez. Fijo siempre: al marcarlo pagado se agenda solo el del mes siguiente. */
+const sumarMes=(d,k)=>{const y=d.getFullYear(),m=d.getMonth()+k,u=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(d.getDate(),u))};
+const repTxt=v=>v.tipo!=="Fijo"?"Eventual":v.rep==="Siempre"?"Fijo · todos los meses":"Fijo · "+v.rep+" meses";
+async function cabVen(){const r=await call("get_values",{spreadsheetId:SID,range:"Vencimientos!I1:J1"},{cache:false});const h=r.payload?.values?.[0]||[];if(String(h[0]??"").trim()!=="Tipo"||String(h[1]??"").trim()!=="Repetir")await call("update_values",{spreadsheetId:SID,range:"Vencimientos!I1:J1",values:[["Tipo","Repetir"]]})}
+async function siguienteFijo(v){
+  if(v.tipo!=="Fijo"||v.rep!=="Siempre"||!v.d)return false;
+  const prox=sumarMes(v.d,1);
+  const ya=model().ven.some(x=>x._r!==v._r&&x.con===v.con&&x.est==="Pendiente"&&x.d&&x.d>v.d);if(ya)return false;
+  await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",ddmmyyyy(prox),v.monto?Number(v.monto):"","","Pendiente",v.notas||"","Fijo","Siempre"]]});return prox;
+}
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>b.toString(16).padStart(2,"0")).join("");
 function rows(p){const v=p&&(p.values||p.payload?.values);if(!Array.isArray(v)||!v.length)return[];const h=v[0].map(x=>String(x).trim());const out=[];v.slice(1).forEach((r,i)=>{if(!r.some(c=>String(c).trim()))return;const o=Object.fromEntries(h.map((k,j)=>[k,r[j]??""]));o._r=i+2;out.push(o)});return out}
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
@@ -510,7 +521,7 @@ function model(){
   const jobs=T.map(t=>{const est=String(t["Estado"]).trim(),pr=money(t["Precio"]),nro=String(t["Nro"]).trim(),ent=pd(t["Entrega prometida"]);const conf=!["Presupuestado","Cancelado"].includes(est);const cli=String(t["Cliente"]).trim();
     return{_r:t._r,raw:t,nro,cli,serv:String(t["Servicio"]).trim(),desc:String(t["Descripción"]).trim(),cant:String(t["Cantidad"]).trim(),est,pr,mat:money(t["Costo materiales"]),ter:money(t["Tercerizado"]),notas:String(t["Notas"]).trim(),cob:cob[nro]||0,saldo:conf?Math.max(0,pr-(cob[nro]||0)):0,conf,ent,fecha:pd(t["Fecha"]),wa:wa[cli]||"",atr:!!ent&&ent<today&&["En producción","Listo para retirar"].includes(est)}});
   const caja=C.map(c=>({_r:c._r,d:pd(c["Fecha"]),tipo:String(c["Tipo"]).trim(),cat:String(c["Categoría"]).trim(),nro:String(c["Nro trabajo"]).trim(),quien:String(c["Cliente o proveedor"]).trim(),med:String(c["Medio de pago"]).trim(),imp:money(c["Importe"])}));
-  const ven=V.map(v=>({_r:v._r,con:String(v["Concepto"]).trim(),org:String(v["Organismo"]).trim(),d:pd(v["Vencimiento"]),monto:money(v["Monto"]),cuota:String(v["Cuota"]).trim(),est:String(v["Estado"]).trim()||"Pendiente",notas:String(v["Notas"]).trim()})).filter(v=>v.con);
+  const ven=V.map(v=>({_r:v._r,con:String(v["Concepto"]).trim(),org:String(v["Organismo"]).trim(),d:pd(v["Vencimiento"]),monto:money(v["Monto"]),cuota:String(v["Cuota"]).trim(),est:String(v["Estado"]).trim()||"Pendiente",notas:String(v["Notas"]).trim(),tipo:String(v["Tipo"]??"").trim()||"Eventual",rep:String(v["Repetir"]??"").trim()})).filter(v=>v.con);
   const cli=L.map(c=>({_r:c._r,n:String(c["Cliente"]).trim(),wa:String(c["WhatsApp"]).replace(/\D/g,""),tipo:String(c["Tipo"]).trim()})).filter(c=>c.n);
   const m0=new Date(today.getFullYear(),today.getMonth(),1);const mes=caja.filter(c=>c.d&&c.d>=m0);
   const ent=mes.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),sal=mes.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
@@ -735,14 +746,33 @@ function formCaja(pre){
   if(tipo!=="Ingreso")$("jobw").hidden=true;
 }
 function formVen(v){
-  open('<h3>'+(v?"Editar pago":"Nuevo pago a vencer")+'</h3>'+fld("Qué hay que pagar",inp("con","text",v?.con||""),'Ej: "Plan de pago 8 cuotas", "IVA noviembre"')+
-    fld("Organismo",chips("org",ORG,v?.org))+'<div class="two">'+fld("Vence el",inp("d","date",v?dmy2iso(v.d):""))+fld("Monto ($)",inp("monto","number",v?v.monto:"",'inputmode="decimal" min="0"'))+'</div>'+
-    fld("Cuota",inp("cuota","text",v?.cuota||""),'Ej: "3 de 8"')+fld("Notas",'<textarea class="in2" name="notas">'+esc(v?.notas||"")+'</textarea>'),
+  const tipo0=v?.tipo||"Eventual",rep0=v?.rep||"",dur0=rep0&&rep0!=="Siempre"?"Cantidad de meses":"Siempre";
+  const f=open('<h3>'+(v?"Editar pago":"Nuevo pago a vencer")+'</h3>'+fld("Qué hay que pagar",inp("con","text",v?.con||""),'Ej: "Alquiler", "Plan de pago ARCA", "IVA noviembre"')+
+    fld("Organismo",chips("org",ORG,v?.org))+'<div class="two">'+fld(v?"Vence el":"Primer vencimiento",inp("d","date",v?dmy2iso(v.d):""))+fld("Monto ($)",inp("monto","number",v?v.monto:"",'inputmode="decimal" min="0"'))+'</div>'+
+    fld("¿Es un pago fijo o eventual?",chips("tipo",["Eventual","Fijo"],tipo0),"Fijo: se repite todos los meses (alquiler, cuota, servicio). Eventual: se paga una sola vez.")+
+    '<div id="fijw">'+fld("¿Hasta cuándo?",chips("dur",["Siempre","Cantidad de meses"],dur0),v?"Al editar no se crean ni se borran meses: se cambia solo este pago.":"Siempre: cuando lo marques pagado se agenda solo el del mes siguiente.")+
+    '<div id="mesw">'+fld("¿Cuántos meses?",inp("meses","number",rep0&&rep0!=="Siempre"?rep0:"",'inputmode="numeric" min="2" max="120" step="1"'),v?"":"Se cargan todos los meses de una vez, con su número de cuota.")+'</div></div>'+
+    '<div id="cuow">'+fld("Cuota",inp("cuota","text",v?.cuota||""),'Ej: "3 de 8"')+'</div>'+fld("Notas",'<textarea class="in2" name="notas">'+esc(v?.notas||"")+'</textarea>'),
   async val=>{need(val("con"),"Falta qué hay que pagar.");need(val("d"),"Falta la fecha de vencimiento.");
-    const r=[val("con"),val("org"),iso2dmy(val("d")),val("monto")===""?"":Number(val("monto")),val("cuota"),v?.est||"Pendiente",val("notas")];
-    if(v){await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!B"+v._r+":H"+v._r,values:[r]})}
-    else await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),...r]]});
+    const tipo=val("tipo")||"Eventual",dur=val("dur")||"Siempre",n=Math.floor(Number(val("meses")));
+    let rep="";if(tipo==="Fijo"){if(dur==="Siempre")rep="Siempre";else{need(n>=2&&n<=120,"Poné cuántos meses: entre 2 y 120.");rep=String(n)}}
+    const monto=val("monto")===""?"":Number(val("monto"));
+    if(tipo==="Fijo")await cabVen();
+    if(v){
+      const r=[val("con"),val("org"),iso2dmy(val("d")),monto,val("cuota"),v.est||"Pendiente",val("notas"),tipo,rep];
+      await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!B"+v._r+":J"+v._r,values:[r]});return;
+    }
+    if(tipo==="Fijo"&&rep!=="Siempre"){
+      const d0=new Date(val("d")+"T12:00:00"),filas=[];
+      for(let k=0;k<n;k++)filas.push([uid(),val("con"),val("org"),ddmmyyyy(sumarMes(d0,k)),monto,(k+1)+" de "+n,"Pendiente",val("notas"),"Fijo",rep]);
+      await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:filas});return;
+    }
+    await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),val("con"),val("org"),iso2dmy(val("d")),monto,val("cuota"),"Pendiente",val("notas"),tipo,rep]]});
   });
+  const pinta=()=>{const t=f.querySelector('.chips[name="tipo"]').dataset.val,d=f.querySelector('.chips[name="dur"]').dataset.val;
+    $("fijw").hidden=t!=="Fijo";$("mesw").hidden=!(t==="Fijo"&&d==="Cantidad de meses");$("cuow").hidden=!v&&t==="Fijo"&&d==="Cantidad de meses"};
+  f.addEventListener("change",e=>{if(e.target.closest('.chips[name="tipo"],.chips[name="dur"]'))pinta()});
+  pinta();
 }
 function formCli(){
   open('<h3>Nuevo cliente</h3>'+fld("Nombre",inp("n","text",""))+fld("WhatsApp",inp("wa","tel","",'inputmode="numeric"'),"Formato internacional sin espacios. Ej: 5493624000000")+fld("Tipo",chips("tipo",TIPCLI,"Particular")),
@@ -767,10 +797,10 @@ function detailJob(nro){
 function detailVen(r){
   const v=model().ven.find(x=>x._r===+r);if(!v)return;const s=sem(v);
   const ov=document.createElement("div");ov.className="ov";
-  ov.innerHTML='<div class="sheet"><h3>'+esc(v.con)+'</h3><div class="kv"><span>Estado</span><b><span class="tag '+s[1]+'">'+esc(s[0])+'</span></b><span>Organismo</span><b>'+esc(v.org||"—")+'</b><span>Vence el</span><b>'+esc(v.d?dmy(v.d):"—")+(v.d&&v.est!=="Pagado"?' ('+(days(v.d)<0?"hace "+(-days(v.d))+" d":"en "+days(v.d)+" d")+')':'')+'</b><span>Monto</span><b>'+esc(v.monto?fmt(v.monto):"—")+'</b>'+(v.cuota?'<span>Cuota</span><b>'+esc(v.cuota)+'</b>':'')+(v.notas?'<span>Notas</span><b>'+esc(v.notas)+'</b>':'')+'</div><div class="acts">'+(v.est==="Pendiente"?'<button class="btn g" id="vp">Ya lo pagué</button>':'')+'<button class="btn sec" id="ve">Editar</button><button class="btn sec" id="vx">Cerrar</button></div><div class="err" id="verr"></div></div>';
+  ov.innerHTML='<div class="sheet"><h3>'+esc(v.con)+'</h3><div class="kv"><span>Estado</span><b><span class="tag '+s[1]+'">'+esc(s[0])+'</span></b><span>Organismo</span><b>'+esc(v.org||"—")+'</b><span>Vence el</span><b>'+esc(v.d?dmy(v.d):"—")+(v.d&&v.est!=="Pagado"?' ('+(days(v.d)<0?"hace "+(-days(v.d))+" d":"en "+days(v.d)+" d")+')':'')+'</b><span>Monto</span><b>'+esc(v.monto?fmt(v.monto):"—")+'</b>'+(v.cuota?'<span>Cuota</span><b>'+esc(v.cuota)+'</b>':'')+'<span>Tipo</span><b>'+esc(repTxt(v))+'</b>'+(v.notas?'<span>Notas</span><b>'+esc(v.notas)+'</b>':'')+'</div><div class="acts">'+(v.est==="Pendiente"?'<button class="btn g" id="vp">Ya lo pagué</button>':'')+'<button class="btn sec" id="ve">Editar</button><button class="btn sec" id="vx">Cerrar</button></div><div class="err" id="verr"></div></div>';
   document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#vx").onclick=close;
   ov.querySelector("#ve").onclick=()=>{close();formVen(v)};
-  const vp=ov.querySelector("#vp");if(vp)vp.onclick=async()=>{if(busy)return;busy=true;vp.disabled=true;vp.textContent="Guardando…";try{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});close();toast("Marcado como pagado ✓");await refresh();formCaja({tipo:"Egreso",cat:"Impuestos",quien:v.org,imp:v.monto||""})}catch(err){ov.querySelector("#verr").textContent=werr(err);vp.disabled=false;vp.textContent="Reintentar"}finally{busy=false}};
+  const vp=ov.querySelector("#vp");if(vp)vp.onclick=async()=>{if(busy)return;busy=true;vp.disabled=true;vp.textContent="Guardando…";try{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});const px=await siguienteFijo(v);close();toast(px?"Pagado ✓ · el próximo vence el "+ddmmyyyy(px):"Marcado como pagado ✓");await refresh();formCaja({tipo:"Egreso",cat:"Impuestos",quien:v.org,imp:v.monto||""})}catch(err){ov.querySelector("#verr").textContent=werr(err);vp.disabled=false;vp.textContent="Reintentar"}finally{busy=false}};
 }
 
 /* ---------- conexión con la planilla ---------- */
@@ -783,8 +813,8 @@ window.nettoRegistrar={
   listas:{SERV,EST,CAT_IN,CAT_OUT,MED,ORG,TIPCLI},
   error:e=>werr(e),
   caja:async m=>{await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[m.fecha,m.tipo,m.cat,m.nro||"",m.quien||"",m.med,Number(m.imp),uid(),""]]});await refresh()},
-  vencimiento:async v=>{await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",v.fecha,v.monto===""||v.monto==null?"":Number(v.monto),v.cuota||"","Pendiente",v.notas||""]]});await refresh()},
-  pagarVencimiento:async v=>{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]})},
+  vencimiento:async v=>{await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",v.fecha,v.monto===""||v.monto==null?"":Number(v.monto),v.cuota||"","Pendiente",v.notas||"",v.tipo||"",v.rep||""]]});await refresh()},
+  pagarVencimiento:async v=>{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});const m=model().ven.find(x=>x._r===v._r);if(m)await siguienteFijo(m)},
   trabajo:async t=>{const fresh=await readAll();
     if(!fresh.L.some(c=>String(c["Cliente"]).trim().toLowerCase()===t.cli.toLowerCase()))await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[t.cli,"","Particular"]]});
     const nro=Math.max(0,...fresh.T.map(x=>Number(String(x["Nro"]).trim())||0))+1;
