@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.7">
+<meta name="netto-version" content="2026-12-21.8">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -121,6 +121,9 @@ h2{font-size:22px;font-weight:800}
 .sheet h3{font-size:22px;font-weight:800;margin-bottom:12px}
 .fl{display:block;margin-top:12px;font-size:14px;font-weight:600}
 .fl small{display:block;color:var(--mute);font-weight:400}
+.fl select,.fl textarea{font:inherit}
+.pbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pbs label{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#ddd);border-radius:999px;padding:6px 10px;font-weight:400;font-size:13px;cursor:pointer}.pbs input{margin:0}.pbs label:has(input:checked){border-color:currentColor;font-weight:600}
+textarea.in2{min-height:64px;resize:vertical}
 .in2{width:100%;margin-top:6px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
 textarea.in2{min-height:72px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -1409,6 +1412,9 @@ const BLOQ=()=>[document.querySelector("main"),document.querySelector(".nav"),$(
    Mientras esté vacío, el pedido queda guardado en el navegador (netto.solicitudes) y se avisa que está en modo prueba.
    Con correo: se abre el mail del usuario con el pedido listo para enviar. Con Supabase: guardarlo en una tabla y mandar el mail desde el servidor. */
 const MAIL_SOCIOS="nettopymes@gmail.com";
+/* Preguntas del registro: para saber de antemano a qué se dedica la pyme y qué quiere resolver. */
+const RUBROS=["Comercio / venta de productos","Servicios","Gastronomía","Imprenta / gráfica","Construcción / ferretería","Salud / estética","Agro / campo","Transporte / logística","Otro"];
+const PROBLEMAS=["No sé si estoy ganando plata","Se me pasan vencimientos e impuestos","Me deben y no llevo control de cobros","Mezclo la plata personal con la del negocio","No sé si mis precios cubren los costos","Pierdo mucho tiempo en tareas repetitivas","Desorden en caja y pagos","Otro"];
 let mail=null,enAlta=false,BUR2=null;
 
 /* Encabezado: sin entrar = vacío · entró pero falta registro = "Finalizar registro" resaltado · registrado = nombre del comercio */
@@ -1437,13 +1443,19 @@ function finalizar(){
     +'<label class="fl">Nombre del comercio<input class="in2" name="com" autocomplete="organization" maxlength="60" placeholder="Ej.: Librería del Centro" required></label>'
     +'<label class="fl">Nombre y apellido del dueño<input class="in2" name="due" autocomplete="name" maxlength="60" required></label>'
     +'<label class="fl">Teléfono<small>El que vas a usar para escribir al WhatsApp de Netto. Ej.: 362 4123456</small><input class="in2" name="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required></label>'
-    +'<label class="fl">Rubro<small>Opcional. Ej.: imprenta, kiosco, ferretería</small><input class="in2" name="rub" maxlength="40"></label>'
+    +'<label class="fl">¿A qué se dedica tu comercio?<select class="in2" name="rub" required><option value="">Elegí una opción</option>'+RUBROS.map(r=>'<option>'+esc(r)+'</option>').join("")+'</select></label>'
+    +'<label class="fl">Contanos qué hacen<small>Opcional. Ej.: imprimimos folletos y carteles para comercios</small><input class="in2" name="act" maxlength="120"></label>'
+    +'<div class="fl">¿Qué te gustaría resolver primero?<small>Podés elegir más de una.</small><div class="pbs">'+PROBLEMAS.map(x=>'<label><input type="checkbox" name="pb" value="'+esc(x)+'">'+esc(x)+'</label>').join("")+'</div></div>'
+    +'<label class="fl">Contanos tu problema con tus palabras<small>Opcional, pero nos ayuda a prepararnos antes de hablar con vos.</small><textarea class="in2" name="det" maxlength="800"></textarea></label>'
     +'<p style="margin-top:12px;font-size:13px">Tus datos son solo tuyos y de Netto (Ley 25.326).</p>'
     +'<div class="acts"><button class="btn" type="submit">Finalizar registro</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
     async f=>{const v=n=>f.querySelector('[name="'+n+'"]').value.trim(),c=v("com"),d=v("due"),tel=v("tel");
       if(c.length<2)return"Escribí el nombre del comercio.";if(d.length<3)return"Escribí el nombre y apellido del dueño.";
       if(tel.replace(/\D/g,"").length<8)return"Escribí el teléfono con código de área.";
-      const p={mail,comercio:c,dueno:d,telefono:tel,rubro:v("rub"),telefonoValidado:false,alta:new Date().toISOString(),modoPrueba:DEMO};
+      const pb=[...f.querySelectorAll('[name="pb"]:checked')].map(x=>x.value),det=v("det");
+      if(!v("rub"))return"Elegí a qué se dedica tu comercio.";
+      if(!pb.length&&det.length<5)return"Elegí qué te gustaría resolver o contalo con tus palabras.";
+      const p={mail,comercio:c,dueno:d,telefono:tel,rubro:v("rub"),actividad:v("act"),problemas:pb.join(", "),detalle:det,telefonoValidado:false,alta:new Date().toISOString(),modoPrueba:DEMO};
       await guardar(p);
       if(BUR2){const m=await pedirAlta(p);if(m)return m;document.querySelector(".lg").remove();return""}
       document.querySelector(".lg").remove();estado(p);toast2("¡Listo! Ya podés usar toda la app.");return""},true);
@@ -1451,7 +1463,7 @@ function finalizar(){
 
 /* Alta en el backoffice: el Router anota el comercio en "Altas pendientes" y avisa por mail a los socios. */
 async function pedirAlta(p){
-  let r;try{r=await window.nettoRouter({action:"registrar",access_token:token(),payload:{nombre:p.dueno,comercio:p.comercio,telefono:p.telefono,rubro:p.rubro||""}})}catch(e){return"No se pudo enviar tu alta. Revisá la conexión y probá de nuevo."}
+  let r;try{r=await window.nettoRouter({action:"registrar",access_token:token(),payload:{nombre:p.dueno,comercio:p.comercio,telefono:p.telefono,rubro:p.rubro||"",actividad:p.actividad||"",problemas:p.problemas||"",detalle:p.detalle||""}})}catch(e){return"No se pudo enviar tu alta. Revisá la conexión y probá de nuevo."}
   if(r&&r.status==="YA_REGISTRADO"){location.reload();return""}
   if(!r||!r.ok)return r&&r.error==="TOKEN_INVALIDO"?"Tu ingreso con Google venció. Tocá «Usar otro Gmail» y volvé a entrar.":"No se pudo enviar tu alta ("+((r&&r.error)||"error")+"). Probá de nuevo.";
   enAlta=true;estado(null);enRevision(p);return""}
