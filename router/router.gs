@@ -21,7 +21,8 @@
  *   action "hoja" + cliente_id + op "leer" | "agregar" | "actualizar" + rango ("Caja!A1:I3000") + valores
  *   Solo pestañas de la lista HOJAS. El OPERADOR no ve Caja ni Vencimientos.
  *   Requisito: la cuenta que publica el Router (Maxi) tiene que poder editar la planilla de cada cliente.
- * * Versión 6: el DUEÑO maneja sus operadores desde "Tu perfil" de la app (action "operadores": listar | guardar | baja).
+ *
+ * Versión 6: el DUEÑO maneja sus operadores desde "Tu perfil" de la app (action "operadores": listar | guardar | baja).
  * Cada operador tiene en "Accesos app" la columna "Permisos": los módulos que el dueño le tildó, más "saldos" si puede ver montos.
  * Si "Permisos" está vacía (filas viejas o cargadas desde el backoffice), el operador ve lo mismo que antes.
  *
@@ -42,7 +43,7 @@ const CFG = {
   MODULOS_SOLO_DUENO: ["plata", "pagos"],
   HOJAS: ["Trabajos", "Caja", "Vencimientos", "Clientes", "Agente", "Preguntas"],
   HOJAS_SOLO_DUENO: ["Caja", "Vencimientos"],
-  HOJA_MODULO: { Caja: "plata", Vencimientos: "pagos" } // el operador las usa solo si el dueño le tildó ese módulo,
+  HOJA_MODULO: { Caja: "plata", Vencimientos: "pagos" }, // el operador las usa solo si el dueño le tildó ese módulo
   // Carpeta compartida de los socios: ahí se crean las planillas de las burbujas nuevas
   CARPETA_PLANILLAS: "1tDB1Ijy6V3I-33oMBB72lz7YeCOt9o4q",
   MODULOS_NUEVA: "inicio, trabajos, nuevo, plata, pagos, clientes, chat, agenda",
