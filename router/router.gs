@@ -409,6 +409,10 @@ function preparar_(quien, id) {
       // Moverla a la carpeta compartida necesita el permiso de Drive; si todavía no se dio, queda en el Drive de Maxi
       try { DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(CFG.CARPETA_PLANILLAS)); }
       catch (err) { console.warn("No se pudo mover la planilla a la carpeta: " + err); }
+      // Que la vean y editen los socios (Administradores activos), esté donde esté
+      filas_(bo, "Usuarios").filter(u => /administrador/i.test(u["Rol"]) && activo_(u["Estado"]))
+        .map(u => String(u["Gmail"]).trim()).filter(Boolean)
+        .forEach(g => { try { ss.addEditor(g); } catch (err) { console.warn("No se pudo compartir con " + g + ": " + err); } });
       url = ss.getUrl();
       h.getRange(f + 1, iPl + 1).setValue(url);
       creada = true;
