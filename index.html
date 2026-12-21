@@ -392,7 +392,7 @@ body.nc-full .nc-btn{display:none}
 .tb-k b{font:800 22px Archivo,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-k small{font-size:12px;color:var(--mute);line-height:1.3}
 .tb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19em,100%),1fr));gap:14px;margin-top:14px}
-.tb-card h3{font-size:17px;font-weight:800;margin:0 0 8px}
+.tb-card h3{font-size:17px;font-weight:800;margin:0 0 8px}.tb-card h3+.row{border-top:0}
 .tb-ley{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-bottom:4px}
 .tb-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .tb-svg{width:100%;height:auto;display:block}
@@ -782,7 +782,7 @@ tablero(M){
   const f=FIL.tablero,R=resumenTablero(M,f),per=filTxt(f)==="todo"?"todas las fechas":filTxt(f),P=modOn("plata"),T=modOn("trabajos"),G=modOn("pagos");
   const fechas=[].concat(P?M.caja.map(c=>c.d):[],T?M.jobs.map(j=>j.fecha):[],G?M.ven.map(v=>v.d):[]);
   const k=(l,v,s,c)=>'<div><span>'+esc(l)+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>',K=[];
-  if(P)K.push(k("Entró",fmt(R.ing),R.I.length+(R.I.length===1?" cobro":" cobros"),"var(--grn)"),k("Salió",fmt(R.egr),R.E.length+(R.E.length===1?" gasto":" gastos"),"var(--red)"),k("Quedó",fmt(R.res),R.mar==null?"Sin ingresos en el período":"Margen "+Math.round(R.mar*100)+"%"));
+  if(P)K.push(k("Entró",fmt(R.ing),R.I.length+(R.I.length===1?" cobro":" cobros"),R.ing>0?"var(--grn)":""),k("Salió",fmt(R.egr),R.E.length+(R.E.length===1?" gasto":" gastos"),R.egr>0?"var(--red)":""),k("Quedó",fmt(R.res),R.mar==null?"Sin ingresos en el período":"Margen "+Math.round(R.mar*100)+"%"));
   if(T)K.push(k("Vendí",fmt(R.fac),R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+(R.Jc.length?" · promedio "+fmt(R.tick):"")),k("Falta cobrar",fmt(R.porCob),"De esos trabajos · cobrado "+fmt(R.cobrado),R.porCob>0?"var(--red)":""));
   if(G)K.push(k("Pagos pendientes",fmt(R.pend),"Pagado "+fmt(R.pag)+(R.nVenc?" · "+R.nVenc+(R.nVenc===1?" vencido":" vencidos"):""),R.nVenc?"var(--red)":""));
   const est=STAGES.concat([["Cancelado","Cancelado","var(--line)"]]).map(([e,l,c])=>{const n=R.J.filter(j=>j.est===e).length;return n?'<div class="row"><span class="a"><i class="dot" style="background:'+c+'"></i>'+esc(l)+'</span><span class="b">'+n+'</span></div>':""}).join("");
