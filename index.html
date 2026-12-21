@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.3">
+<meta name="netto-version" content="2026-12-21.4">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -774,6 +774,10 @@ function exportarExcel(){
   const u=URL.createObjectURL(NettoXlsx.libro(hojasTablero(model(),f))),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),8000);toast("Listo: se descargó «"+nombre+"».")}
 document.addEventListener("click",e=>{if(!e.target.closest("[data-xls]"))return;try{exportarExcel()}catch(x){toast("No se pudo armar el Excel. Probá de nuevo.")}});
+/* Para el chat de Netto: los mismos números del Tablero para cualquier período, el Excel y abrir el Tablero en ese período */
+window.nettoTablero={listo:()=>!!(D.C||D.T||D.V),resumen:f=>resumenTablero(model(),f),mod:k=>modOn(k),sinNumeros,fmt,
+  excel:f=>{Object.assign(FIL.tablero,f);try{exportarExcel()}catch(x){toast("No se pudo armar el Excel. Probá de nuevo.")}},
+  ver:f=>{Object.assign(FIL.tablero,f);if(location.hash==="#tablero")render();else location.hash="tablero"}};
 /* ==== FIN TABLERO (la vista está en VIEWS.tablero) ==== */
 
 const VIEWS={
@@ -1538,6 +1542,11 @@ async function preguntar(t){
   await new Promise(r=>setTimeout(r,350));if(!baseLeida)await cargarBase();
   let r;try{r=await responder(t)}catch(e){r={txt:"Tuve un problema para leer tus datos. Probá de nuevo en un rato."}}
   esp.remove();if(r.card){tarjeta(r.card);return}if(r.txt)burbuja(r.txt,"a");if(r.sug)sugerir(r.sug);
+  /* Respuestas del Tablero: Excel del período y abrir el Tablero en ese período */
+  if((r.excel||r.ver)&&window.nettoTablero){const s=$("ncSug"),L=[];
+    if(r.excel)L.push(["Descargar Excel",()=>window.nettoTablero.excel(r.excel)]);
+    if(r.ver)L.push(["Ver en el Tablero",()=>{abrir(false);window.nettoTablero.ver(r.ver)}]);
+    s.innerHTML=L.map(x=>'<button type="button">'+esc(x[0])+'</button>').join("");s.querySelectorAll("button").forEach((b,i)=>b.onclick=L[i][1])}
   if(r.permisoCal){const s=$("ncSug");s.innerHTML='<button type="button">Dar permiso a Google Calendar</button>';s.querySelector("button").onclick=()=>window.nettoRegistrar.pedirCalendario()}}
 
 /* Micrófono del chat: dicta con la voz del navegador (es-AR) y deja el texto para revisar y enviar.
@@ -1606,6 +1615,67 @@ async function excelAlChat(f){
       burbuja("¡Aprendido! Ya podés preguntarme, por ejemplo: «¿"+nuevas[0].tema.replace(/\s*\(.*?\)/g,"")+"?»","a")}
     catch(err){e2.remove();burbuja("No pude guardarlo en tu planilla. Tocá «Actualizar saldos» (si hace falta, volvé a entrar con Google) y probá de nuevo.","a")}}}
 
+/* ===== El agente lee el Tablero =====
+   Entiende el período de la pregunta ("este mes", "noviembre", "el mes pasado", "este año", "2025", "hoy", "esta semana",
+   "los últimos 30 días", "del 1/11 al 15/11", "del 1 al 15 de noviembre", "en total") y responde con los mismos números
+   del Tablero. Si no dice período, usa el mes actual. Ofrece "Descargar Excel" y "Ver en el Tablero" de ese período. */
+function periodoDe(q){
+  const H=hoy0(),y=H.getFullYear(),m=H.getMonth(),R=(a,b,txt)=>({f:{y:"",m:"",r:true,d:aISO(a),h:aISO(b)},txt});
+  const M_=(yy,mm,txt)=>({f:{y:yy,m:mm,r:false,d:"",h:""},txt:txt||"en "+MESES[mm]+" de "+yy});
+  const dm=s=>{const p=s.split("/").map(Number);const d=new Date(p[2]?(p[2]<100?2000+p[2]:p[2]):y,p[1]-1,p[0]);return isNaN(d)||d.getDate()!==p[0]?null:d};
+  let r=q.match(/\b(?:del|desde el|desde)\s+(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s+(?:al|hasta el|hasta)\s+(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/);
+  if(r){const a=dm(r[1]),b=dm(r[2]);if(a&&b&&a<=b)return R(a,b,"del "+aDMY(a)+" al "+aDMY(b))}
+  r=q.match(new RegExp("\\bdel (\\d{1,2}) al (\\d{1,2}) de ("+MESES.join("|")+")(?: de (\\d{4}))?"));
+  if(r){const mi=MESES.indexOf(r[3]),yy=r[4]?+r[4]:(mi>m?y-1:y),a=new Date(yy,mi,+r[1]),b=new Date(yy,mi,+r[2]);if(a<=b)return R(a,b,"del "+aDMY(a)+" al "+aDMY(b))}
+  r=q.match(/\bultim[oa]s?\s+(\d{1,3})\s+dias\b/);if(r&&+r[1]>0)return R(masDias(H,1-r[1]),H,"en los últimos "+r[1]+" días");
+  if(/\bhoy\b/.test(q))return R(H,H,"hoy");
+  if(/\bayer\b/.test(q)){const a=masDias(H,-1);return R(a,a,"ayer")}
+  if(/\bsemana pasada\b/.test(q)){const a=masDias(H,-((H.getDay()+6)%7)-7);return R(a,masDias(a,6),"la semana pasada")}
+  if(/\besta semana\b/.test(q))return R(masDias(H,-((H.getDay()+6)%7)),H,"esta semana");
+  if(/\b(mes pasado|mes anterior|ultimo mes)\b/.test(q)){const d=new Date(y,m-1,1);return M_(d.getFullYear(),d.getMonth(),"el mes pasado ("+MESES[d.getMonth()]+")")}
+  r=q.match(new RegExp("\\b("+MESES.join("|")+")(?:\\s+(?:de\\s+|del\\s+)?(\\d{4}))?\\b"));
+  if(r){const mi=MESES.indexOf(r[1]),yy=r[2]?+r[2]:(mi>m?y-1:y);return M_(yy,mi)}
+  if(/\bano pasado\b/.test(q))return{f:{y:y-1,m:"",r:false,d:"",h:""},txt:"en "+(y-1)};
+  if(/\b(este ano|el ano|en el ano|del ano|anual|en lo que va del ano)\b/.test(q))return{f:{y,m:"",r:false,d:"",h:""},txt:"en "+y};
+  r=q.match(/\b(20\d{2})\b/);if(r)return{f:{y:+r[1],m:"",r:false,d:"",h:""},txt:"en "+r[1]};
+  if(/\b(en total|historico|siempre|desde el principio|desde que empece|todo el tiempo|de todo|completo)\b/.test(q))return{f:{y:"",m:"",r:false,d:"",h:""},txt:"en total"};
+  return M_(y,m,"este mes")}
+/* Período anterior equivalente (para comparar): mes → mes anterior; año → año anterior */
+function periodoAnterior(f){if(f.r||f.y==="")return null;if(f.m==="")return{f:{y:f.y-1,m:"",r:false,d:"",h:""},txt:String(f.y-1)};
+  const d=new Date(f.y,f.m-1,1);return{f:{y:d.getFullYear(),m:d.getMonth(),r:false,d:"",h:""},txt:MESES[d.getMonth()]}}
+function tableroResp(q,has){
+  const TB=window.nettoTablero;if(!TB||!TB.listo())return null;
+  /* Lo de deudas de hoy, vencimientos próximos, atrasos, trabajos en curso y consejos lo responden las reglas de siempre */
+  const excel=has("excel","descarg","exportar","bajame");
+  if(!excel&&has("deb","deuda","vence","venc","atras","demor","en curso","consejo","recomend"))return null;
+  if(TB.sinNumeros())return{txt:"Tu usuario no tiene permiso para ver los números del comercio."};
+  const P=periodoDe(q),f=P.f,per=P.txt,R=TB.resumen(f),F=TB.fmt,pl=TB.mod("plata"),tr=TB.mod("trabajos"),pg=TB.mod("pagos");
+  const pct=(v,t)=>t>0?" ("+Math.round(v/t*100)+"%)":"",top=(L,t)=>L.slice(0,4).map(([k,v])=>"• "+k+": "+F(v)+pct(v,t)).join("\n")+(L.length>4?"\n…y "+(L.length-4)+" más (están en el Excel).":"");
+  const out=txt=>({txt,excel:f,ver:f}),Per=per.charAt(0).toUpperCase()+per.slice(1);
+  if(excel)return out("Listo: te armo el Excel "+(per==="en total"?"con todo":per.replace(/^en /,"de "))+", con un resumen y el detalle de "+[pl?"movimientos":"",tr?"trabajos":"",pg?"pagos":"",tr&&TB.mod("clientes")?"clientes":""].filter(Boolean).join(", ")+". Tocá «Descargar Excel».");
+  if(pl&&has("en que gaste","gaste","gastos","gasto mas","se fue la plata","egreso","en que se fue"))
+    return out(R.E.length?Per+" gastaste "+F(R.egr)+" en "+R.E.length+(R.E.length===1?" gasto":" gastos")+":\n"+top(R.gastos,R.egr):"No tengo gastos registrados "+per+".");
+  if(pl&&has("como me pag","medio de pago","medios de pago","como cobr","con que me pag","como me abon"))
+    return out(R.I.length?Per+" entraron "+F(R.ing)+" así:\n"+top(R.medios,R.ing):"No entró plata "+per+".");
+  if(tr&&has("mejor cliente","mejores clientes","quien me compr","quien compr","quienes compr","cliente que mas","clientes que mas"))
+    return out(R.clis.length?"Tus mejores clientes "+per+" (por lo que compraron):\n"+top(R.clis,R.fac):"No hubo trabajos confirmados "+per+".");
+  if(tr&&has("que vendi","que se vende","que vendo","que mas vend","mas vendi","lo que mas","servicio","producto"))
+    return out(R.serv.length?Per+" vendiste "+F(R.fac)+" en "+R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+":\n"+top(R.serv,R.fac):"No hubo trabajos confirmados "+per+".");
+  if(tr&&has("promedio","ticket"))return out(R.Jc.length?Per+" cada trabajo te dejó en promedio "+F(R.tick)+" ("+R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+", "+F(R.fac)+" en total).":"No hubo trabajos confirmados "+per+".");
+  if(pl&&has("margen","gane","ganancia","rentab","cuanto me quedo","que me quedo","cuanto quedo"))
+    return out(R.ing||R.egr?Per+" entró "+F(R.ing)+" y salió "+F(R.egr)+": "+(R.res>=0?"te quedaron ":"estás en ")+F(R.res)+(R.mar!=null?" (margen "+Math.round(R.mar*100)+"%).":"."):"No hay movimientos "+per+".");
+  if(has("cuanto entro","cuanto cobre","ingres","factur","cuanto vendi","cuanto gane"))
+    return out([pl?Per+" entraron "+F(R.ing)+" ("+R.I.length+(R.I.length===1?" cobro":" cobros")+").":"",tr?"Vendiste "+F(R.fac)+" en trabajos cargados "+per+(R.porCob>0?"; de eso falta cobrar "+F(R.porCob):"")+".":""].filter(Boolean).join("\n"));
+  const resumen=has("como vengo","como vine","como me fue","como me va","como estoy","como ando","resumen","balance","resultado","tablero","numeros","cifras","compar","contra el","versus"," vs ","plata","caja","entro","salio","vendi","venta")||/\b(mes|ano|semana)\b/.test(q);
+  if(!resumen&&P.txt==="este mes")return null;
+  const L=[];
+  if(pl)L.push("• Entró "+F(R.ing)+" y salió "+F(R.egr)+": "+(R.res>=0?"quedaron ":"estás en ")+F(R.res)+(R.mar!=null?" (margen "+Math.round(R.mar*100)+"%)":"")+".");
+  if(tr)L.push("• Vendiste "+F(R.fac)+" en "+R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+(R.porCob>0?"; falta cobrar "+F(R.porCob):"")+".");
+  if(pg&&R.V.length)L.push("• Pagos que vencen "+per+": "+F(R.pend)+" pendientes"+(R.nVenc?" ("+R.nVenc+(R.nVenc===1?" vencido)":" vencidos)"):"")+(R.pag?" y "+F(R.pag)+" ya pagados":"")+".");
+  if(pl&&R.gastos.length)L.push("• Donde más gastaste: "+R.gastos[0][0]+" ("+F(R.gastos[0][1])+").");
+  const A=pl&&periodoAnterior(f);if(A){const R2=TB.resumen(A.f);if(R2.ing||R2.egr){const d=R.res-R2.res;L.push("• Contra "+A.txt+" (quedaron "+F(R2.res)+"): "+(d===0?"igual.":(d>0?F(d)+" más.":F(-d)+" menos.")))}}
+  return out(Per+":\n"+L.join("\n")+(pl&&R.res<0?"\nSalió más de lo que entró. ¿Querés un consejo?":""))}
+
 async function responder(t){
   const q=N(t),pal=q.split(/[^a-z0-9ñ]+/).filter(w=>w.length>2);
   // 0) Lo que el cliente le cuenta para registrar (ingreso, gasto, pago a vencer, cobro, trabajo, cliente): se propone y él confirma
@@ -1621,11 +1691,12 @@ async function responder(t){
     if(mejor&&pts>=2)return{txt:String(mejor["Respuesta"]).trim()}}
   const has=(...w)=>w.some(x=>q.includes(x));
   if(has("hola","buen dia","buenas","buenos")&&q.length<25)return{txt:"¡Hola! ¿En qué te ayudo?",sug:["¿Cómo vengo este mes?","¿Cuánto me deben?"]};
-  if(has("ayuda","que podes","que sabes","que haces"))return{txt:"Por ahora te puedo decir:\n• Cómo venís este mes (lo que entró y salió)\n• Cuánto te deben y quiénes\n• Qué pagos vencen pronto\n• Qué trabajos están atrasados o en curso\n• Los datos de tu perfil\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí hoy 150.000 a Tanza por transferencia» → ingreso\n• «Pagué 30 mil de luz» → gasto\n• «El 20/12 vence el IVA, 80.000» → pago a vencer, y lo agendo en tu Google Calendar\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga 50.000 el viernes» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n• «Nuevo cliente: Tanza» → cliente\nLo que no sé, se lo paso a un socio de Netto.",sug:["Vendí hoy 150.000","Conectar Google Calendar"]};
+  if(has("ayuda","que podes","que sabes","que haces"))return{txt:"Por ahora te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «este año», «del 1/11 al 15/11», «los últimos 30 días»), comparado con el anterior\n• En qué gastaste, qué vendiste más, tus mejores clientes y cómo te pagaron\n• Te armo el Excel del período («pasame el Excel de noviembre»)\n• Cuánto te deben y quiénes\n• Qué pagos vencen pronto\n• Qué trabajos están atrasados o en curso\n• Los datos de tu perfil\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí hoy 150.000 a Tanza por transferencia» → ingreso\n• «Pagué 30 mil de luz» → gasto\n• «El 20/12 vence el IVA, 80.000» → pago a vencer, y lo agendo en tu Google Calendar\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga 50.000 el viernes» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n• «Nuevo cliente: Tanza» → cliente\nLo que no sé, se lo paso a un socio de Netto.",sug:["Vendí hoy 150.000","Conectar Google Calendar"]};
   if(has("dueno","perfil","mis datos","telefono","gmail","correo","mail"))return{txt:"Tu perfil:\n• Comercio: "+chatP.comercio+"\n• Dueño: "+chatP.dueno+"\n• Gmail: "+chatP.mail+"\n• Teléfono: "+(chatP.telefono||"—")+(chatP.telefonoValidado?"":" (sin validar)")+"\nEl comercio y el dueño los cambiás tocando el nombre arriba; el Gmail y el teléfono, con «Solicitar edición»."};
   const X=window.nettoDatos?window.nettoDatos():null;
-  const pideNum=has("deb","deuda","cobrar","cobro","mes","vengo","vendi","venta","gan","resultado","plata","caja","entro","salio","gasto","vence","venc","pagar","pago","impuesto","atras","demor","curso","trabajo","pedido","consejo","recomend");
+  const pideNum=has("deb","deuda","cobrar","cobro","mes","vengo","vendi","venta","gan","resultado","plata","caja","entro","salio","gasto","gaste","vence","venc","pagar","pago","impuesto","atras","demor","curso","trabajo","pedido","consejo","recomend","excel","descarg","exportar","margen","promedio","resumen","tablero","como me fue","mejor cliente","factur","ingres")||/\b(ano|semana)\b/.test(q);
   if(pideNum&&(!X||!X.listo))return{txt:"Todavía no pude leer tu planilla. Tocá «Actualizar saldos» arriba (si hace falta, volvé a entrar con Google) y preguntame de nuevo."};
+  if(X&&X.listo){const tb=tableroResp(q,has);if(tb)return tb}
   if(X&&X.listo){const {M,fmt,dmy,days}=X;
     if(has("deb","deuda","cobrar","cobro","saldo")){const d=M.jobs.filter(j=>j.saldo>0).sort((a,b)=>b.saldo-a.saldo);const tot=d.reduce((a,j)=>a+j.saldo,0);
       if(!d.length)return{txt:"Nadie te debe nada. 👍"};
