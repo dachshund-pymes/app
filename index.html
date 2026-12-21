@@ -544,18 +544,32 @@ async function siguienteFijo(v){
   await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",ddmmyyyy(prox),v.monto?Number(v.monto):"","","Pendiente",v.notas||"","Fijo","Siempre"]]});return prox;
 }
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>b.toString(16).padStart(2,"0")).join("");
+/* WhatsApp: acepta el número como lo escribe cualquiera ("362 15 412-3456", "0362 4123456", "+54 9 362...")
+   y lo deja como lo pide wa.me (549 + característica + número). Si no parece un celular argentino, lo deja como vino. */
+function waAR(x){let d=String(x??"").replace(/\D/g,"");if(!d)return"";const orig=d;
+  if(d.startsWith("00"))d=d.slice(2);
+  if(d.startsWith("54")){d=d.slice(2);if(d[0]==="9")d=d.slice(1)}
+  if(d[0]==="0")d=d.slice(1);
+  d=d.replace(/^(\d{2,4})15(\d{6,8})$/,"$1$2");
+  return d.length===10?"549"+d:orig}
+/* Para un cobro: a qué trabajo corresponde. Primero "trabajo 2" o "#2" en lo que dijo; si no, el único trabajo
+   con saldo de ese cliente; si no, el único trabajo cuyo saldo es justo ese importe. Si hay dudas, ninguno. */
+function trabajoDelCobro(quien,imp,frase){try{const J=model().jobs.filter(j=>j.saldo>0);
+  const m=String(frase||"").match(/(?:trabajo|pedido|#)\s*(?:n(?:ro|°|º)?\.?\s*)?(\d{1,6})\b/i);if(m&&J.some(j=>j.nro===m[1]))return m[1];
+  const q=String(quien||"").trim().toLowerCase();if(q){const c=J.filter(j=>j.cli.toLowerCase()===q);if(c.length===1)return c[0].nro}
+  if(imp>0){const c=J.filter(j=>Math.abs(j.saldo-imp)<0.5);if(c.length===1)return c[0].nro}}catch(e){}return""}
 function rows(p){const v=p&&(p.values||p.payload?.values);if(!Array.isArray(v)||!v.length)return[];const h=v[0].map(x=>String(x).trim());const out=[];v.slice(1).forEach((r,i)=>{if(!r.some(c=>String(c).trim()))return;const o=Object.fromEntries(h.map((k,j)=>[k,r[j]??""]));o._r=i+2;out.push(o)});return out}
 function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200)}
 
 function model(){
   const T=D.T||[],C=D.C||[],V=D.V||[],L=D.L||[];
   const cob={};C.forEach(c=>{if(String(c["Tipo"]).trim()==="Ingreso"){const k=String(c["Nro trabajo"]).trim();if(k)cob[k]=(cob[k]||0)+money(c["Importe"])}});
-  const wa={};L.forEach(c=>{const n=String(c["WhatsApp"]).replace(/\D/g,"");if(n.length>=10)wa[String(c["Cliente"]).trim()]=n});
+  const wa={};L.forEach(c=>{const n=waAR(c["WhatsApp"]);if(n.length>=12)wa[String(c["Cliente"]).trim()]=n});
   const jobs=T.map(t=>{const est=String(t["Estado"]).trim(),pr=money(t["Precio"]),nro=String(t["Nro"]).trim(),ent=pd(t["Entrega prometida"]);const conf=!["Presupuestado","Cancelado"].includes(est);const cli=String(t["Cliente"]).trim();
     return{_r:t._r,raw:t,nro,cli,serv:String(t["Servicio"]).trim(),desc:String(t["Descripción"]).trim(),cant:String(t["Cantidad"]).trim(),est,pr,mat:money(t["Costo materiales"]),ter:money(t["Tercerizado"]),notas:String(t["Notas"]).trim(),cob:cob[nro]||0,saldo:conf?Math.max(0,pr-(cob[nro]||0)):0,conf,ent,fecha:pd(t["Fecha"]),wa:wa[cli]||"",atr:!!ent&&ent<today&&["En producción","Listo para retirar"].includes(est)}});
   const caja=C.map(c=>({_r:c._r,d:pd(c["Fecha"]),tipo:String(c["Tipo"]).trim(),cat:String(c["Categoría"]).trim(),nro:String(c["Nro trabajo"]).trim(),quien:String(c["Cliente o proveedor"]).trim(),med:String(c["Medio de pago"]).trim(),imp:money(c["Importe"])}));
   const ven=V.map(v=>({_r:v._r,con:String(v["Concepto"]).trim(),org:String(v["Organismo"]).trim(),d:pd(v["Vencimiento"]),monto:money(v["Monto"]),cuota:String(v["Cuota"]).trim(),est:String(v["Estado"]).trim()||"Pendiente",notas:String(v["Notas"]).trim(),tipo:String(v["Tipo"]??"").trim()||"Eventual",rep:String(v["Repetir"]??"").trim()})).filter(v=>v.con);
-  const cli=L.map(c=>({_r:c._r,n:String(c["Cliente"]).trim(),wa:String(c["WhatsApp"]).replace(/\D/g,""),tipo:String(c["Tipo"]).trim()})).filter(c=>c.n);
+  const cli=L.map(c=>({_r:c._r,n:String(c["Cliente"]).trim(),wa:waAR(c["WhatsApp"]),tipo:String(c["Tipo"]).trim()})).filter(c=>c.n);
   const m0=new Date(today.getFullYear(),today.getMonth(),1);const mes=caja.filter(c=>c.d&&c.d>=m0);
   const ent=mes.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),sal=mes.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
   return{jobs,caja,ven,cli,mes,ent,sal};
@@ -968,7 +982,7 @@ function formVen(v){
 }
 function formCli(){
   open('<h3>Nuevo cliente</h3>'+fld("Nombre",inp("n","text",""))+fld("WhatsApp",inp("wa","tel","",'inputmode="numeric"'),"Formato internacional sin espacios. Ej: 5493624000000")+fld("Tipo",chips("tipo",TIPCLI,"Particular")),
-  async val=>{const n=val("n"),wa=val("wa").replace(/\D/g,"");need(n,"Falta el nombre.");need(!wa||(wa.startsWith("549")&&wa.length>=12),"El WhatsApp tiene que empezar con 549 y tener al menos 12 números.");
+  async val=>{const n=val("n"),wa=waAR(val("wa"));need(n,"Falta el nombre.");need(!wa||(wa.startsWith("549")&&wa.length===13),"No reconozco ese WhatsApp. Escribilo con la característica, por ejemplo 362 4123456.");
     const fresh=await readAll();need(!fresh.L.some(c=>String(c["Cliente"]).trim().toLowerCase()===n.toLowerCase()),"Ese cliente ya existe.");
     await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[n,wa,val("tipo")]]});
   });
@@ -1091,6 +1105,10 @@ function nettoEntender(txt){
     else if(tipo==="Ingreso"){const c=/\bsena/.test(st)?"Seña":/vend|cobr|trabajo|pedido|factur/.test(st)?"Cobro de trabajo":"Otro ingreso";cat=CAT_IN.includes(c)?c:CAT_IN[CAT_IN.length-1]}
     const md=MEDIOS.find(([r])=>r.test(st));
     out.push({tipo,cat,imp:mo.v,med:md?md[1]:"",quien:entQuien(so,st,mo),fecha:entFecha(t),frase:so.trim().replace(/^[,.;\s]+|[,.;\s]+$/g,"")})});
+  /* Importes que aparecen en el texto pero no quedaron en ningún movimiento (ej.: "y saqué 20 mil"): se avisan para no perderlos */
+  const rxI=/(\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(millones|millon|palos?|mil|lucas?|k\b)?/g;let mi,n=0;
+  while((mi=rxI.exec(t))){const p=t[mi.index-1]||"",x=t[mi.index+mi[0].length]||"";if(p==="/"||x==="/")continue;const v=parseFloat(mi[2].replace(/\./g,"").replace(",","."));if(mi[1]||mi[3]||v>=100)n++}
+  out.sueltos=Math.max(0,n-out.length);
   return out}
 window.nettoEntender=nettoEntender;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1130,12 +1148,12 @@ function formVoz(){
     const filas=[];for(let k=0;k<N;k++){if(!form.querySelector('[name="ok'+k+'"]').checked)continue;
       const t=val("t"+k),c=val("c"+k),imp=Number(val("i"+k)),md=val("m"+k);
       need(t,"Elegí si entra o sale en la línea "+(k+1)+".");need(c,"Elegí el motivo en la línea "+(k+1)+".");need(imp>0,"El importe de la línea "+(k+1)+" tiene que ser mayor a 0.");need(md,"Elegí el medio de pago en la línea "+(k+1)+".");
-      filas.push([iso2dmy(val("f"+k))||ddmmyyyy(today),t,c,"",val("q"+k),md,imp,uid(),""])}
+      filas.push([iso2dmy(val("f"+k))||ddmmyyyy(today),t,c,t==="Ingreso"?trabajoDelCobro(val("q"+k),imp,""):"",val("q"+k),md,imp,uid(),""])}
     need(filas.length,"Marcá al menos un movimiento para cargar.");
     await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:filas});
   });
   const ok=f.querySelector("#fok"),box=f.querySelector("#vzRows"),tx=f.querySelector("#vzTxt");
-  function mostrar(){const L=nettoEntender(tx.value);N=L.length;box.innerHTML=L.length?'<p class="note">Entendí '+L.length+(L.length===1?" movimiento":" movimientos")+'. Corregí lo que haga falta.</p>'+L.map(vzFila).join(""):'<div class="empty">No encontré importes en lo que escribiste.</div>';setTimeout(()=>{ok.textContent=N?"Guardar "+N+(N===1?" movimiento":" movimientos"):"Guardar"},0)}
+  function mostrar(){const L=nettoEntender(tx.value);N=L.length;box.innerHTML=L.length?'<p class="note">Entendí '+L.length+(L.length===1?" movimiento":" movimientos")+'. Corregí lo que haga falta.</p>'+(L.sueltos?'<div class="state">Hay '+(L.sueltos===1?"un importe":L.sueltos+" importes")+' que no supe a qué movimiento corresponde. Revisá el texto: si es otra venta o gasto, escribilo aparte, por ejemplo «pagué 20 mil de luz».</div>':'')+L.map(vzFila).join(""):'<div class="empty">No encontré importes en lo que escribiste.</div>';setTimeout(()=>{ok.textContent=N?"Guardar "+N+(N===1?" movimiento":" movimientos"):"Guardar"},0)}
   f.querySelector("#vzVer").onclick=mostrar;
   tx.addEventListener("input",()=>{if(N){N=0;box.innerHTML="";ok.textContent="Guardar"}});
   f.addEventListener("change",e=>{const s=e.target;if(!/^t\d+$/.test(s.name||""))return;const k=s.name.slice(1),c=f.querySelector('[name="c'+k+'"]');
@@ -1846,7 +1864,7 @@ function interpretar(t){
   // Cliente nuevo
   if(/(nuevo cliente|cliente nuevo|agrega(r|me)? (a )?(un )?cliente|anota(r|me)? (a )?(un )?cliente|carga(r|me)? (a )?(un )?cliente)/.test(q0)){
     const n=(t.match(/cliente(?:\s+nuevo)?[:,]?\s+([^\d,.;]+?)(?=[,.;]|\s+(?:tel|wsp|whatsapp|cel|que|es)\b|\s*\d|$)/i)||[])[1]||"";
-    const wa=(t.replace(/[\s-]/g,"").match(/\+?\d{10,13}/)||[""])[0].replace(/\D/g,"");
+    const wa=waAR((t.replace(/[\s-]/g,"").match(/\+?\d{10,13}/)||[""])[0]);
     const tipo=/empresa|\bs\.?a\.?\b|srl/.test(q0)?"Empresa":/comercio|negocio|local/.test(q0)?"Comercio":/municip|gobierno|estado|ministerio/.test(q0)?"Estado":/escuela|club|iglesia|institu/.test(q0)?"Institución":"Particular";
     return{tipo:"cliente",d:{n:n.trim(),wa,tipo:enLista(tipo,L.TIPCLI,"Particular")}}}
   const fut=/(vence|vencimiento|tengo que|hay que|debo|deuda|cuota|plan de pago|a pagar|pagar el|me paga|me va a pagar|me pagan|me debe|cobrar|para el|entrega|encarg|pedido|presupuest)/.test(q0);
@@ -1874,7 +1892,7 @@ function interpretar(t){
     return{tipo:"caja",d:{tipo:"Egreso",imp,cat:catGasto(q0,L),quien:sacarQuien(t,clientes),med,fecha:d||hoy0()}};
   // Ingreso
   if(imp&&/(vend|venta|cobr|me pag|ingres|entro|entraron|entrada|sena|factur|recib|deposit)/.test(q0))
-    return{tipo:"caja",d:{tipo:"Ingreso",imp,cat:catIngreso(q0,L),quien:sacarQuien(t,clientes),med,fecha:d||hoy0()}};
+    return{tipo:"caja",d:{tipo:"Ingreso",imp,cat:catIngreso(q0,L),quien:sacarQuien(t,clientes),med,fecha:d||hoy0(),frase:t}};
   return null}
 
 /* --- Tarjeta de confirmación dentro del chat --- */
@@ -1890,7 +1908,9 @@ function tarjeta(p){
   if(p.tipo==="caja"){intro=d.tipo==="Ingreso"?"Entendí que entró plata. Revisá y confirmá:":"Entendí que salió plata. Revisá y confirmá:";
     h='<h4>'+(d.tipo==="Ingreso"?"Ingreso":"Gasto")+'</h4><div class="dos">'+campo("Tipo",'<select name="tipo">'+opt(["Ingreso","Egreso"],d.tipo)+'</select>')+campo("Importe ($)",monto("imp",d.imp))+'</div>'
       +campo("Motivo",'<select name="cat">'+opt(d.tipo==="Ingreso"?L.CAT_IN:L.CAT_OUT,d.cat)+'</select>')+campo(d.tipo==="Ingreso"?"¿Quién te pagó?":"¿A quién le pagaste?",texto("quien",d.quien,"Cliente o proveedor (opcional)"))
-      +'<div class="dos">'+campo("Medio de pago",'<select name="med">'+opt(L.MED,d.med||"Efectivo")+'</select>')+campo("Fecha",fecha("fecha",d.fecha))+'</div>'}
+      +'<div class="dos">'+campo("Medio de pago",'<select name="med">'+opt(L.MED,d.med||"Efectivo")+'</select>')+campo("Fecha",fecha("fecha",d.fecha))+'</div>'
+      +(d.tipo==="Ingreso"?(()=>{let J=[];try{J=model().jobs.filter(j=>j.saldo>0)}catch(e){}if(!J.length)return"";const sel=trabajoDelCobro(d.quien,d.imp,d.frase);
+        return campo("¿Es el pago de un trabajo?",'<select name="nro"><option value="">No, es otro ingreso</option>'+J.map(j=>'<option value="'+esc(j.nro)+'"'+(j.nro===sel?" selected":"")+'>#'+esc(j.nro)+' · '+esc(j.cli||"Sin cliente")+' · falta '+esc(pesos(j.saldo))+'</option>').join("")+'</select>')})():"")}
   else if(p.tipo==="ven"){intro="Lo anoto como un pago a vencer. Elegí la fecha y si querés que te lo agende:";
     h='<h4>Pago a vencer</h4>'+campo("Qué hay que pagar",texto("con",d.con))+'<div class="dos">'+campo("Organismo",'<select name="org">'+opt(L.ORG,d.org)+'</select>')+campo("Monto ($)",monto("monto",d.monto))+'</div>'
       +campo("Vence el",fecha("fecha",d.fecha))+agenda(true)}
@@ -1917,8 +1937,8 @@ function tarjeta(p){
     const need=(x,m)=>{if(!x)throw{code:"form",message:m}};const R=window.nettoRegistrar;
     try{b.disabled=true;b.textContent="Guardando…";let msg="",ev=null;
       if(p.tipo==="caja"){const imp=+val("imp"),f=deISO(val("fecha"));need(imp>0,"El importe tiene que ser mayor a 0.");need(f,"Falta la fecha.");
-        await R.caja({fecha:aDMY(f),tipo:val("tipo"),cat:val("cat"),quien:val("quien"),med:val("med"),imp});
-        msg="Listo: registré "+(val("tipo")==="Ingreso"?"un ingreso":"un gasto")+" de "+pesos(imp)+(val("quien")?(val("tipo")==="Ingreso"?" de ":" a ")+val("quien"):"")+" ("+val("cat")+", "+val("med")+") el "+aDMY(f)+". Ya está en Movimientos."}
+        const nroC=val("tipo")==="Ingreso"&&c.querySelector('[name="nro"]')?val("nro"):"";await R.caja({fecha:aDMY(f),tipo:val("tipo"),cat:val("cat"),quien:val("quien"),med:val("med"),imp,nro:nroC});
+        msg="Listo: registré "+(val("tipo")==="Ingreso"?"un ingreso":"un gasto")+" de "+pesos(imp)+(val("quien")?(val("tipo")==="Ingreso"?" de ":" a ")+val("quien"):"")+" ("+val("cat")+", "+val("med")+") el "+aDMY(f)+"."+(nroC?" Quedó como pago del trabajo #"+nroC+", así baja lo que te debe.":"")+" Ya está en Movimientos."}
       else if(p.tipo==="ven"){const f=deISO(val("fecha"));need(val("con"),"Falta qué hay que pagar.");need(f,"Falta la fecha de vencimiento.");
         await R.vencimiento({con:val("con"),org:val("org"),fecha:aDMY(f),monto:val("monto")});
         msg="Listo: anoté "+val("con")+(val("monto")?" por "+pesos(+val("monto")):"")+", vence el "+aDMY(f)+". Ya está en Obligaciones.";
