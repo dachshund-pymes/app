@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://sheets.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://sheets.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -353,11 +353,11 @@ const puede=p=>!!YO&&YO.Estado==="Activo"&&(YO.Rol==="Administrador"||YO.Permiso
 const esAdmin=()=>!!YO&&YO.Estado==="Activo"&&YO.Rol==="Administrador";
 async function cargar(){
   const opt=r=>get(r).catch(e=>e&&e.code==="rango"?null:Promise.reject(e));
-  const [u,c,n,ac,al]=await Promise.all([get("Usuarios!A1:G"),get("Clientes!A1:W"),get("Notas!A1:F"),opt("'Accesos app'!A1:G"),opt("'Altas pendientes'!A1:H")]);
+  const [u,c,n,ac,al]=await Promise.all([get("Usuarios!A1:G"),get("Clientes!A1:W"),get("Notas!A1:F"),opt("'Accesos app'!A1:G"),opt("'Altas pendientes'!A1:K")]);
   USU=u.slice(1).map((r,i)=>({_fila:i+2,Gmail:(r[0]||"").trim(),Nombre:r[1]||"",Rol:r[2]||"",Permisos:r[3]||"",Estado:r[4]||"",Alta:r[5]||"",Cargo:r[6]||""})).filter(x=>x.Gmail);
   CLI=c.slice(1).map((r,i)=>{const o={_fila:i+2};COLS.forEach((k,j)=>o[k]=r[j]??"");o.Modulos=r[21]??"";o.Alias=r[22]??"";return o}).filter(o=>o.ID||o.Nombre);
   ACC=(ac||[]).slice(1).map((r,i)=>({_fila:i+2,Gmail:(r[0]||"").trim(),Cliente:r[1]||"",Rol:r[2]||"",Nombre:r[3]||"",Estado:r[4]||"",Alta:r[5]||"",Cargo:r[6]||""})).filter(x=>x.Gmail);
-  ALT=al?al.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:(r[1]||"").trim(),Nombre:r[2]||"",Comercio:r[3]||"",Tel:r[4]||"",Rubro:r[5]||"",Estado:r[6]||"",Reviso:r[7]||""})).filter(x=>x.Gmail):null;
+  ALT=al?al.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:(r[1]||"").trim(),Nombre:r[2]||"",Comercio:r[3]||"",Tel:r[4]||"",Rubro:r[5]||"",Estado:r[6]||"",Reviso:r[7]||"",Actividad:r[8]||"",Problemas:r[9]||"",Detalle:r[10]||""})).filter(x=>x.Gmail):null;
   NOT=n.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]??"",ID:r[1]??"",Cliente:r[2]??"",Tipo:r[3]??"",Detalle:r[4]??"",Cargo:r[5]??""})).filter(o=>o.Detalle);
   YO=USU.find(x=>norm(x.Gmail)===norm(me))||null;
 }
@@ -673,8 +673,8 @@ function vBurbuja(c){
 function vAltas(){
   if(ALT===null)return`<div class="msg">Falta la pestaña “Altas pendientes” en la planilla Netto · Backoffice.</div>`;
   const p=altasPend(),r=(ALT||[]).filter(a=>!p.includes(a));
-  const fila=a=>`<tr><td><b>${esc(a.Comercio)}</b><div class="mute" style="font-size:12px">${esc(a.Rubro)}</div></td><td>${esc(a.Nombre)}<div class="mute" style="font-size:12px">${esc(a.Gmail)} · ${esc(a.Tel)}</div></td><td>${esc(a.Fecha)}</td><td>${p.includes(a)&&puede("editar")?`<button class="chico" data-act="altaok" data-f="${a._fila}">Aprobar</button> <button class="chico sec" data-act="altano" data-f="${a._fila}">Rechazar</button>`:`<span class="pill">${esc(a.Estado)}</span> <span class="mute" style="font-size:12px">${esc(a.Reviso)}</span>`}</td></tr>`;
-  return `<p class="mute" style="margin-top:0">Comercios que se registraron en la app Netto (“Finalizar registro”). Al aprobar se crea su burbuja: un cliente nuevo con su dueño. Después hay que cargarle la planilla y prender sus módulos.</p>
+  const fila=a=>`<tr><td><b>${esc(a.Comercio)}</b><div class="mute" style="font-size:12px">${esc(a.Rubro)}${a.Actividad?" · "+esc(a.Actividad):""}</div>${a.Problemas?`<div style="font-size:12px;margin-top:4px"><b>Quiere resolver:</b> ${esc(a.Problemas)}</div>`:""}${a.Detalle?`<div style="font-size:12px;margin-top:2px;white-space:pre-wrap"><b>Su problema:</b> ${esc(a.Detalle)}</div>`:""}</td><td>${esc(a.Nombre)}<div class="mute" style="font-size:12px">${esc(a.Gmail)} · ${esc(a.Tel)}</div></td><td>${esc(a.Fecha)}</td><td>${p.includes(a)&&puede("editar")?`<button class="chico" data-act="altaok" data-f="${a._fila}">Aprobar</button> <button class="chico sec" data-act="altano" data-f="${a._fila}">Rechazar</button>`:`<span class="pill">${esc(a.Estado)}</span> <span class="mute" style="font-size:12px">${esc(a.Reviso)}</span>`}</td></tr>`;
+  return `<p class="mute" style="margin-top:0">Comercios que se registraron en la app Netto (“Finalizar registro”). Al aprobar se crea su burbuja completa: el cliente con su dueño, su planilla en la carpeta compartida y los módulos de siempre. Después Netto le manda el mail de bienvenida desde nettopymes@gmail.com.</p>
   <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Comercio</th><th>Dueño</th><th>Fecha</th><th></th></tr></thead><tbody>${p.map(fila).join("")||'<tr><td colspan="4" class="mute">No hay altas pendientes.</td></tr>'}</tbody></table></div>
   ${r.length?`<h3>Ya revisadas</h3><div class="card" style="padding:0;overflow:auto"><table><tbody>${r.slice().reverse().map(fila).join("")}</tbody></table></div>`:""}`;
 }
@@ -814,13 +814,22 @@ async function revisarAlta(btn,ok){
   btn.disabled=true;
   try{const r=await get("'Altas pendientes'!B"+a._fila+":B"+a._fila);
     if(norm((r[0]||[])[0])!==norm(a.Gmail)){toast("La planilla cambió. Probá de nuevo.");await cargar();pintar();return}
-    let id="";
+    let id="",prep=null;
     if(ok){await cargar();id=nuevoID();
-      const v={Nombre:a.Comercio||a.Nombre,"Dueño":a.Nombre,Gmail:a.Gmail,"Teléfono":a.Tel,Rubro:a.Rubro,Estado:"Activo",Etapa:"1. Diagnóstico","Fecha de alta":hoy(),Origen:"Registro en Netto"};
-      await add("Clientes!A:U",[COLS.map(k=>k==="ID"?id:k==="Cargó"?me:k==="Actualizado"?hoy():(v[k]??""))])}
+      const v={Nombre:a.Comercio||a.Nombre,"Dueño":a.Nombre,Gmail:a.Gmail,"Teléfono":a.Tel,Rubro:a.Rubro,Actividad:a.Actividad,Estado:"Activo",Etapa:"1. Diagnóstico","Fecha de alta":hoy(),Origen:"Registro en Netto"};
+      await add("Clientes!A:U",[COLS.map(k=>k==="ID"?id:k==="Cargó"?me:k==="Actualizado"?hoy():(v[k]??""))]);
+      const pb=[a.Problemas&&"Quiere resolver: "+a.Problemas,a.Detalle&&"Su problema: "+a.Detalle].filter(Boolean).join(" · ");
+      if(pb)await add("Notas!A:F",[[hoy(),id,v.Nombre,"Registro",pb,me]]);
+      /* El Router (cuenta de Maxi) crea la planilla en la carpeta compartida, la vincula y prende los módulos */
+      prep=await preparar(id)}
     await put("'Altas pendientes'!G"+a._fila+":H"+a._fila,[[ok?"Aprobada "+id:"Rechazada",me+" "+hoy()]]);
-    await cargar();if(ok){abierto=id;vista="ficha"}pintar();toast(ok?"Burbuja "+id+" creada. Cargale la planilla y los módulos.":"Alta rechazada.")}
+    await cargar();if(ok){abierto=id;vista="ficha"}pintar();toast(!ok?"Alta rechazada.":prep&&prep.ok?"Burbuja "+id+" lista: planilla creada y módulos prendidos. Netto le manda la bienvenida en unos minutos.":"Burbuja "+id+" creada, pero no se pudo crear la planilla ("+((prep&&prep.error)||"error")+"). Cargala a mano en la ficha.")}
   catch(e){falla(e)}finally{btn.disabled=false}
+}
+const ROUTER="https://script.google.com/macros/s/AKfycbxraUftYRZuEXgP6TPcTsEsw6FP9OPLiE6FkJTDo4PuscQ68RWScQDbIt_zTEsOvtvIvw/exec";
+async function preparar(id){
+  try{const r=await fetch(ROUTER,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"preparar_burbuja",access_token:tok,cliente_id:id})});return await r.json()}
+  catch(e){return{ok:false,error:"SIN_CONEXION"}}
 }
 function csv(){
   const lista=CLI.filter(coincide);const q=s=>{let v=String(s??"");if(/^[=+@\t\r]|^-(?!\d)/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
@@ -830,6 +839,9 @@ function csv(){
 async function sinAcceso(){
   /* ¿Falta el permiso de hojas de cálculo en el ingreso? (pasa si en Google no se tildó esa casilla) */
   let faltaPermiso=false;try{const r=await fetch("https://oauth2.googleapis.com/tokeninfo?access_token="+encodeURIComponent(tok||""));if(r.ok){const j=await r.json();faltaPermiso=!String(j.scope||"").includes("auth/spreadsheets")}}catch(e){}
+  /* Desde que la app Netto pide solo el Gmail, un socio que viene de la app llega sin el permiso de planillas:
+     se lo pedimos directamente a Google una vez (el ingreso recuerda los permisos que ya dio). */
+  if(faltaPermiso){let ya=false;try{ya=sessionStorage.getItem("netto_bo_pidio")==="1";sessionStorage.setItem("netto_bo_pidio","1")}catch(e){}if(!ya){login();return}}
   $("app").innerHTML=faltaPermiso
    ?`<div class="msg err"><b>Falta un permiso.</b> Entraste con Google pero sin tildar <b>“Ver, editar, crear y eliminar tus hojas de cálculo”</b>. Tocá <b>Salir</b>, después “Entrar con Google” y, en la pantalla de Google, tildá esa casilla antes de Continuar.</div>`
    :`<div class="msg err"><b>Sin acceso.</b> El backoffice de Netto es solo para los socios y operadores autorizados. Si te tienen que dar acceso, pedíselo a un administrador.</div><p style="text-align:center"><a class="btn" href="../">Si sos cliente de Netto, tu app está acá</a></p>`;
