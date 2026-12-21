@@ -38,9 +38,22 @@ const CFG = {
   MODULOS_POR_DEFECTO: ["inicio", "trabajos", "nuevo", "plata", "pagos", "clientes", "chat", "agenda"], // mismas claves que el backoffice
   MODULOS_SOLO_DUENO: ["plata", "pagos"],
   HOJAS: ["Trabajos", "Caja", "Vencimientos", "Clientes", "Agente", "Preguntas"],
-  HOJAS_SOLO_DUENO: ["Caja", "Vencimientos"]
+  HOJAS_SOLO_DUENO: ["Caja", "Vencimientos"],
+  // Carpeta compartida de los socios: ahí se crean las planillas de las burbujas nuevas
+  CARPETA_PLANILLAS: "1tDB1Ijy6V3I-33oMBB72lz7YeCOt9o4q",
+  MODULOS_NUEVA: "inicio, trabajos, nuevo, plata, pagos, clientes, chat, agenda",
+  // Pestañas y encabezados de la planilla de cada burbuja (iguales a la de la imprenta)
+  PLANTILLA: {
+    Trabajos: ["Nro", "Fecha", "Cliente", "Servicio", "Descripción", "Cantidad", "Entrega prometida", "Estado", "Precio", "Costo materiales", "Tercerizado", "Foto", "Notas"],
+    Caja: ["Fecha", "Tipo", "Categoría", "Nro trabajo", "Cliente o proveedor", "Medio de pago", "Importe", "ID", "Comprobante"],
+    Vencimientos: ["ID", "Concepto", "Organismo", "Vencimiento", "Monto", "Cuota", "Estado", "Notas", "Tipo", "Repetir"],
+    Clientes: ["Cliente", "WhatsApp", "Tipo"],
+    Agente: ["Tema", "Palabras clave", "Respuesta", "Cargó", "Fecha"],
+    Preguntas: ["Fecha", "Gmail", "Pregunta", "Estado", "Comercio", "Avisado"]
+  },
+  FECHAS: { Trabajos: [2, 7], Caja: [1], Vencimientos: [4] } // columnas con formato dd/mm/aaaa
 };
-const VERSION = 4;
+const VERSION = 5;
 
 function doGet() {
   return out_({ ok: true, servicio: "netto-router", version: VERSION });
@@ -55,6 +68,7 @@ function doPost(e) {
     if (!quien) return out_({ ok: false, error: "TOKEN_INVALIDO" });
     if (body.action === "registrar") return out_(registrar_(quien, body.payload || {}));
     if (body.action === "hoja") return out_(hoja_api_(quien, body));
+    if (body.action === "preparar_burbuja") return out_(preparar_(quien, String(body.cliente_id || "").trim().toUpperCase()));
     return out_(resolver_(quien, String(body.cliente_id || "").trim().toUpperCase()));
   } catch (err) {
     console.error(err); // queda en el registro de ejecuciones; al navegador no se le muestra el detalle interno
@@ -225,16 +239,17 @@ function registrar_(quien, p) {
     const ya = resolver_(quien, "");
     if (ya.status === "ACTIVO") return { ok: true, status: "YA_REGISTRADO" };
     const hoja = hoja_(bo, CFG.TAB_ALTAS,
-      ["Fecha", "Gmail", "Nombre", "Comercio", "Teléfono", "Rubro", "Estado", "Revisó"]);
+      ["Fecha", "Gmail", "Nombre", "Comercio", "Teléfono", "Rubro", "Estado", "Revisó", "A qué se dedica", "Qué quiere resolver", "Su problema"]);
     if (filas_(bo, CFG.TAB_ALTAS).some(a => norm_(a["Gmail"]) === g && /pendiente/i.test(a["Estado"]))) {
       cache.put("alta_" + g, "1", 600);
       return { ok: true, status: "PENDIENTE_ALTA" };
     }
     const d = {
       nombre: limpio_(p.nombre), comercio: limpio_(p.comercio),
-      telefono: limpio_(p.telefono), rubro: limpio_(p.rubro) || "Sin indicar"
+      telefono: limpio_(p.telefono), rubro: limpio_(p.rubro) || "Sin indicar",
+      actividad: limpio_(p.actividad), problemas: largo_(p.problemas, 400), detalle: largo_(p.detalle, 800)
     };
-    hoja.appendRow([new Date(), g, d.nombre, d.comercio, d.telefono, d.rubro, "Pendiente", ""]);
+    hoja.appendRow([new Date(), g, d.nombre, d.comercio, d.telefono, d.rubro, "Pendiente", "", d.actividad, d.problemas, d.detalle]);
     cache.put("alta_" + g, "1", 600);
 
     const para = CFG.MAIL_SOCIOS || filas_(bo, "Usuarios")
@@ -247,8 +262,10 @@ function registrar_(quien, p) {
         body: "Una pyme completó el registro en Netto y espera el alta:\n\n" +
           "Comercio: " + (d.comercio || "-") + "\nContacto: " + (d.nombre || "-") +
           "\nGmail: " + g + "\nTeléfono: " + (d.telefono || "-") + "\nRubro: " + d.rubro +
-          "\n\nPara darla de alta: cargarla en Clientes del backoffice (con su planilla y su Gmail)" +
-          " y pasar la fila de 'Altas pendientes' a 'Aprobada'.\n" + CFG.BACKOFFICE_URL +
+          "\nA qué se dedica: " + (d.actividad || "-") + "\nQué quiere resolver: " + (d.problemas || "-") +
+          "\nSu problema, con sus palabras: " + (d.detalle || "-") +
+          "\n\nPara darla de alta: backoffice > Altas pendientes > Aprobar. Se crea su burbuja con planilla y módulos," +
+          " y Netto le manda el mail de bienvenida.\n" + CFG.BACKOFFICE_URL +
           "\n\nAviso automático de Netto."
       });
     }
@@ -285,6 +302,55 @@ function limpio_(s) {
   s = String(s || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 120);
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
+// Texto largo (problema contado por el cliente): sin fórmulas, cortado a n caracteres
+function largo_(s, n) {
+  s = String(s || "").replace(/\t+/g, " ").trim().slice(0, n);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+/* ---------- burbuja nueva: planilla + módulos (lo pide el backoffice al aprobar un alta) ---------- */
+function preparar_(quien, id) {
+  const bo = SpreadsheetApp.openById(CFG.BACKOFFICE_ID);
+  const esSocio = filas_(bo, "Usuarios").some(u =>
+    norm_(u["Gmail"]) === quien.gmail && /administrador/i.test(u["Rol"]) && activo_(u["Estado"]));
+  if (!esSocio) return { ok: false, error: "SOLO_SOCIOS" };
+  if (!/^C\d{3,}$/.test(id)) return { ok: false, error: "CLIENTE_INVALIDO" };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: "OCUPADO_REINTENTAR" };
+  try {
+    const h = bo.getSheetByName("Clientes");
+    const v = h.getDataRange().getValues(), cab = v[0].map(x => String(x).trim());
+    const col = k => cab.indexOf(k);
+    const iId = col("ID"), iPl = col("Planilla (link)"), iMod = col("Módulos"), iNom = col("Nombre");
+    if (iId < 0 || iPl < 0 || iMod < 0) return { ok: false, error: "FALTAN_COLUMNAS" };
+    const f = v.findIndex((r, i) => i > 0 && String(r[iId]).trim().toUpperCase() === id);
+    if (f < 0) return { ok: false, error: "SIN_CLIENTE" };
+    let url = String(v[f][iPl] || "").trim(), creada = false;
+    if (!idPlanilla_(url)) {
+      const nombre = String(v[f][iNom] || id).trim();
+      const ss = SpreadsheetApp.create("Netto · " + nombre + " (" + id + ")");
+      ss.setSpreadsheetLocale("es_AR");
+      ss.setSpreadsheetTimeZone("America/Argentina/Buenos_Aires");
+      const primera = ss.getSheets()[0];
+      Object.keys(CFG.PLANTILLA).forEach((t, i) => {
+        const s = i === 0 ? primera.setName(t) : ss.insertSheet(t);
+        const c = CFG.PLANTILLA[t];
+        s.getRange(1, 1, 1, c.length).setValues([c]).setFontWeight("bold");
+        s.setFrozenRows(1);
+        (CFG.FECHAS[t] || []).forEach(n => s.getRange(2, n, s.getMaxRows() - 1, 1).setNumberFormat("dd/mm/yyyy"));
+      });
+      DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(CFG.CARPETA_PLANILLAS));
+      url = ss.getUrl();
+      h.getRange(f + 1, iPl + 1).setValue(url);
+      creada = true;
+    }
+    if (!String(v[f][iMod] || "").trim()) h.getRange(f + 1, iMod + 1).setValue(CFG.MODULOS_NUEVA);
+    return { ok: true, url: url, creada: creada };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
