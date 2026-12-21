@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.2">
+<meta name="netto-version" content="2026-12-21.3">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -385,6 +385,33 @@ body.nc-full .nc-btn{display:none}
 @keyframes shSube{from{transform:translateY(40px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.socio,.todo .it,.ov,.ov .sheet{animation:none}.brand .logo{transition:none}}
 /* ==== FIN ANIMACIONES DE BURBUJAS ==== */
+/* ==== TABLERO (dashboard del período + descarga en Excel) ==== */
+.tb-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin:4px 0 14px}
+.tb-k>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tb-k span{font-size:13px;color:var(--mute)}
+.tb-k b{font:800 22px Archivo,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-k small{font-size:12px;color:var(--mute);line-height:1.3}
+.tb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19em,100%),1fr));gap:14px;margin-top:14px}
+.tb-card h3{font-size:17px;font-weight:800;margin:0 0 8px}
+.tb-ley{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-bottom:4px}
+.tb-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tb-svg{width:100%;height:auto;display:block}
+.tb-svg text{fill:var(--mute);font:11px Inter,system-ui,sans-serif}
+.tb-svg .gl{stroke:var(--line);stroke-width:1}
+.tb-svg .bi{fill:var(--grn)}.tb-svg .be{fill:var(--red)}
+.tb-svg .m.mo path{opacity:.35}
+.tb-svg .m:hover rect{fill:color-mix(in srgb,var(--vi) 8%,transparent)}
+.tb-pct{color:var(--mute);font-weight:500;font-size:12px;margin-left:6px}
+details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weight:600;margin-top:8px}
+.tb-tab{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
+.tb-tab th,.tb-tab td{padding:6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.tb-tab th:first-child,.tb-tab td:first-child{text-align:left}
+.tb-tab th{color:var(--mute);font-weight:600}
+.btn svg{width:18px;height:18px}
+@media(max-width:600px){.tb-k{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-k b{font-size:18px}}
+/* Barra de abajo con 7 secciones: en pantallas angostas, letras e íconos un poco más chicos */
+@media(max-width:430px){.nav .in{gap:0}.nav a{font-size:10.5px;padding:6px 0}.nav a svg{width:20px;height:20px}.nav a.plus span.p{width:40px;height:40px}}
+/* ==== FIN TABLERO ==== */
 </style>
 
 <header class="top pad"><div class="fx" aria-hidden="true"></div><div class="wrap">
@@ -399,6 +426,7 @@ body.nc-full .nc-btn{display:none}
 
 <nav class="nav"><div class="in">
   <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+  <a href="#tablero" data-v="tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg>Tablero</a>
   <a href="#trabajos" data-v="trabajos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Trabajos</a>
   <a href="#nuevo" data-v="nuevo" class="plus"><span class="p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg></span>Nuevo</a>
   <a href="#plata" data-v="plata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg>Plata</a>
@@ -416,15 +444,17 @@ let SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY";const SV="Google Sheets";
    ficha del cliente → tarjeta "Burbuja" (columnas V y W de Clientes) y pestaña "Accesos app".
    Si el Router no responde, la app sigue como antes (planilla de la imprenta) para no dejar a nadie afuera. */
 const ROUTER="https://script.google.com/macros/s/AKfycbxraUftYRZuEXgP6TPcTsEsw6FP9OPLiE6FkJTDo4PuscQ68RWScQDbIt_zTEsOvtvIvw/exec";
-const NAVS=["inicio","trabajos","nuevo","plata","pagos","clientes"];
-const NOMBRES={inicio:"Inicio",trabajos:"Trabajos",nuevo:"Nuevo",plata:"Plata",pagos:"Pagos",clientes:"Clientes"};
+const NAVS=["inicio","tablero","trabajos","nuevo","plata","pagos","clientes"];
+const NOMBRES={inicio:"Inicio",tablero:"Tablero",trabajos:"Trabajos",nuevo:"Nuevo",plata:"Plata",pagos:"Pagos",clientes:"Clientes"};
 const BK="netto.burbuja";
 window.NETTO_VER=(document.querySelector('meta[name="netto-version"]')||{}).content||"";
 let BUR=null,resolverP;
 window.nettoBurbujaP=new Promise(r=>resolverP=r);
 async function router(body){const r=await fetch(ROUTER,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});if(!r.ok)throw{code:"router_http"};return r.json()}
 window.nettoRouter=router;
-function modOn(k){if(!BUR)return true;const m=BUR.burbuja.modulos||[];return m.includes(k)||(k==="chat"&&m.includes("agente"))}
+function modOn(k){if(!BUR)return true;const m=BUR.burbuja.modulos||[];
+  /* El Tablero junta lo de Plata, Trabajos y Pagos: aparece si la burbuja tiene al menos uno de esos módulos */
+  if(k==="tablero")return["plata","trabajos","pagos"].some(x=>m.includes(x));return m.includes(k)||(k==="chat"&&m.includes("agente"))}
 function alias(k,def){const a=BUR&&BUR.burbuja.alias;return a&&a[k]?String(a[k]):def}
 function nomPlanilla(){return BUR?"la planilla de "+BUR.burbuja.comercio:"la planilla Control Imprenta"}
 /* Decoración: burbujas que suben (solo CSS; se apagan con "reducir movimiento") */
@@ -549,7 +579,7 @@ function header(M){
    Plata arranca en el mes actual (como antes); Trabajos y Pagos arrancan mostrando todo.
    Plata filtra por la fecha del movimiento, Pagos por el vencimiento y Trabajos por la fecha de carga. */
 const MESN=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
-const FIL={plata:{y:today.getFullYear(),m:today.getMonth(),r:false,d:"",h:""},trabajos:{y:"",m:"",r:false,d:"",h:""},pagos:{y:"",m:"",r:false,d:"",h:""}};
+const FIL={tablero:{y:today.getFullYear(),m:today.getMonth(),r:false,d:"",h:""},plata:{y:today.getFullYear(),m:today.getMonth(),r:false,d:"",h:""},trabajos:{y:"",m:"",r:false,d:"",h:""},pagos:{y:"",m:"",r:false,d:"",h:""}};
 const filActivo=f=>f.r?!!(f.d||f.h):f.y!=="";
 function enFil(d,f){if(!filActivo(f))return true;if(!d)return false;
   if(f.r){const a=f.d?dmy2date(f.d):null,b=f.h?dmy2date(f.h):null;return(!a||d>=a)&&(!b||d<=b)}
@@ -624,7 +654,152 @@ document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.tar
 (function(){const m=document.querySelector(".brand .mk");if(m){m.setAttribute("role","button");m.tabIndex=0;m.title="Ir al inicio";m.setAttribute("aria-label","Netto: ir al inicio")}})();
 /* ==== FIN SOCIOS ==== */
 
+/* ==== TABLERO: todo el período en una pantalla y descarga en Excel ====
+   Usa el mismo filtro que Plata, Trabajos y Pagos (año, mes o rango; arranca en el mes actual).
+   Plata cuenta por fecha del movimiento, Trabajos por fecha de carga y Pagos por vencimiento.
+   El Excel (.xlsx) se arma acá mismo, sin servidor ni librerías: Resumen + detalle del período. */
+function resumenTablero(M,f){
+  const L=M.caja.filter(c=>enFil(c.d,f)),J=M.jobs.filter(j=>enFil(j.fecha,f)),V=M.ven.filter(v=>enFil(v.d,f));
+  const sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
+  const grp=(a,kf,vf)=>{const o={};a.forEach(x=>{const k=kf(x)||"Sin dato";o[k]=(o[k]||0)+vf(x)});return Object.entries(o).filter(e=>e[1]).sort((a,b)=>b[1]-a[1])};
+  const I=L.filter(c=>c.tipo==="Ingreso"),E=L.filter(c=>c.tipo==="Egreso"),Jc=J.filter(j=>j.conf);
+  const ing=sum(I,"imp"),egr=sum(E,"imp"),fac=sum(Jc,"pr"),porCob=sum(J,"saldo");
+  const Vp=V.filter(v=>v.est==="Pagado"),Vn=V.filter(v=>v.est!=="Pagado"),venc=Vn.filter(v=>v.d&&days(v.d)<0);
+  return{L,J,V,I,E,Jc,ing,egr,res:ing-egr,mar:ing?(ing-egr)/ing:null,fac,porCob,cobrado:fac-porCob,tick:Jc.length?fac/Jc.length:0,
+    gastos:grp(E,x=>x.cat,x=>x.imp),medios:grp(I,x=>x.med,x=>x.imp),serv:grp(Jc,x=>x.serv,x=>x.pr),clis:grp(Jc,x=>x.cli,x=>x.pr),
+    pag:sum(Vp,"monto"),pend:sum(Vn,"monto"),nVenc:venc.length}}
+/* Meses del gráfico: mes elegido → los 6 meses hasta ese; año → sus 12 meses; rango → los meses del rango; todo → últimos 12 */
+function mesesTablero(M,f){let a,b;
+  if(f.r){const d=f.d?dmy2date(f.d):null,h=f.h?dmy2date(f.h):null;b=h||(d&&d>today?d:today);a=d||new Date(b.getFullYear(),b.getMonth()-11,1)}
+  else if(f.y===""){b=today;a=new Date(b.getFullYear(),b.getMonth()-11,1)}
+  else if(f.m===""){a=new Date(+f.y,0,1);b=new Date(+f.y,11,1)}
+  else{b=new Date(+f.y,+f.m,1);a=new Date(b.getFullYear(),b.getMonth()-5,1)}
+  let out=[];for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b&&out.length<400;d=new Date(d.getFullYear(),d.getMonth()+1,1))out.push({d,i:0,e:0});
+  out=out.slice(-24);const ix={};out.forEach(o=>ix[o.d.getFullYear()*12+o.d.getMonth()]=o);
+  M.caja.forEach(c=>{const o=c.d&&ix[c.d.getFullYear()*12+c.d.getMonth()];if(!o)return;if(c.tipo==="Ingreso")o.i+=c.imp;else if(c.tipo==="Egreso")o.e+=c.imp});
+  return out}
+const fmtC=n=>{const a=Math.abs(n);return a>=1e6?"$"+(n/1e6).toLocaleString("es-AR",{maximumFractionDigits:1})+" M":a>=1e3?"$"+Math.round(n/1e3).toLocaleString("es-AR")+" mil":"$"+Math.round(n)};
+const MCORTO=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function grafMeses(ms,f){
+  const mx=Math.max(0,...ms.map(m=>Math.max(m.i,m.e)));if(!ms.length||!mx)return'<div class="empty">No hay movimientos en estos meses.</div>';
+  const W=Math.round(Math.min(1060,Math.max(300,((document.querySelector("main .wrap")||{}).clientWidth||innerWidth)-34))),H=230,pl=58,pr=6,pt=12,pb=26,ih=H-pt-pb,y0=pt+ih;
+  const r0=mx/4,p10=Math.pow(10,Math.floor(Math.log10(r0))),q=r0/p10,st=(q<=1?1:q<=2?2:q<=2.5?2.5:q<=5?5:10)*p10,top=st*Math.ceil(mx/st),y=v=>pt+ih*(1-v/top);
+  const n=ms.length,gw=(W-pl-pr)/n,bw=Math.max(3,Math.min(22,(gw-10)/2)),cada=gw<22?3:gw<40?2:1;
+  const bar=(x,v,cl)=>{const h=y0-y(v);if(h<.5)return"";const r=Math.min(4,bw/2,h),t=y0-h,f2=k=>k.toFixed(1);
+    return'<path class="'+cl+'" d="M'+f2(x)+','+y0+'V'+f2(t+r)+'Q'+f2(x)+','+f2(t)+' '+f2(x+r)+','+f2(t)+'H'+f2(x+bw-r)+'Q'+f2(x+bw)+','+f2(t)+' '+f2(x+bw)+','+f2(t+r)+'V'+y0+'Z"/>'};
+  const sel=!f.r&&f.y!==""&&f.m!==""?(+f.y)*12+(+f.m):null;
+  let s='<svg class="tb-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Entradas y salidas por mes. El detalle está en Ver como tabla.">';
+  for(let i=0;i<=Math.round(top/st);i++){const yy=y(i*st).toFixed(1);s+='<line class="gl" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yy+'" y2="'+yy+'"/><text x="'+(pl-6)+'" y="'+(+yy+4)+'" text-anchor="end">'+esc(fmtC(i*st))+'</text>'}
+  ms.forEach((m,i)=>{const gx=pl+i*gw,cx=gx+gw/2,mi=m.d.getMonth(),dim=sel!==null&&m.d.getFullYear()*12+mi!==sel;
+    const lab=MCORTO[mi]+(mi===0||i===0?" "+String(m.d.getFullYear()).slice(2):"");
+    s+='<g class="m'+(dim?" mo":"")+'"><title>'+esc(MESN[mi]+" "+m.d.getFullYear()+": entró "+fmt(m.i)+" · salió "+fmt(m.e)+" · quedó "+fmt(m.i-m.e))+'</title>'+
+      '<rect x="'+gx.toFixed(1)+'" y="'+pt+'" width="'+gw.toFixed(1)+'" height="'+(ih+pb)+'" rx="6" fill="transparent"/>'+bar(cx-bw-1,m.i,"bi")+bar(cx+1,m.e,"be")+
+      ((n-1-i)%cada===0?'<text x="'+cx.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+lab+'</text>':'')+'</g>'});
+  s+='</svg>';
+  return'<div class="tb-ley"><span><i style="background:var(--grn)"></i>Entró</span><span><i style="background:var(--red)"></i>Salió</span></div>'+s+
+    '<details class="tb-det"><summary>Ver como tabla</summary><table class="tb-tab"><thead><tr><th>Mes</th><th>Entró</th><th>Salió</th><th>Quedó</th></tr></thead><tbody>'+
+    ms.slice().reverse().map(m=>'<tr><td>'+esc(MESN[m.d.getMonth()]+" "+m.d.getFullYear())+'</td><td>'+esc(fmt(m.i))+'</td><td>'+esc(fmt(m.e))+'</td><td>'+esc(fmt(m.i-m.e))+'</td></tr>').join("")+'</tbody></table></details>'}
+function tbLista(L,tot,vacio){if(!L.length)return'<div class="empty">'+esc(vacio)+'</div>';const mx=L[0][1]||1;
+  return L.slice(0,6).map(([k,v])=>'<div class="row"><span class="a">'+esc(k)+'</span><span class="b">'+esc(fmt(v))+(tot>0?'<span class="tb-pct">'+Math.round(v/tot*100)+'%</span>':'')+'</span><div class="bar2"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%"></i></div></div>').join("")+
+    (L.length>6?'<p class="note" style="margin:8px 0 0">…y '+(L.length-6)+' más (están en el Excel).</p>':'')}
+const sinNumeros=()=>!!BUR&&(BUR.burbuja.permisos||{}).ver_saldos===false;
+const comercioActual=()=>BUR&&BUR.burbuja.comercio?String(BUR.burbuja.comercio):(document.title.replace(/^Netto\s*·?\s*/,"")||"Netto");
+
+/* Generador de .xlsx: un zip "stored" (sin comprimir) con el XML mínimo que piden Excel, Google Sheets y LibreOffice. */
+const NettoXlsx=(()=>{
+  const enc=new TextEncoder(),XH='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS="http://schemas.openxmlformats.org/";
+  const X=s=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+  const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  function zip(files){const parts=[],cen=[];let off=0;
+    files.forEach(f=>{const nm=enc.encode(f.name),d=f.data,c=crc(d),com=[...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0)];
+      const h=new Uint8Array([...u32(0x04034b50),...u16(20),...com]);parts.push(h,nm,d);
+      cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...com,...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);off+=h.length+nm.length+d.length});
+    const cs=cen.reduce((a,b)=>a+b.length,0);
+    return new Blob([...parts,...cen,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)])],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+  const col=i=>{let s="";i++;while(i){const r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26)}return s};
+  const serial=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5);
+  /* Celdas: Date → fecha dd/mm/aaaa · {m} → plata · {p} → porcentaje · {b} → texto destacado · número · texto */
+  function cel(v,ref,head){
+    if(v===null||v===undefined||v==="")return"";
+    if(v instanceof Date)return isNaN(v)?"":'<c r="'+ref+'" s="2"><v>'+serial(v)+'</v></c>';
+    if(typeof v==="number")return isFinite(v)?'<c r="'+ref+'"'+(head?' s="1"':'')+'><v>'+v+'</v></c>':"";
+    if(typeof v==="object"){if("m" in v)return'<c r="'+ref+'" s="3"><v>'+(Math.round((+v.m||0)*100)/100)+'</v></c>';if("p" in v)return'<c r="'+ref+'" s="4"><v>'+(+v.p||0)+'</v></c>';if("b" in v){v=v.b;head=true}}
+    return'<c r="'+ref+'" t="inlineStr"'+(head?' s="1"':'')+'><is><t xml:space="preserve">'+X(v)+'</t></is></c>'}
+  function hoja(h){const R=h.rows,w=[];
+    R.forEach(row=>row.forEach((v,c)=>{const t=v instanceof Date?10:v&&typeof v==="object"?String(v.b??Math.round(v.m??v.p??0)).length+5:String(v??"").length;w[c]=Math.max(w[c]||9,Math.min(55,t+2))}));
+    const nc=h.tabla&&R.length?R[0].length:0;
+    return XH+'<worksheet xmlns="'+NS+'spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">'+(h.tabla?'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>':'')+'</sheetView></sheetViews>'+
+      (w.length?'<cols>'+w.map((x,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+x+'" customWidth="1"/>').join("")+'</cols>':'')+
+      '<sheetData>'+R.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,c)=>cel(v,col(c)+(i+1),h.tabla&&i===0)).join("")+'</row>').join("")+'</sheetData>'+
+      (nc&&R.length>1?'<autoFilter ref="A1:'+col(nc-1)+R.length+'"/>':'')+'</worksheet>'}
+  const STY=XH+'<styleSheet xmlns="'+NS+'spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="&quot;$&quot; #,##0;-&quot;$&quot; #,##0"/></numFmts>'+
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDE7FB"/><bgColor indexed="64"/></patternFill></fill></fills>'+
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'+
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  function libro(hojas){const f=[],S=(name,s)=>f.push({name,data:enc.encode(s)}),R='<Relationships xmlns="'+NS+'package/2006/relationships">',RT=NS+"officeDocument/2006/relationships/";
+    const nombre=h=>X(String(h.name).replace(/[\[\]:*?\/\\]/g,"-").slice(0,31));
+    const filt=hojas.map((h,i)=>h.tabla&&h.rows.length>1?'<definedName name="_xlnm._FilterDatabase" localSheetId="'+i+'" hidden="1">\''+nombre(h).replace(/'/g,"''")+'\'!$A$1:$'+col(h.rows[0].length-1)+'$'+h.rows.length+'</definedName>':"").join("");
+    S("[Content_Types].xml",XH+'<Types xmlns="'+NS+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+hojas.map((h,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")+'</Types>');
+    S("_rels/.rels",XH+R+'<Relationship Id="rId1" Type="'+RT+'officeDocument" Target="xl/workbook.xml"/></Relationships>');
+    S("xl/workbook.xml",XH+'<workbook xmlns="'+NS+'spreadsheetml/2006/main" xmlns:r="'+NS+'officeDocument/2006/relationships"><sheets>'+hojas.map((h,i)=>'<sheet name="'+nombre(h)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets>'+(filt?'<definedNames>'+filt+'</definedNames>':'')+'</workbook>');
+    S("xl/_rels/workbook.xml.rels",XH+R+hojas.map((h,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+RT+'worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")+'<Relationship Id="rId'+(hojas.length+1)+'" Type="'+RT+'styles" Target="styles.xml"/></Relationships>');
+    S("xl/styles.xml",STY);hojas.forEach((h,i)=>S("xl/worksheets/sheet"+(i+1)+".xml",hoja(h)));
+    return zip(f)}
+  return{libro}})();
+window.nettoXlsx=NettoXlsx;
+function hojasTablero(M,f){
+  const R=resumenTablero(M,f),per=filTxt(f)==="todo"?"Todas las fechas":filTxt(f),P=modOn("plata"),T=modOn("trabajos"),G=modOn("pagos"),mo=v=>({m:v}),num=s=>/^\d{1,9}$/.test(s)?+s:s;
+  const lista=(rows,tit,L)=>{if(!L.length)return;rows.push([{b:tit},{b:"Importe"}]);L.forEach(([k,v])=>rows.push([k,mo(v)]));rows.push([])};
+  const res=[[{b:"Netto · Tablero"}],["Comercio",comercioActual()],["Período",per],["Generado",new Date()],[]];
+  if(P)res.push([{b:"Plata"},{b:""}],["Entró",mo(R.ing)],["Salió",mo(R.egr)],["Quedó",mo(R.res)],["Margen",R.mar==null?"—":{p:R.mar}],[]);
+  if(T)res.push([{b:"Trabajos (por fecha de carga)"},{b:""}],["Trabajos cargados",R.J.length],["Confirmados",R.Jc.length],["Vendí",mo(R.fac)],["Cobrado",mo(R.cobrado)],["Falta cobrar",mo(R.porCob)],["Promedio por trabajo",mo(R.tick)],[]);
+  if(G)res.push([{b:"Pagos (por vencimiento)"},{b:""}],["Pagado",mo(R.pag)],["Pendiente",mo(R.pend)],["Vencidos sin pagar",R.nVenc],[]);
+  if(P)lista(res,"En qué se fue la plata",R.gastos);if(T)lista(res,"Qué vendí",R.serv);if(T)lista(res,"Mejores clientes",R.clis);if(P)lista(res,"Cómo me pagaron",R.medios);
+  const H=[{name:"Resumen",rows:res}],ord=(a,k)=>a.slice().sort((x,y)=>(x[k]||0)-(y[k]||0));
+  if(P)H.push({name:"Movimientos",tabla:true,rows:[["Fecha","Tipo","Categoría","Cliente o proveedor","Medio de pago","Nro trabajo","Importe"]].concat(ord(R.L,"d").map(c=>[c.d||"",c.tipo,c.cat,c.quien,c.med,num(c.nro),mo(c.imp)]))});
+  if(T)H.push({name:"Trabajos",tabla:true,rows:[["Nro","Fecha","Cliente","Servicio","Descripción","Cantidad","Estado","Precio","Cobrado","Falta cobrar","Entrega prometida"]].concat(ord(R.J,"fecha").map(j=>[num(j.nro),j.fecha||"",j.cli,j.serv,j.desc,num(j.cant),j.est,mo(j.pr),mo(j.cob),mo(j.saldo),j.ent||""]))});
+  if(G)H.push({name:"Pagos",tabla:true,rows:[["Vencimiento","Concepto","Organismo","Cuota","Monto","Estado"]].concat(ord(R.V,"d").map(v=>[v.d||"",v.con,v.org,v.cuota,mo(v.monto),sem(v)[0]]))});
+  if(T&&modOn("clientes")){const k={};M.cli.forEach(c=>k[c.n]={n:c.n,tipo:c.tipo,wa:c.wa,t:0,comp:0,debe:0});
+    M.jobs.forEach(j=>{const o=k[j.cli]||(j.cli?k[j.cli]={n:j.cli,tipo:"",wa:"",t:0,comp:0,debe:0}:null);if(!o)return;o.debe+=j.saldo;if(enFil(j.fecha,f)){o.t++;if(j.conf)o.comp+=j.pr}});
+    H.push({name:"Clientes",tabla:true,rows:[["Cliente","Tipo","WhatsApp","Trabajos en el período","Compró en el período","Debe hoy"]].concat(Object.values(k).sort((a,b)=>b.comp-a.comp||a.n.localeCompare(b.n)).map(o=>[o.n,o.tipo,o.wa,o.t,mo(o.comp),mo(o.debe)]))})}
+  return H}
+function exportarExcel(){
+  if(!(D.C||D.T||D.V)){toast("Esperá a que termine de leer la planilla.");return}
+  const f=FIL.tablero,per=filTxt(f)==="todo"?"todo":filTxt(f);
+  const nombre=("Netto - "+comercioActual()+" - "+per).replace(/[\\\/:*?"<>|]+/g,"-").replace(/\s+/g," ").trim()+".xlsx";
+  const u=URL.createObjectURL(NettoXlsx.libro(hojasTablero(model(),f))),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),8000);toast("Listo: se descargó «"+nombre+"».")}
+document.addEventListener("click",e=>{if(!e.target.closest("[data-xls]"))return;try{exportarExcel()}catch(x){toast("No se pudo armar el Excel. Probá de nuevo.")}});
+/* ==== FIN TABLERO (la vista está en VIEWS.tablero) ==== */
+
 const VIEWS={
+tablero(M){
+  if(sinNumeros())return'<div class="sech"><h2>Tablero</h2></div><div class="empty">Tu usuario no tiene permiso para ver los números del comercio.</div>';
+  const f=FIL.tablero,R=resumenTablero(M,f),per=filTxt(f)==="todo"?"todas las fechas":filTxt(f),P=modOn("plata"),T=modOn("trabajos"),G=modOn("pagos");
+  const fechas=[].concat(P?M.caja.map(c=>c.d):[],T?M.jobs.map(j=>j.fecha):[],G?M.ven.map(v=>v.d):[]);
+  const k=(l,v,s,c)=>'<div><span>'+esc(l)+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>',K=[];
+  if(P)K.push(k("Entró",fmt(R.ing),R.I.length+(R.I.length===1?" cobro":" cobros"),"var(--grn)"),k("Salió",fmt(R.egr),R.E.length+(R.E.length===1?" gasto":" gastos"),"var(--red)"),k("Quedó",fmt(R.res),R.mar==null?"Sin ingresos en el período":"Margen "+Math.round(R.mar*100)+"%"));
+  if(T)K.push(k("Vendí",fmt(R.fac),R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+(R.Jc.length?" · promedio "+fmt(R.tick):"")),k("Falta cobrar",fmt(R.porCob),"De esos trabajos · cobrado "+fmt(R.cobrado),R.porCob>0?"var(--red)":""));
+  if(G)K.push(k("Pagos pendientes",fmt(R.pend),"Pagado "+fmt(R.pag)+(R.nVenc?" · "+R.nVenc+(R.nVenc===1?" vencido":" vencidos"):""),R.nVenc?"var(--red)":""));
+  const est=STAGES.concat([["Cancelado","Cancelado","var(--line)"]]).map(([e,l,c])=>{const n=R.J.filter(j=>j.est===e).length;return n?'<div class="row"><span class="a"><i class="dot" style="background:'+c+'"></i>'+esc(l)+'</span><span class="b">'+n+'</span></div>':""}).join("");
+  const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  return'<div class="sech"><h2>Tablero</h2><button class="btn g" type="button" data-xls>'+ico+'Descargar Excel</button></div>'+
+    filtro("tablero",fechas)+
+    '<p class="note fil-n">Período: '+esc(per)+'. '+[P?"Plata por fecha del movimiento":"",T?"trabajos por fecha de carga":"",G?"pagos por vencimiento":""].filter(Boolean).join(", ")+'.</p>'+
+    '<div class="tb-k">'+K.join("")+'</div>'+
+    (P?'<div class="card tb-card"><h3>Entradas y salidas por mes</h3>'+grafMeses(mesesTablero(M,f),f)+'</div>':'')+
+    '<div class="tb-g">'+
+      (P?'<div class="card tb-card"><h3>En qué se fue la plata</h3>'+tbLista(R.gastos,R.egr,"No hubo gastos en el período.")+'</div>':'')+
+      (T?'<div class="card tb-card"><h3>Qué vendí</h3>'+tbLista(R.serv,R.fac,"No hubo trabajos confirmados en el período.")+'</div>':'')+
+      (T?'<div class="card tb-card"><h3>Mejores clientes</h3>'+tbLista(R.clis,R.fac,"No hubo ventas en el período.")+'</div>':'')+
+      (P?'<div class="card tb-card"><h3>Cómo me pagaron</h3>'+tbLista(R.medios,R.ing,"No entró plata en el período.")+'</div>':'')+
+      (T?'<div class="card tb-card"><h3>Trabajos del período</h3>'+(est||'<div class="empty">No se cargaron trabajos en el período.</div>')+'</div>':'')+
+    '</div>'+
+    '<p class="note" style="margin-top:14px">El Excel trae el período elegido: un resumen con estos números y el detalle de '+[P?"movimientos":"",T?"trabajos":"",G?"pagos":"",T&&modOn("clientes")?"clientes":""].filter(Boolean).join(", ")+'.</p>'},
 inicio(M){
   const it=[];
   M.jobs.filter(j=>j.atr).forEach(j=>it.push({c:"var(--red)",i:"!",t:"#"+j.nro+" "+j.cli+" está atrasado",s:j.serv+" · se prometió para el "+dmy(j.ent),job:j.nro}));
