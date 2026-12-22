@@ -13,6 +13,11 @@
 <style>
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;--bg:light-dark(#f6f4fb,#0f0b1a);--card:light-dark(#ffffff,#181127);--ink:light-dark(#16121f,#f3f0fa);--mute:light-dark(#5b5670,#a9a3bd);--line:light-dark(#e6e2ef,#2a2340);--vi:#6D28D9;--vi2:light-dark(#ede7fb,#2a1d4d);--red:light-dark(#DC2626,#f87171);--grn:light-dark(#059669,#34d399);--amb:light-dark(#D97706,#fbbf24)}
+/* iPhone con iOS 17.4 o anterior y navegadores viejos no entienden light-dark(): sin esto quedan sin colores ni bordes */
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f6f4fb;--card:#fff;--ink:#16121f;--mute:#5b5670;--line:#e6e2ef;--vi2:#ede7fb;--red:#DC2626;--grn:#059669;--amb:#D97706;--errbg:#fde8e8}
+  :root[data-theme=dark]{--bg:#0f0b1a;--card:#181127;--ink:#f3f0fa;--mute:#a9a3bd;--line:#2a2340;--vi2:#2a1d4d;--red:#f87171;--grn:#34d399;--amb:#fbbf24;--errbg:#3a1414}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f0b1a;--card:#181127;--ink:#f3f0fa;--mute:#a9a3bd;--line:#2a2340;--vi2:#2a1d4d;--red:#f87171;--grn:#34d399;--amb:#fbbf24;--errbg:#3a1414}}
+  .msg.err{background:var(--errbg)}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
@@ -120,12 +125,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(139,92,246,.45);o
 .bb-n{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.4)}
 .bb.e-pausado,.bb.e-prospecto{--c1:rgba(251,191,36,.9);--c2:rgba(180,83,9,.45)}
 .bb.e-baja{--c1:rgba(161,161,170,.75);--c2:rgba(63,63,70,.5);filter:grayscale(.7);opacity:.65}
-.bb.falta::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed rgba(251,191,36,.9);animation:bbGira 14s linear infinite}
+.bb.falta::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed rgba(203,213,225,.85);animation:bbGira 14s linear infinite}
+.bb.falta{opacity:.78}
 .bb.alta{--c1:rgba(244,114,182,.95);--c2:rgba(219,39,119,.5)}
 .bb.alta::before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(244,114,182,.85);animation:bbPulso 1.8s ease-out infinite}
 .leyenda{position:relative;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:12px;opacity:.85;margin-top:16px}
 .leyenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.lg-a{background:#34d399}.lg-p{background:#fbbf24}.lg-b{background:#a1a1aa}.lg-n{background:#f472b6}.lg-f{border:2px dashed #fbbf24}
+.lg-a{background:#34d399}.lg-p{background:#fbbf24}.lg-b{background:#a1a1aa}.lg-n{background:#f472b6}.lg-f{border:2px dashed #cbd5e1}
+.sinpl{border:1px dashed var(--line);border-radius:12px;padding:12px}.sinpl p{margin:0 0 10px}
 .bcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:12px}
 .bc{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px 18px;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
 .bc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#8b5cf6,#34d399)}
@@ -368,9 +375,9 @@ async function cargarExtra(c,forzar){
   if(!sid){EXTRA[c.ID]={estado:"sin"};return}
   if(EXTRA[c.ID]&&EXTRA[c.ID].estado==="ok"&&!forzar)return;
   EXTRA[c.ID]={estado:"cargando",sid};
-  const opt=r=>get(r,sid).catch(e=>e&&(e.code==="rango")?null:Promise.reject(e));
+  const opt=(r,s2)=>get(r,s2||sid).catch(e=>e&&(e.code==="rango")?null:Promise.reject(e));
   try{
-    const [tr,cj,ag,pr]=await Promise.all([opt("Trabajos!A1:M"),opt("Caja!A1:I"),opt("Agente!A1:E"),opt("Preguntas!A1:D")]);
+    const [tr,cj,ag,pr,me2,cg]=await Promise.all([opt("Trabajos!A1:M"),opt("Caja!A1:I"),opt("Agente!A1:E"),opt("Preguntas!A1:D"),opt("Memoria!A1:F"),opt("'Chat general'!A1:E",SID)]);
     const k={};
     if(tr){const H=tr[0]||[],ix=n=>H.indexOf(n),rows=tr.slice(1).filter(r=>r.length);
       const cerrado=r=>/entregad|cancel|anulad/i.test(r[ix("Estado")]||"");
@@ -383,7 +390,10 @@ async function cargarExtra(c,forzar){
     if(cj){const H=cj[0]||[],m=new Date();let ing=0,egr=0;cj.slice(1).forEach(r=>{const f=fecha(r[H.indexOf("Fecha")]);if(!f||f.getMonth()!==m.getMonth()||f.getFullYear()!==m.getFullYear())return;const v=plata(r[H.indexOf("Importe")]);if(/ingreso/i.test(r[H.indexOf("Tipo")]||""))ing+=v;else egr+=v});k.ing=ing;k.egr=egr}
     const agente=ag?ag.slice(1).map((r,i)=>({_fila:i+2,Tema:r[0]||"",Claves:r[1]||"",Resp:r[2]||"",Cargo:r[3]||"",Fecha:r[4]||""})).filter(x=>x.Tema||x.Resp):null;
     const preguntas=pr?pr.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:r[1]||"",Preg:r[2]||"",Estado:r[3]||""})).filter(x=>x.Preg):null;
-    EXTRA[c.ID]={estado:"ok",sid,kpi:k,agente,preguntas};
+    /* Frases que el chat aprendió del dueño (pestaña Memoria). Solo las frases: los apodos y notas del cliente no se muestran. */
+    const memoria=me2?me2.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Tipo:r[1]||"",Frase:r[2]||"",Sig:String(r[3]||"").split(" ")[0],Quien:r[4]||"",Estado:r[5]||""})).filter(x=>x.Tipo==="Ejemplo"&&x.Frase&&!/^borrad/i.test(x.Estado)):null;
+    GENERAL=cg?new Set(cg.slice(1).filter(r=>!/^borrad/i.test(r[4]||"")).map(r=>norm(r[0]||"").trim()+"|"+String(r[1]||"").trim())):null;
+    EXTRA[c.ID]={estado:"ok",sid,kpi:k,agente,preguntas,memoria};
   }catch(e){EXTRA[c.ID]={estado:e&&e.code==="sinacceso"?"sinacceso":"error",sid}}
 }
 function nuevoID(){let m=0;CLI.forEach(c=>{const n=parseInt(String(c.ID).replace(/\D/g,""),10);if(n>m)m=n});return"C"+String(m+1).padStart(3,"0")}
@@ -554,7 +564,10 @@ function vClientes(){
 function dd(c,k){let v=c[k];if(k==="Planilla (link)"&&/^https:\/\//.test(v))return`<a href="${esc(v)}" target="_blank" rel="noopener">Abrir planilla</a>`;if(k==="Gmail"&&v)return`<a href="mailto:${esc(v)}">${esc(v)}</a>`;if(k==="CUIT"&&v&&!cuitOk(v))return esc(v)+' <span class="warn">(CUIT no válido)</span>';return esc(v)||'<span class="mute">—</span>'}
 function vResumen(c,x){
   if(!x||x.estado==="cargando")return`<p class="mute">Leyendo la planilla del cliente…</p>`;
-  if(x.estado==="sin")return`<p class="mute">Este cliente todavía no tiene planilla cargada (campo “Planilla (link)”).</p>`;
+  if(x.estado==="sin")return`<div class="sinpl"><p><b>Todavía no tiene su planilla de Netto.</b> Sin planilla no se puede entrar a su burbuja ni ver sus números.</p>
+    ${puede("editar")?`<div class="row" style="gap:8px;flex-wrap:wrap"><button data-act="crearpl" data-c="${esc(c.ID)}">Crear su planilla</button><span class="mute" style="align-self:center">o</span>
+      <input id="plLink" type="url" placeholder="Pegá el link de una planilla que ya tenga" style="flex:1 1 220px;min-width:0"><button class="sec" data-act="vincpl" data-c="${esc(c.ID)}">Vincular</button></div>
+      <p class="mute" style="font-size:12px;margin-top:6px">«Crear su planilla» arma una planilla nueva en la carpeta compartida de Netto, la conecta y prende los módulos de siempre.</p>`:`<p class="mute">Pedile a un administrador que le cree la planilla.</p>`}</div>`;
   if(x.estado==="sinacceso")return`<p class="warn">Tu Gmail no tiene acceso a la planilla de este cliente.</p>`;
   if(x.estado!=="ok")return`<p class="warn">No se pudo leer la planilla del cliente. Tocá Actualizar.</p>`;
   const k=x.kpi,sinR=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado)).length;
@@ -571,6 +584,7 @@ function vAgente(c,x){
   ${ed?`<div class="grid" style="margin-top:10px"><label>Tema<input id="aTema" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="aClaves" placeholder="horario, abren, cierran"></label></div>
   <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button>
   ${vSubida(c,x)}`:""}
+  ${vAprendido(x,ed)}
   <h3 style="margin-top:16px">Lo que sabe (${x.agente.length})</h3>
   ${x.agente.slice().reverse().map(a=>`<div class="note"><div class="h"><b>${esc(a.Tema)}</b> · ${esc(a.Claves)} · ${esc(a.Cargo)} ${esc(a.Fecha)}</div>${esc(a.Resp).replace(/\n/g,"<br>")}</div>`).join("")||'<p class="mute">Todavía no le enseñaron nada.</p>'}`;
 }
@@ -692,6 +706,7 @@ function vForm(){
   <h3 style="margin-top:14px">Comercio</h3><div class="grid">${campo("Nombre",v.Nombre)}</div>
   <h3 style="margin-top:14px">Ficha fiscal</h3><div class="grid">${FISCAL.map(k=>campo(k,v[k])).join("")}</div>
   <h3 style="margin-top:14px">Contacto y servicio</h3><div class="grid">${SERV.map(k=>campo(k,v[k])).join("")}</div>
+  ${c?"":`<label class="chk" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="fCrearPl" checked> Crear su planilla de Netto al guardar (si no pegaste el link de una)</label>`}
   <p class="warn" id="fWarn"></p><button data-act="guardar">Guardar</button></div>`;
 }
 function vNotas(){
@@ -731,8 +746,8 @@ async function guardarCliente(btn){
   const v={};document.querySelectorAll("[data-k]").forEach(e=>v[e.dataset.k]=e.value.trim());
   if(!v.Nombre){$("fWarn").textContent="Falta el nombre del comercio.";return}
   if(v.CUIT){v.CUIT=cuitFmt(v.CUIT);if(!cuitOk(v.CUIT)&&!confirmar.cuit){$("fWarn").textContent="El CUIT no pasa el dígito verificador. Revisalo, o tocá Guardar de nuevo para guardarlo igual.";confirmar.cuit=true;return}}
-  const dup=CLI.find(x=>x.ID!==(c&&c.ID)&&((v.CUIT&&digits(x.CUIT)===digits(v.CUIT))||norm(x.Nombre)===norm(v.Nombre)));
-  if(dup&&!confirmar.dup){$("fWarn").textContent="Ya existe "+dup.ID+" "+dup.Nombre+" con ese nombre o CUIT. Tocá Guardar de nuevo si igual querés guardarlo.";confirmar.dup=true;return}
+  const dup=CLI.find(x=>x.ID!==(c&&c.ID)&&((v.CUIT&&digits(x.CUIT)===digits(v.CUIT))||norm(x.Nombre)===norm(v.Nombre)||(v.Gmail&&norm(x.Gmail)===norm(v.Gmail))));
+  if(dup&&!confirmar.dup){$("fWarn").textContent="Ya existe "+dup.ID+" "+dup.Nombre+" con ese nombre, CUIT o Gmail. Tocá Guardar de nuevo si igual querés guardarlo.";confirmar.dup=true;return}
   btn.disabled=true;
   try{
     if(c){
@@ -745,6 +760,9 @@ async function guardarCliente(btn){
       await cargar();const id=nuevoID();
       const row=COLS.map(k=>k==="ID"?id:k==="Cargó"?me:k==="Actualizado"?hoy():(v[k]??""));
       await add("Clientes!A:U",[row]);abierto=id;
+      const crear=$("fCrearPl")&&$("fCrearPl").checked&&!idPlanilla(v["Planilla (link)"]||"");
+      if(crear){btn.textContent="Creando la planilla…";const r=await preparar(id);await cargar();confirmar.cuit=confirmar.dup=false;vista="ficha";pintar();
+        toast(r&&r.ok?"Guardado: "+v.Nombre+" ya tiene su planilla y sus módulos.":"Guardado, pero no se pudo crear la planilla ("+((r&&r.error)||"error")+"). Creala desde su ficha.");return}
     }
     await cargar();confirmar.cuit=confirmar.dup=false;vista="ficha";pintar();toast("Guardado.");
   }catch(e){falla(e)}finally{btn.disabled=false}
@@ -755,6 +773,33 @@ async function guardarNota(btn){
   btn.disabled=true;
   try{await add("Notas!A:F",[[hoy(),c.ID,c.Nombre,$("nTipo").value,t,me]]);await cargar();pintar();toast("Nota guardada.")}catch(e){falla(e)}finally{btn.disabled=false}
 }
+/* ===== Lo que el chat aprendió de cada dueño =====
+   El chat de la app guarda en la pestaña "Memoria" de la planilla de la burbuja las frases que el dueño le corrigió o le enseñó
+   («la plata en la calle» → cuánto me deben). Cada burbuja aprende solo de lo suyo. Un socio puede aprobar una frase para
+   TODAS las burbujas: va a la pestaña "Chat general" de este backoffice (Frase | Intención | Aprobó | Fecha | Estado) y el Router
+   (action chat_general) se la pasa a todas. Para sacarla, poner "Borrado" en la columna Estado. */
+let GENERAL=null;
+const INT_TXT={saludo:"Saludo",gracias:"Gracias",chau:"Despedida",quien:"Quién es Netto",ayuda:"Qué puede hacer",perfil:"Sus datos",deben:"Cuánto le deben",deben_cliente:"Cuánto le debe un cliente",debo:"Cuánto debe",vence:"Qué vence",atrasados:"Trabajos atrasados",en_curso:"Trabajos en curso",entregas:"Entregas",hoy:"Qué tiene para hoy",consejo:"Consejo",resumen:"Cómo viene el negocio",caja:"Cuánto tiene en caja",gastos:"En qué gastó",gasto_cat:"Cuánto gastó en algo",ingresos:"Cuánto entró",ganancia:"Ganancia",medios:"Medios de pago",mejores:"Mejores clientes",vendido_cliente:"Cuánto le vendió a un cliente",que_vendi:"Qué vendió más",promedio:"Ticket promedio",excel:"Excel",clientes:"Sus clientes",contacto:"WhatsApp de un cliente",ultimos:"Últimos movimientos",memoria:"Lo que aprendió",ensenar:"Cómo enseñarle",consulta:"Consulta para un socio"};
+function vAprendido(x,ed){
+  if(!x.memoria)return`<p class="mute" style="margin-top:14px">El chat de este cliente todavía no aprendió frases (la pestaña “Memoria” se crea sola cuando las aprende).</p>`;
+  if(!x.memoria.length)return"";
+  const gen=f=>GENERAL&&GENERAL.has(norm(f.Frase).trim()+"|"+f.Sig);
+  return `<h3 style="margin-top:16px">Lo que el chat aprendió del cliente (${x.memoria.length})</h3><p class="mute" style="margin-top:0">Frases que el dueño corrigió o le enseñó. Si sirven para todos, aprobalas: el chat de todas las burbujas las va a entender.</p>
+  ${x.memoria.slice().reverse().slice(0,40).map(f=>`<div class="note"><div class="h">${esc(f.Fecha)} · ${esc(f.Quien)}</div>«${esc(f.Frase)}» → ${esc(INT_TXT[f.Sig]||f.Sig)}${gen(f)?` <span class="mute">· ya está para todas</span>`:ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="cgaprobar" data-f="${f._fila}">Usar para todas las burbujas</button></div>`:""}</div>`).join("")}`}
+async function aprobarGeneral(btn){
+  if(!puede("agente"))return;
+  const c=CLI.find(x=>x.ID===abierto),x=EXTRA[c.ID],f=(x.memoria||[]).find(m=>m._fila===+btn.dataset.f);if(!f)return;
+  if(!/^[a-z_]{2,30}$/.test(f.Sig)){toast("Esa frase no tiene una intención válida.");return}
+  btn.disabled=true;
+  try{
+    if(GENERAL===null){/* La pestaña no existe todavía: se crea con sus títulos */
+      const H={Authorization:"Bearer "+tok,"Content-Type":"application/json"};
+      const r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+SID+":batchUpdate",{method:"POST",headers:H,body:JSON.stringify({requests:[{addSheet:{properties:{title:"Chat general"}}}]})});
+      if(!r.ok&&r.status!==400)throw{code:r.status===403?"sinacceso":"error"};
+      await put("'Chat general'!A1:E1",[["Frase","Intención","Aprobó","Fecha","Estado"]]);GENERAL=new Set()}
+    await add("'Chat general'!A:E",[[f.Frase,f.Sig,me,hoy(),""]]);
+    GENERAL.add(norm(f.Frase).trim()+"|"+f.Sig);pintar();toast("Listo: el chat de todas las burbujas ya entiende «"+f.Frase+"» (tarda hasta 10 minutos).");
+  }catch(e){falla(e)}finally{btn.disabled=false}}
 async function enseniar(btn){
   if(!puede("agente"))return;
   const c=CLI.find(x=>x.ID===abierto),x=EXTRA[c.ID];
@@ -817,7 +862,10 @@ async function revisarAlta(btn,ok){
   try{const r=await get("'Altas pendientes'!B"+a._fila+":B"+a._fila);
     if(norm((r[0]||[])[0])!==norm(a.Gmail)){toast("La planilla cambió. Probá de nuevo.");await cargar();pintar();return}
     let id="",prep=null;
-    if(ok){await cargar();id=nuevoID();
+    let ya=null;
+    if(ok){await cargar();ya=CLI.find(x=>a.Gmail&&norm(x.Gmail)===norm(a.Gmail));}
+    if(ok&&ya){id=ya.ID;if(sinPlanilla(ya))prep=await preparar(id);else prep={ok:true}}
+    else if(ok){id=nuevoID();
       const v={Nombre:a.Comercio||a.Nombre,"Dueño":a.Nombre,Gmail:a.Gmail,"Teléfono":a.Tel,Rubro:a.Rubro,Actividad:a.Actividad,Estado:"Activo",Etapa:"1. Diagnóstico","Fecha de alta":hoy(),Origen:"Registro en Netto"};
       await add("Clientes!A:U",[COLS.map(k=>k==="ID"?id:k==="Cargó"?me:k==="Actualizado"?hoy():(v[k]??""))]);
       const pb=[a.Problemas&&"Quiere resolver: "+a.Problemas,a.Detalle&&"Su problema: "+a.Detalle].filter(Boolean).join(" · ");
@@ -825,7 +873,7 @@ async function revisarAlta(btn,ok){
       /* El Router (cuenta de Maxi) crea la planilla en la carpeta compartida, la vincula y prende los módulos */
       prep=await preparar(id)}
     await put("'Altas pendientes'!G"+a._fila+":H"+a._fila,[[ok?"Aprobada "+id:"Rechazada",me+" "+hoy()]]);
-    await cargar();if(ok){abierto=id;vista="ficha"}pintar();toast(!ok?"Alta rechazada.":prep&&prep.ok?"Burbuja "+id+" lista: planilla creada y módulos prendidos. Netto le manda la bienvenida en unos minutos.":"Burbuja "+id+" creada, pero no se pudo crear la planilla ("+((prep&&prep.error)||"error")+"). Cargala a mano en la ficha.")}
+    await cargar();if(ok){abierto=id;vista="ficha"}pintar();toast(!ok?"Alta rechazada.":ya?"Ya existía "+id+" "+ya.Nombre+" con ese Gmail: no se creó otro cliente"+(prep&&prep.ok?".":", y no se pudo crear su planilla."):prep&&prep.ok?"Burbuja "+id+" lista: planilla creada y módulos prendidos. Netto le manda la bienvenida en unos minutos.":"Burbuja "+id+" creada, pero no se pudo crear la planilla ("+((prep&&prep.error)||"error")+"). Cargala a mano en la ficha.")}
   catch(e){falla(e)}finally{btn.disabled=false}
 }
 const ROUTER="https://script.google.com/macros/s/AKfycbxraUftYRZuEXgP6TPcTsEsw6FP9OPLiE6FkJTDo4PuscQ68RWScQDbIt_zTEsOvtvIvw/exec";
@@ -833,6 +881,23 @@ async function preparar(id){
   try{const r=await fetch(ROUTER,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({action:"preparar_burbuja",access_token:tok,cliente_id:id})});return await r.json()}
   catch(e){return{ok:false,error:"SIN_CONEXION"}}
 }
+/* Planilla de un cliente que no tiene: la crea el Router (cuenta de Maxi) o se vincula una que ya existe */
+async function crearPlanilla(btn){
+  if(!puede("editar"))return;const c=CLI.find(x=>x.ID===btn.dataset.c);if(!c)return;
+  btn.disabled=true;const tx=btn.textContent;btn.textContent="Creando la planilla…";
+  try{const r=await preparar(c.ID);await cargar();delete EXTRA[c.ID];pintar();
+    toast(r&&r.ok?"Listo: "+c.Nombre+" ya tiene su planilla y sus módulos.":"No se pudo crear la planilla ("+((r&&r.error)||"error")+"). Probá de nuevo o vinculá una que ya exista.")}
+  catch(e){falla(e)}finally{btn.disabled=false;btn.textContent=tx}}
+async function vincularPlanilla(btn){
+  if(!puede("editar"))return;const c=CLI.find(x=>x.ID===btn.dataset.c);if(!c)return;
+  const v=($("plLink")||{}).value||"";const id=idPlanilla(v.trim());
+  if(!id){toast("Ese link no es de una planilla de Google. Copialo desde la barra del navegador con la planilla abierta.");return}
+  btn.disabled=true;
+  try{const r=await get("Clientes!A"+c._fila+":A"+c._fila);
+    if(((r[0]||[])[0]||"")!==c.ID){toast("La planilla cambió. Actualizo y probá de nuevo.");await cargar();pintar();return}
+    await put("Clientes!Q"+c._fila,[["https://docs.google.com/spreadsheets/d/"+id+"/edit"]]);await put("Clientes!T"+c._fila,[[hoy()]]);
+    await cargar();delete EXTRA[c.ID];pintar();toast("Planilla vinculada a "+c.Nombre+".")}
+  catch(e){falla(e)}finally{btn.disabled=false}}
 function csv(){
   const lista=CLI.filter(coincide);const q=s=>{let v=String(s??"");if(/^[=+@\t\r]|^-(?!\d)/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
   const txt="﻿"+[COLS.map(q).join(";")].concat(lista.map(c=>COLS.map(k=>q(c[k])).join(";"))).join("\r\n");
@@ -865,6 +930,8 @@ if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
   if(a==="editar"){confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
   if(a==="volver"){vista=desde||"burbujas";pintar();return}
   if(a==="vercomo"){entrar(t.dataset.c,t);return}
+  if(a==="crearpl"){crearPlanilla(t);return}
+  if(a==="vincpl"){vincularPlanilla(t);return}
   if(a==="avref"){cargarAvisos(true);return}
   if(a==="avmas"){AVMAS=true;repintarBurbujas();return}
   if(a==="bfil"){BFIL=t.dataset.f;document.querySelectorAll(".bfil .ch").forEach(b=>b.classList.toggle("on",b===t));marcarBurbujas();return}
@@ -872,6 +939,7 @@ if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
   if(a==="guardar"){guardarCliente(t);return}
   if(a==="nota"){guardarNota(t);return}
   if(a==="agente"){enseniar(t);return}
+  if(a==="cgaprobar"){aprobarGeneral(t);return}
   if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente'.")}return}
   if(a==="csv"){csv();return}
   if(a==="mod"&&BUR){const k=t.dataset.mod;BUR.mods=BUR.mods.includes(k)?BUR.mods.filter(x=>x!==k):MODS.map(m=>m[0]).filter(x=>x===k||BUR.mods.includes(x));BUR.cambio=true;pintar();return}
