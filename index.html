@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.10">
+<meta name="netto-version" content="2026-12-22.3">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -31,7 +31,9 @@
 :root[data-theme=dark]{--topbg:linear-gradient(160deg,#3b1a7a,#22113f)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--topbg:linear-gradient(160deg,#3b1a7a,#22113f)}}
 /* Apariencia: --vit es el violeta para textos (en oscuro, más claro para que se lea) y --topbg la banda de arriba */
-@supports not (color:light-dark(#000,#fff)){:root{--bg:#f6f4fb;--card:#fff;--ink:#16121f;--mute:#5b5670;--line:#e6e2ef;--vi2:#ede7fb;--red:#DC2626;--amb:#D97706;--grn:#059669;--blu:#2563EB;--vit:#6D28D9;--topbg:#6D28D9}}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f6f4fb;--card:#fff;--ink:#16121f;--mute:#5b5670;--line:#e6e2ef;--vi2:#ede7fb;--red:#DC2626;--amb:#D97706;--grn:#059669;--blu:#2563EB;--vit:#6D28D9;--topbg:#6D28D9}
+  :root[data-theme=dark]{--bg:#0f0b1a;--card:#181127;--ink:#f3f0fa;--mute:#a9a3bd;--line:#2a2340;--vi2:#2a1d4d;--red:#f87171;--amb:#fbbf24;--grn:#34d399;--blu:#60a5fa;--vit:#c4b5fd;--topbg:linear-gradient(160deg,#3b1a7a,#22113f)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f0b1a;--card:#181127;--ink:#f3f0fa;--mute:#a9a3bd;--line:#2a2340;--vi2:#2a1d4d;--red:#f87171;--amb:#fbbf24;--grn:#34d399;--blu:#60a5fa;--vit:#c4b5fd;--topbg:linear-gradient(160deg,#3b1a7a,#22113f)}}}
 .top{background:#6D28D9;background:var(--topbg)}
 .tema{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .tema button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;font-size:13px}
@@ -526,7 +528,14 @@ const fmt=n=>(n<0?"-":"")+"$"+Math.round(Math.abs(n)).toLocaleString("es-AR");
 const pd=v=>{const s=String(v??"").trim(),m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);
   /* Si la columna de la planilla no tiene formato de fecha, Google devuelve el número de serie (ej.: 46365 = 09/12/2026) */
   if(/^\d{5}$/.test(s)){const d=new Date(1899,11,30+ +s);return isNaN(d)?null:d}return null};
-const today=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
+let today=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
+/* La app instalada puede quedar abierta varios días: "hoy" se pone al día al volver a ella o al pasar la medianoche,
+   así los atrasos, los vencimientos y la fecha de lo que se carga no quedan con el día viejo */
+function nettoHoyAlDia(){const h=new Date();h.setHours(0,0,0,0);if(h.getTime()===today.getTime())return false;
+  const viejo=today;today=h;
+  if(typeof FIL!=="undefined")["tablero","plata"].forEach(k=>{const f=FIL[k];if(f&&!f.r&&f.y===viejo.getFullYear()&&f.m===viejo.getMonth())Object.assign(f,{y:h.getFullYear(),m:h.getMonth()})});
+  try{if(typeof render==="function"&&document.getElementById("view"))render()}catch(e){}return true}
+setInterval(nettoHoyAlDia,60000);addEventListener("visibilitychange",()=>{if(!document.hidden)nettoHoyAlDia()});
 const days=d=>Math.round((d-today)/864e5);
 const dmy=d=>d?d.toLocaleDateString("es-AR",{day:"numeric",month:"short"}):"sin fecha";
 const ddmmyyyy=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
@@ -1046,9 +1055,9 @@ async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";a
    Nada se guarda sin que la persona lo revise y toque Guardar. La foto no sale del teléfono. */
 const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const RX_IN=/\b(vend\w*|cobr\w*|me pagaron|nos pagaron|me transfirieron|nos transfirieron|entr(?:o|aron)|ingres(?:o|aron)|factur(?:e|amos)|sena|senas|recib\w*)\b/g;
-const RX_OUT=/\b(gast\w*|pague|pagamos|pago de|compr(?:e|amos)|sali(?:o|eron)|retir(?:e|amos|o)|abon(?:e|amos))\b/g;
+const RX_OUT=/\b(gast\w*|pague|pagamos|pago de|compr(?:e|amos)|sali(?:o|eron)|retir(?:e|amos|o)|saque|sacamos|abon(?:e|amos))\b/g;
 const MEDIOS=[[/efectivo|cash/,"Efectivo"],[/transfer|cbu|alias/,"Transferencia"],[/mercado ?pago|\bmp\b/,"Mercado Pago"],[/tarjeta|debito|credito|posnet/,"Tarjeta"],[/cuenta corriente|fiado|a cuenta/,"Cuenta corriente"]];
-const CATS_OUT=[[/papel|insumo|tinta|toner|harina|mercaderia|materia prima|stock/,"Papel e insumos"],[/tercerizad|externo/,"Tercerizados"],[/alquiler/,"Alquiler"],[/\bluz\b|internet|\bagua\b|\bgas\b|telefono|celular|servicio/,"Servicios (luz, internet)"],[/impuesto|\biva\b|ingresos brutos|iibb|monotributo|afip|arca|rentas|municipal|ganancias|autonomo/,"Impuestos"],[/sueldo|empleado|aguinaldo|jornal/,"Sueldos"],[/arregl|mantenimiento|repar/,"Mantenimiento"],[/retir/,"Retiro del dueño"]];
+const CATS_OUT=[[/papel|insumo|tinta|toner|harina|mercaderia|materia prima|stock/,"Papel e insumos"],[/tercerizad|externo/,"Tercerizados"],[/alquiler/,"Alquiler"],[/\bluz\b|internet|\bagua\b|\bgas\b|telefono|celular|servicio/,"Servicios (luz, internet)"],[/impuesto|\biva\b|ingresos brutos|iibb|monotributo|afip|arca|rentas|municipal|ganancias|autonomo/,"Impuestos"],[/sueldo|empleado|aguinaldo|jornal/,"Sueldos"],[/arregl|mantenimiento|repar/,"Mantenimiento"],[/retir|\bsaque\b|\bsacamos\b|para mi\b|personal|para (?:la )?casa|de (?:la )?casa|\bsuper\b|familia/,"Retiro del dueño"]];
 function entMonto(t){
   /* Busca importes: "380 mil", "1,5 millones", "380.000", "15 lucas", "$ 2500". Gana el que tiene "$" o "mil"; si no, el más grande. */
   const rx=/(\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(millones|millon|palos?|mil|lucas?|k\b)?/g;let m,best=null;
@@ -1056,7 +1065,7 @@ function entMonto(t){
     let s=m[2],mul=1;const u=m[3]||"";
     if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(",",".");
     if(/millon|palo/.test(u))mul=1e6;else if(/mil|luca|k/.test(u))mul=1e3;
-    const v=Math.round(parseFloat(s)*mul);if(!(v>0))continue;
+    const v=Math.round(parseFloat(s)*mul*100)/100;if(!(v>0))continue;
     const sc=(m[1]?2:0)+(u?2:0)+(v>=100?1:0);if(!best||sc>best.sc||(sc===best.sc&&v>best.v))best={v,sc,i:m.index,len:m[0].length}}
   return best}
 function entFecha(t){const d=new Date(today);
@@ -1280,7 +1289,7 @@ function googleSheets(){
     if(e==="TOKEN_INVALIDO"){lost();throw{code:"needs_reauth"}}
     if(e==="OCUPADO_REINTENTAR"||e==="ERROR_SERVIDOR")throw{code:"upstream_error"};
     throw{code:"tool_error",detalle:e}}
-  const sinFormula=v=>typeof v==="string"&&/^[=+@\t\r]|^-(?!\d)/.test(v)?"'"+v:v;
+  const sinFormula=v=>typeof v==="string"&&/^[=+@\t\r]|^-(?!\d+(?:[.,]\d+)?$)/.test(v)?"'"+v:v;
   const seguro=vals=>(vals||[]).map(r=>Array.isArray(r)?r.map(sinFormula):r);
   function callTool(_s,tool,i){
     if(tool==="get_values")return hoja("leer",i.range).then(j=>({payload:{values:j.values||[]}}));
@@ -1872,7 +1881,7 @@ function enLista(v,l,def){return l.includes(v)?v:(def!==undefined?def:l[l.length
 function catIngreso(q,L){return enLista(/\bsena\b|anticipo|adelanto/.test(q)?"Seña":/cobr|vend|venta|trabajo|factur|me pag/.test(q)?"Cobro de trabajo":"Otro ingreso",L.CAT_IN)}
 function catGasto(q,L){const R=[[/papel|insumo|tinta|toner|resma|material|mercader|stock/,"Papel e insumos"],[/tercer/,"Tercerizados"],[/alquiler/,"Alquiler"],
   [/\bluz\b|internet|\bagua\b|\bgas\b|telefono|celular|servicio/,"Servicios (luz, internet)"],[/impuesto|\biva\b|iibb|ingresos brutos|arca|afip|monotributo|ganancias|rentas|\btasa\b|municip/,"Impuestos"],
-  [/sueldo|empleado|aguinaldo|jornal/,"Sueldos"],[/mantenimiento|arregl|repar/,"Mantenimiento"],[/retir|para mi\b|personal|para casa/,"Retiro del dueño"]];
+  [/sueldo|empleado|aguinaldo|jornal/,"Sueldos"],[/mantenimiento|arregl|repar/,"Mantenimiento"],[/retir|\bsaque\b|\bsacamos\b|para mi\b|personal|para (?:la )?casa|de (?:la )?casa|\bsuper\b|familia/,"Retiro del dueño"]];
   for(const [r,c] of R)if(r.test(q))return enLista(c,L.CAT_OUT);return L.CAT_OUT[L.CAT_OUT.length-1]}
 function organismo(q,L){return enLista(/\biva\b|arca|afip|monotributo|ganancias|autonomo/.test(q)?"ARCA":/iibb|ingresos brutos|rentas|\batp\b/.test(q)?"Rentas":/municip|\btasa\b/.test(q)?"Municipalidad":/banco|prestamo|tarjeta|credito/.test(q)?"Banco":"Otro",L.ORG)}
 function concepto(q,t,quien){const I=[[/\biva\b/,"IVA"],[/iibb|ingresos brutos/,"Ingresos Brutos"],[/monotributo/,"Monotributo"],[/ganancias/,"Ganancias"],[/autonomo/,"Autónomos"],[/plan de pago/,"Plan de pago"],
