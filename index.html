@@ -934,7 +934,8 @@ function formCaja(pre){
   pre=pre||{};const M=model();const tipo=pre.tipo||"Ingreso";
   const jobs=M.jobs.filter(j=>j.conf||j.est==="Presupuestado").sort((a,b)=>(+b.nro||0)-(+a.nro||0));
   const f=open('<h3>'+(tipo==="Ingreso"?"Entró plata":"Salió plata")+'</h3>'+(pre.nota?'<p class="note">'+esc(pre.nota)+'</p>':'')+
-    fld("¿Entra o sale plata?",chips("tipo",["Ingreso","Egreso"],tipo))+
+    (pre.soloPagar?'<p><button class="btn sec" type="button" id="cjSolo">Solo marcar como pagada, sin anotar el gasto</button></p>':'')+
+    (pre.fijo?'<div hidden>'+chips("tipo",["Ingreso","Egreso"],tipo)+'</div>':fld("¿Entra o sale plata?",chips("tipo",["Ingreso","Egreso"],tipo)))+
     fld("¿Por qué?",'<div id="catw">'+chips("cat",tipo==="Ingreso"?CAT_IN:CAT_OUT,pre.cat)+'</div>',"Elegí el motivo")+
     fld("Importe ($)",inp("imp","number",pre.imp??"",'inputmode="decimal" min="0"'))+
     fld("Medio de pago",chips("med",MED,pre.med||"Efectivo"))+
@@ -943,8 +944,12 @@ function formCaja(pre){
     fld("Fecha",inp("fecha","date",pre.fecha||dmy2iso(today)))+(pre.comp?fld("Comprobante",inp("comp","text",pre.comp)):""),
   async val=>{const t=val("tipo"),c=val("cat"),imp=Number(val("imp"));need(t,"Elegí si entra o sale.");need(c,"Elegí el motivo.");need(imp>0,"El importe tiene que ser mayor a 0.");need(val("med"),"Elegí el medio de pago.");
     const nro=t==="Ingreso"?val("nro"):"";let quien=val("quien");if(!quien&&nro){const j=model().jobs.find(x=>x.nro===nro);if(j)quien=j.cli}
+    if(pre.antes)await pre.antes();
     await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[iso2dmy(val("fecha"))||ddmmyyyy(today),t,c,nro===""?"":(isNaN(+nro)?nro:+nro),quien,val("med"),imp,uid(),val("comp")]]});
+    if(pre.despues)await pre.despues();
   });
+  const solo=f.querySelector("#cjSolo");if(solo)solo.onclick=async()=>{if(busy)return;busy=true;solo.disabled=true;solo.textContent="Guardando…";
+    try{await pre.soloPagar();f.closest(".ov").remove();await refresh()}catch(err){$("ferr").textContent=werr(err);solo.disabled=false;solo.textContent="Solo marcar como pagada, sin anotar el gasto"}finally{busy=false}};
   f.addEventListener("change",e=>{const g=e.target.closest('.chips[name="tipo"]');if(g){const t=g.dataset.val;$("catw").innerHTML=chips("cat",t==="Ingreso"?CAT_IN:CAT_OUT,t==="Ingreso"?"Cobro de trabajo":"");$("jobw").hidden=t!=="Ingreso";f.querySelector("h3").textContent=t==="Ingreso"?"Entró plata":"Salió plata"}
     if(e.target.name==="nro"){const j=model().jobs.find(x=>x.nro===e.target.value);if(j){const q=f.querySelector('[name="quien"]');if(!q.value)q.value=j.cli;const im=f.querySelector('[name="imp"]');if(!im.value&&j.saldo>0)im.value=Math.round(j.saldo)}}});
   if(tipo!=="Ingreso")$("jobw").hidden=true;
@@ -1006,7 +1011,7 @@ function detailJob(nro){
   const setEst=async(e,btn)=>{if(busy)return;busy=true;btn.disabled=true;btn.textContent="Guardando…";try{await checkRow("Trabajos",j._r,"A",j.nro);await call("update_values",{spreadsheetId:SID,range:"Trabajos!H"+j._r,values:[[e]]});close();toast(e+" ✓");await refresh()}catch(err){ov.querySelector("#derr").textContent=werr(err);btn.disabled=false;btn.textContent="Reintentar"}finally{busy=false}};
   if(next)ov.querySelector("#dn").onclick=e=>setEst(next[0],e.currentTarget);
   const dk=ov.querySelector("#dk");if(dk)dk.onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){setEst("Cancelado",b)}else{b.dataset.sure=1;b.textContent="¿Seguro? Tocá de nuevo";b.classList.remove("sec");b.classList.add("r")}};
-  const dc=ov.querySelector("#dc");if(dc)dc.onclick=()=>{close();formCaja({tipo:"Ingreso",cat:"Cobro de trabajo",nro:j.nro,quien:j.cli,imp:Math.round(j.saldo)})};
+  const dc=ov.querySelector("#dc");if(dc)dc.onclick=()=>{close();formCaja({tipo:"Ingreso",fijo:true,cat:"Cobro de trabajo",nro:j.nro,quien:j.cli,imp:Math.round(j.saldo*100)/100})};
   ov.querySelector("#de").onclick=()=>{close();formJob(j)};
 }
 function detailVen(r){
@@ -1015,7 +1020,13 @@ function detailVen(r){
   ov.innerHTML='<div class="sheet"><h3>'+esc(v.con)+'</h3><div class="kv"><span>Estado</span><b><span class="tag '+s[1]+'">'+esc(s[0])+'</span></b><span>Organismo</span><b>'+esc(v.org||"—")+'</b><span>Vence el</span><b>'+esc(v.d?dmy(v.d):"—")+(v.d&&v.est!=="Pagado"?' ('+(days(v.d)<0?"hace "+(-days(v.d))+" d":"en "+days(v.d)+" d")+')':'')+'</b><span>Monto</span><b>'+esc(v.monto?fmt(v.monto):"—")+'</b>'+(v.cuota?'<span>Cuota</span><b>'+esc(v.cuota)+'</b>':'')+'<span>Tipo</span><b>'+esc(repTxt(v))+'</b>'+(v.notas?'<span>Notas</span><b>'+esc(v.notas)+'</b>':'')+'</div><div class="acts">'+(v.est==="Pendiente"?'<button class="btn g" id="vp">Ya lo pagué</button>':'')+'<button class="btn sec" id="ve">Editar</button><button class="btn sec" id="vx">Cerrar</button></div><div class="err" id="verr"></div></div>';
   document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#vx").onclick=close;
   ov.querySelector("#ve").onclick=()=>{close();formVen(v)};
-  const vp=ov.querySelector("#vp");if(vp)vp.onclick=async()=>{if(busy)return;busy=true;vp.disabled=true;vp.textContent="Guardando…";try{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});const px=await siguienteFijo(v);close();toast(px?"Pagado ✓ · el próximo vence el "+ddmmyyyy(px):"Marcado como pagado ✓");await refresh();const chq=v.org==="Echeq"||v.org==="Cheque";formCaja({tipo:"Egreso",cat:chq?"":"Impuestos",quien:chq?v.con.replace(/^(Echeq|Cheque)( N° \S+)? · /,""):v.org,imp:v.monto||"",med:chq?v.org:undefined,nota:chq?"El "+v.org.toLowerCase()+" se cobró: anotá la salida de plata y elegí el motivo.":undefined})}catch(err){ov.querySelector("#verr").textContent=werr(err);vp.disabled=false;vp.textContent="Reintentar"}finally{busy=false}};
+  const vp=ov.querySelector("#vp");if(vp)vp.onclick=()=>{
+    /* Primero se anota la salida de plata; la obligación queda pagada recién al guardar (si se cancela, no cambia nada) */
+    const chq=v.org==="Echeq"||v.org==="Cheque";
+    const revisar=()=>checkRow("Vencimientos",v._r,"B",v.con);
+    const marcar=async()=>{await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});const px=await siguienteFijo(v);setTimeout(()=>toast(px?"Pagado ✓ · el próximo vence el "+ddmmyyyy(px):"Marcado como pagado ✓"),3300)};
+    close();formCaja({tipo:"Egreso",fijo:true,cat:chq?"":"Impuestos",quien:chq?v.con.replace(/^(Echeq|Cheque)( N° \S+)? · /,""):v.org,imp:v.monto||"",med:chq?v.org:undefined,
+      nota:(chq?"El "+v.org.toLowerCase()+" se cobró: anotá la salida de plata y elegí el motivo. ":"Anotá cómo lo pagaste. ")+"Al guardar, «"+v.con+"» queda pagado.",antes:revisar,despues:marcar,soloPagar:async()=>{await revisar();await marcar()}})};
 }
 
 /* ---------- conexión con la planilla ---------- */
@@ -1126,20 +1137,26 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
    así que ahí no se usa: se abre el teclado para usar su micrófono, que en iPhone funciona bien.
    En los demás: corta solo si en 8 s no empezó a escuchar, tiene un tope de 60 s, y si "Terminar" no cierra en 1,5 s lo aborta. */
 const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-function dictadoOk(){return !!SR&&!esIOS()}
+/* iPhone: se prueba el dictado de verdad. Si en 7 s no llega ninguna palabra, se corta, se usa el teclado
+   y ese teléfono queda 3 días en modo teclado para no volver a esperar. */
+const IOS_NO="netto.dictadoIOS";
+function dictadoOk(){if(!SR)return false;if(!esIOS())return true;try{const t=+localStorage.getItem(IOS_NO)||0;return Date.now()-t>3*864e5}catch(e){return true}}
 function dictado(o){
   let rec;try{rec=new SR()}catch(e){setTimeout(()=>o.onFin&&o.onFin("no-arranca"),0);return{parar(){},vivo:()=>false}}
-  let vivo=true,oyo=false;const T=[];
-  const fin=err=>{if(!vivo)return;vivo=false;T.forEach(clearTimeout);rec.onstart=rec.onaudiostart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort()}catch(e){}o.onFin&&o.onFin(err||null)};
-  rec.lang="es-AR";rec.continuous=true;rec.interimResults=!!o.parciales;
-  rec.onstart=rec.onaudiostart=()=>{oyo=true};
+  const ios=esIOS();let vivo=true,oyo=false;const T=[];
+  const fin=err=>{if(!vivo)return;vivo=false;T.forEach(clearTimeout);rec.onstart=rec.onaudiostart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort()}catch(e){}
+    if(ios&&err==="no-arranca")try{localStorage.setItem(IOS_NO,String(Date.now()))}catch(e){}
+    o.onFin&&o.onFin(err||null)};
+  /* En iPhone el modo continuo se cuelga: se dicta una frase por vez y termina solo al callarse */
+  rec.lang="es-AR";rec.continuous=!ios;rec.interimResults=!!o.parciales;
+  rec.onstart=rec.onaudiostart=()=>{if(!ios)oyo=true;o.onEscucha&&o.onEscucha()};
   rec.onresult=ev=>{oyo=true;try{o.onResultado(ev)}catch(e){}};
   rec.onerror=ev=>fin(ev&&ev.error||"error");
   rec.onend=()=>fin(null);
-  T.push(setTimeout(()=>{if(!oyo)fin("no-arranca")},8000),setTimeout(()=>fin(null),60000));
+  T.push(setTimeout(()=>{if(!oyo)fin("no-arranca")},ios?7000:8000),setTimeout(()=>fin(null),60000));
   try{rec.start()}catch(e){fin("no-arranca")}
   return{parar(){if(!vivo)return;try{rec.stop()}catch(e){}T.push(setTimeout(()=>fin(null),1500))},vivo:()=>vivo}}
-window.nettoDictado={ok:dictadoOk,iniciar:dictado};
+window.nettoDictado={ok:dictadoOk,iniciar:dictado,ios:esIOS};
 function vzFila(m,k){const sel=(n,ops,v,ph)=>'<select class="in2" name="'+n+k+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+ops.map(o=>'<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
   return '<div class="vz-r" data-k="'+k+'"><label class="ck"><input type="checkbox" name="ok'+k+'" checked> Cargar este movimiento</label><div class="fr">«'+esc(m.frase)+'»</div><div class="g">'+
     sel("t",["Ingreso","Egreso"],m.tipo,"¿Entra o sale?")+sel("c",m.tipo==="Ingreso"?CAT_IN:m.tipo==="Egreso"?CAT_OUT:[],m.cat,"Motivo")+
@@ -1270,7 +1287,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.job){detailJob(t.dataset.job);return}
   if(t.dataset.ven){detailVen(t.dataset.ven);return}
   const n=t.dataset.new;if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}
-  if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso"});else if(n==="ven")formVen();else if(n==="cli")formCli();else if(n==="voz")formVoz();else if(n==="foto")formFoto();
+  if(n==="job")formJob();else if(n==="cobro")formCaja({tipo:"Ingreso",fijo:true,cat:"Cobro de trabajo"});else if(n==="mov")formCaja({tipo:"Egreso",fijo:true});else if(n==="ven")formVen();else if(n==="cli")formCli();else if(n==="voz")formVoz();else if(n==="foto")formFoto();
 });
 $("ref").addEventListener("click",()=>{if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}refresh()});
 render();
@@ -1702,10 +1719,12 @@ function dictarChat(){
   const D=window.nettoDictado;if(!D||!D.ok()){dictarConTeclado();return}
   const t=$("ncTxt"),base=t.value.trim()?t.value.trim()+" ":"";let fin="";
   const m=$("ncMic");m.classList.add("on");m.setAttribute("aria-pressed","true");m.title="Grabando: tocá de nuevo para terminar";
+  if(t.dataset.ph===undefined)t.dataset.ph=t.placeholder||"";t.placeholder="Te escucho… hablá y tocá el micrófono para terminar";
   ncRec=D.iniciar({parciales:true,
     onResultado:ev=>{let tmp="";for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)fin+=r[0].transcript+" ";else tmp+=r[0].transcript}t.value=(base+fin+tmp).trim()},
-    onFin:err=>{ncRec=null;micQuieto();
-      if(err==="not-allowed"||err==="service-not-allowed"||err==="no-arranca"){dictarConTeclado();return}
+    onFin:err=>{ncRec=null;micQuieto();if(t.dataset.ph!==undefined){t.placeholder=t.dataset.ph;delete t.dataset.ph}
+      if(err==="not-allowed"||err==="service-not-allowed"){burbuja("No tengo permiso para usar el micrófono. Podés darlo en los ajustes del navegador, o dictar con el micrófono del teclado.","a");dictarConTeclado();return}
+      if(err==="no-arranca"){if(D.ios&&D.ios())burbuja("El dictado de este iPhone no me respondió, así que uso el micrófono del teclado.","a");dictarConTeclado();return}
       if(err&&err!=="aborted"&&err!=="no-speech")burbuja("Se cortó el dictado. Probá de nuevo o usá el micrófono del teclado.","a");
       if(t.value.trim())t.focus()}})}
 /* Cámara del chat: lee el QR de ARCA de la factura (window.nettoLeerQr) y abre la carga de Caja ya completa. */
@@ -1770,6 +1789,7 @@ function periodoDe(q){
 /* Período anterior equivalente (para comparar): mes → mes anterior; año → año anterior */
 function periodoAnterior(f){if(f.r||f.y==="")return null;if(f.m==="")return{f:{y:f.y-1,m:"",r:false,d:"",h:""},txt:String(f.y-1)};
   const d=new Date(f.y,f.m-1,1);return{f:{y:d.getFullYear(),m:d.getMonth(),r:false,d:"",h:""},txt:MESES[d.getMonth()]}}
+function M_mes(){const h=new Date();return{y:h.getFullYear(),m:h.getMonth(),r:false,d:"",h:""}}
 function tableroResp(q,has){
   const TB=window.nettoTablero;if(!TB||!TB.listo())return null;
   /* Lo de deudas de hoy, vencimientos próximos, atrasos, trabajos en curso y consejos lo responden las reglas de siempre */
@@ -1793,6 +1813,9 @@ function tableroResp(q,has){
     return out(R.ing||R.egr?Per+" entró "+F(R.ing)+" y salió "+F(R.egr)+": "+(R.res>=0?"te quedaron ":"estás en ")+F(R.res)+(R.mar!=null?" (margen "+Math.round(R.mar*100)+"%).":"."):"No hay movimientos "+per+".");
   if(has("cuanto entro","cuanto cobre","ingres","factur","cuanto vendi","cuanto gane"))
     return out([pl?Per+" entraron "+F(R.ing)+" ("+R.I.length+(R.I.length===1?" cobro":" cobros")+").":"",tr?"Vendiste "+F(R.fac)+" en trabajos cargados "+per+(R.porCob>0?"; de eso falta cobrar "+F(R.porCob):"")+".":""].filter(Boolean).join("\n"));
+  if(pl&&has("tengo en caja","cuanto tengo","cuanta plata tengo","plata tengo","saldo de caja","saldo de la caja","efectivo tengo","plata hay","hay en caja")){
+    let tot=null;try{const X=window.nettoDatos&&window.nettoDatos();if(X&&X.listo)tot=X.M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)}catch(e){}
+    if(tot!=null)return{txt:"Según lo cargado, en caja tenés "+F(tot)+": es todo lo que entró menos todo lo que salió, sin el saldo inicial de Ajustes.\nEste mes entró "+F(TB.resumen(M_mes()).ing)+" y salió "+F(TB.resumen(M_mes()).egr)+".",sug:["¿Cómo vengo este mes?","¿Cuánto me deben?"]}}
   const resumen=has("como vengo","como vine","como me fue","como me va","como estoy","como ando","resumen","balance","resultado","tablero","numeros","cifras","compar","contra el","versus"," vs ","plata","caja","entro","salio","vendi","venta")||/\b(mes|ano|semana)\b/.test(q);
   if(!resumen&&P.txt==="este mes")return null;
   const L=[];
