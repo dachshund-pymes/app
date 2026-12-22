@@ -64,7 +64,7 @@ const MANUAL=[
  r:"En Tablero, Movimientos, Trabajos y Obligaciones podés filtrar:\n• Elegí Año y Mes, o\n• Tocá «Rango de fechas» y poné Desde y Hasta.\n• «Ver todo» saca el filtro.\nMovimientos filtra por la fecha del movimiento, Trabajos por la fecha de carga y Obligaciones por el vencimiento."},
 
 /* --- Nuevo --- */
-{t:"Botón Nuevo",c:"boton nuevo, mas, cargar algo, agregar, como cargo, donde cargo, nuevo",
+{t:"Botón Nuevo",c:"boton nuevo, boton mas, signo mas, menu nuevo, todo lo que puedo cargar",
  r:"Con el botón «Nuevo» (＋, en el medio de la barra de abajo) cargás:\n• Contar lo del día (escrito o dictado)\n• Foto de factura (lee el QR de ARCA)\n• Trabajo\n• Cobro\n• Gasto o movimiento\n• Pago a vencer\n• Cliente\nTambién me lo podés contar acá y lo anoto yo.",
  s:["¿Cómo cargo un gasto?","¿Cómo cargo un cobro?"]},
 {t:"Contar lo del día",c:"contar lo del dia, dictar, dictado, voz, hablar, microfono, cargar varios, resumen del dia, cargar rapido",
