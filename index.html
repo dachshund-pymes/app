@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.5">
+<meta name="netto-version" content="2026-12-22.6">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -422,10 +422,50 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
 /* Barra de abajo con 7 secciones: en pantallas angostas, letras e íconos un poco más chicos */
 @media(max-width:430px){.nav .in{gap:0}.nav a{font-size:10.5px;padding:6px 0}.nav a svg{width:20px;height:20px}.nav a.plus span.p{width:40px;height:40px}}
 /* ==== FIN TABLERO ==== */
+/* ==== MENÚ LATERAL (celular) ====
+   En pantallas de hasta 600px: la barra de abajo se oculta y sus secciones pasan a un menú que se despliega desde la izquierda
+   con el botón ☰. Orden: logo, perfil, secciones (Tablero al final), Instalar app y Cerrar sesión. "Actualizar saldos" queda arriba. */
+.mnb,.mnu,.mnu-ov{display:none}
+@media(max-width:600px){
+  .nav{display:none!important}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .nc-btn{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .brand .mk,.brand .sub:not(.cta),.bar>span #inst,.bar>span #salir{display:none!important}
+  .bar{align-items:center}
+  .bar>span{flex-direction:row;justify-content:flex-end}
+  .bar>span .ic{flex:none;min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+  .mnb{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mnb svg{width:24px;height:24px}.mnb:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  body.reg .mnb{display:none}
+  .mnu-ov{display:block;position:fixed;inset:0;z-index:60;background:rgba(10,6,20,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+  .mnu{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:61;width:min(300px,84vw);background:var(--card);color:var(--ink);border-right:1px solid var(--line);box-shadow:12px 0 40px rgba(0,0,0,.25);transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;overscroll-behavior:contain;padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));visibility:hidden}
+  body.mnu-on .mnu{transform:none;visibility:visible}
+  body.mnu-on .mnu-ov{opacity:1;pointer-events:auto}
+  body.mnu-on{overflow:hidden}
+  body.mnu-on .nc-btn{display:none}
+  .mnu-hd{display:flex;align-items:center;gap:10px;padding:4px 6px 14px}
+  .mnu-hd .lg2{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:800 22px Archivo,sans-serif;letter-spacing:-.02em}
+  .mnu-hd .logo{width:38px;height:38px;border-radius:11px;background:var(--vi);color:#fff;display:grid;place-items:center}
+  .mnu-hd .logo svg{width:24px;height:24px}
+  .mnu-x{margin-left:auto;width:40px;height:40px;border-radius:10px;border:0;background:none;color:var(--mute);font-size:28px;line-height:1;cursor:pointer}
+  .mnu-pf{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px;cursor:pointer;margin-bottom:10px}
+  .mnu-pf .av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--vi);color:#fff;display:grid;place-items:center;font:700 17px Archivo,sans-serif}
+  .mnu-pf b{display:block;font-weight:600;overflow-wrap:anywhere}.mnu-pf small{color:var(--mute);font-size:13px}
+  .mnu-it{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0 12px;border-radius:12px;border:0;background:none;color:var(--ink);text-decoration:none;font:600 16px Inter,sans-serif;cursor:pointer;text-align:left}
+  .mnu-it svg{width:22px;height:22px;flex:none;color:var(--mute)}
+  .mnu-it.on{background:var(--vi2);color:var(--vit)}.mnu-it.on svg{color:var(--vit)}
+  .mnu-it:focus-visible,.mnu-pf:focus-visible,.mnu-x:focus-visible,.mnu-hd .lg2:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+  .mnu-it[hidden],.mnu-pf[hidden]{display:none}
+  .mnu-sep{border:0;border-top:1px solid var(--line);margin:10px 6px}
+  .mnu-it.out{color:var(--red)}.mnu-it.out svg{color:var(--red)}
+}
+@media(max-width:600px) and (prefers-reduced-motion:reduce){.mnu,.mnu-ov{transition:none}}
+/* ==== FIN MENÚ LATERAL ==== */
 </style>
 
 <header class="top pad"><div class="fx" aria-hidden="true"></div><div class="wrap">
-  <div class="bar"><div class="brand" aria-label="Netto"><span class="mk"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span class="nm">Netto</span></span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
+  <div class="bar"><div class="brand" aria-label="Netto"><button type="button" class="mnb" id="mnb" aria-label="Abrir el menú" aria-controls="mnu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="mk"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span class="nm">Netto</span></span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
   <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="inst" type="button" hidden>Instalar app</button> <button class="ic" id="ref" type="button">Actualizar saldos</button> <button class="ic" id="salir" type="button" hidden>Cerrar sesión</button></span></div>
   <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
   <div class="kpis" id="kpis"></div>
@@ -1286,6 +1326,53 @@ function formFoto(){
       formCaja({tipo,cat:tipo==="Ingreso"?"Cobro de trabajo":"",imp:q.imp,fecha:q.fecha,quien:"CUIT "+q.cuit,comp:q.tipo+" "+q.nro,nota:"Datos leídos del QR de la factura. Revisalos y tocá Guardar."})})});
 }
 /* ==== FIN CARGA RÁPIDA ==== */
+
+/* ==== MENÚ LATERAL (celular) ====
+   Se arma cada vez que se abre, copiando la barra de abajo: así respeta los módulos de cada burbuja (hidden) y sus nombres.
+   Perfil, Instalar app y Cerrar sesión tocan los botones de siempre (#ttl, #inst, #salir), que siguen en el encabezado. */
+(function(){
+  const btn=$("mnb");if(!btn)return;
+  const ov=document.createElement("div");ov.className="mnu-ov";
+  const mn=document.createElement("aside");mn.className="mnu";mn.id="mnu";mn.setAttribute("aria-label","Menú");mn.setAttribute("role","dialog");mn.setAttribute("aria-modal","true");
+  document.body.append(ov,mn);
+  const ORDEN=["inicio","trabajos","nuevo","plata","pagos","clientes","tablero"];
+  const LOGO='<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span>';
+  const IC_INST='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  const IC_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>';
+  const abierto=()=>document.body.classList.contains("mnu-on");
+  function armar(){
+    const v=location.hash.slice(1)||"inicio",t=$("ttl"),perfilOk=t&&!t.hidden&&!t.classList.contains("cta");
+    const ini=t&&t.querySelector(".ini"),nom=t&&t.querySelector(".nom");
+    let h='<div class="mnu-hd"><button type="button" class="lg2" data-m="logo" aria-label="Netto: ir al inicio">'+LOGO+'<span>Netto</span></button><button type="button" class="mnu-x" data-m="x" aria-label="Cerrar el menú">×</button></div>';
+    h+='<button type="button" class="mnu-pf" data-m="perfil"'+(perfilOk?'':' hidden')+'><span class="av">'+esc(ini?ini.textContent:"?")+'</span><span><b>'+esc(nom?nom.textContent:"Tu comercio")+'</b><small>Tu perfil</small></span></button>';
+    ORDEN.forEach(k=>{const a=document.querySelector('.nav a[data-v="'+k+'"]');if(!a||a.hidden)return;
+      const svg=a.querySelector("svg"),tn=[...a.childNodes].reverse().find(n=>n.nodeType===3&&n.textContent.trim());
+      h+='<a class="mnu-it'+(k===v?' on':'')+'" href="#'+k+'" data-m="sec"'+(k===v?' aria-current="page"':'')+'>'+(svg?svg.outerHTML:'')+'<span>'+esc(tn?tn.textContent.trim():k)+'</span></a>'});
+    const inst=$("inst"),out=$("salir"),hayInst=inst&&!inst.hidden,hayOut=out&&!out.hidden;
+    if(hayInst||hayOut)h+='<hr class="mnu-sep">';
+    if(hayInst)h+='<button type="button" class="mnu-it" data-m="inst">'+IC_INST+'<span>Instalar app</span></button>';
+    if(hayOut)h+='<button type="button" class="mnu-it out" data-m="salir">'+IC_OUT+'<span>Cerrar sesión</span></button>';
+    mn.innerHTML=h;
+  }
+  function abrir(){armar();document.body.classList.add("mnu-on");btn.setAttribute("aria-expanded","true");const f=mn.querySelector(".mnu-it.on")||mn.querySelector(".mnu-x");if(f)f.focus({preventScroll:true})}
+  function cerrar(volver){if(!abierto())return;document.body.classList.remove("mnu-on");btn.setAttribute("aria-expanded","false");if(volver)btn.focus({preventScroll:true})}
+  btn.addEventListener("click",()=>abierto()?cerrar(true):abrir());
+  ov.addEventListener("click",()=>cerrar(true));
+  mn.addEventListener("click",e=>{const el=e.target.closest("[data-m]");if(!el)return;const m=el.dataset.m;
+    if(m==="sec"){cerrar();return}
+    e.preventDefault();cerrar(m==="x");
+    if(m==="logo"){const k=document.querySelector(".brand .mk");if(k)k.click()}
+    else if(m==="perfil")$("ttl").click();
+    else if(m==="inst")$("inst").click();
+    else if(m==="salir")$("salir").click()});
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto())cerrar(true)});
+  addEventListener("hashchange",()=>cerrar());
+  matchMedia("(max-width:600px)").addEventListener("change",q=>{if(!q.matches)cerrar()});
+  /* deslizar hacia la izquierda para cerrar */
+  let x0=null;mn.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});
+  mn.addEventListener("touchend",e=>{if(x0!==null&&x0-e.changedTouches[0].clientX>60)cerrar();x0=null},{passive:true});
+})();
+/* ==== FIN MENÚ LATERAL ==== */
 
 /* ==== APP INSTALABLE ==== */
 (function(){
