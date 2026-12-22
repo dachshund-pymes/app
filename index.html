@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.11">
+<meta name="netto-version" content="2026-12-22.12">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -2773,7 +2773,7 @@ function analisis(q){
     return{txt:"Si pagás todo lo pendiente ("+fmt(deb)+"), te quedarían "+fmt(caja-deb)+" en caja según lo anotado.",sug:["¿Qué vence esta semana?"]};
   return null}
 /* Preguntas que no tienen que ver con el comercio */
-const NEGOCIO=/\b(plata|guita|pag|cobr|client|vend|vent|gast|compr|factur|impuest|trabaj|pedid|negoci|comerci|local|preci|stock|caja|deud|deb|venc|ganan|perd|proveed|sueld|emplead|banc|mercado ?pago|transfer|efectiv|tarjet|cuenta|netto|app\b|planilla|tablero|excel|anot|seccion|boton|alquiler|luz\b|agua\b|gas\b|internet|iva\b|monotribut|arca\b|afip|recibo|presupuest|cheque|plazo|cuota|interes|precio|margen|costo)/;
+const NEGOCIO=/\b(plata|guita|pag|cobr|client|vend|vent|gast|compr|factur|impuest|trabaj|pedid|negoci|comerci|local|preci|stock|caja|deud|deb|venc|ganan|perd|proveed|sueld|emplead|banc|mercado ?pago|transfer|efectiv|tarjet|cuenta|netto|app\b|planilla|tablero|excel|anot|seccion|boton|chat|asesor|alquiler|luz\b|agua\b|gas\b|internet|iva\b|monotribut|arca\b|afip|recibo|presupuest|cheque|plazo|cuota|interes|precio|margen|costo)/;
 const TEMAS_FUERA=/\b(clima|lluvia|llueve|pronostico|temperatura|futbol|partido|gano|campeonato|mundial|boca|river|receta|cocinar|pelicula|serie|musica|cancion|capital de|presidente|elecciones|horoscopo|signo|noticias|chiste verde|novia|novio|amor|dios|religion|politica)\b/;
 function fueraDeTema(q,C,nombres){if(TEMAS_FUERA.test(q)&&!/\b(plata|pag|cobr|vend|venta|gast|caja|client|precio)/.test(q))return true;if(NEGOCIO.test(q))return false;if(C&&C.cobertura(q,nombres)>.34)return false;return q.split(" ").length>=2&&C&&C.contenido(q)>0}
 const FUERA=[{txt:"De eso no sé: yo me ocupo de los números y los pendientes de tu comercio. ¿Querés que te cuente cómo viene el mes?",oferta:"¿Cómo vengo este mes?"},
