@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.3">
+<meta name="netto-version" content="2026-12-22.4">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -619,7 +619,33 @@ function header(M){
   const K=[["plata","Saldo del mes",D.C?fmt(M.ent-M.sal):"—",D.C?"Entró "+fmt(M.ent)+" · salió "+fmt(M.sal):""],
     ["trabajos","Cuentas por cobrar",D.T&&D.C?fmt(deb):"—",D.T&&D.C?(nDeb?nDeb+(nDeb===1?" trabajo":" trabajos")+" · "+fmt(debMes)+" de este mes":"Nadie te debe"):""],
     ["pagos","Próximos vencimientos",D.V?fmt(prox.reduce((a,v)=>a+v.monto,0)):"—",D.V?(prox.length?prox.length+(prox.length===1?" pago":" pagos")+" en 7 días":"Nada en 7 días")+(vencidos?" · "+vencidos+(vencidos===1?" vencido":" vencidos"):""):""]];
-  $("kpis").innerHTML=K.map(k=>'<button type="button" class="kpi'+(view===k[0]?" on":"")+'" data-ir="'+k[0]+'"><span class="l">'+k[1]+'</span><span class="num">'+esc(k[2])+'</span>'+(k[3]?'<span class="s">'+esc(k[3])+'</span>':'')+'</button>').join("");
+  /* Arriba, cada sección muestra solo lo suyo (pedido de Agustín, 21/12/2026):
+   · Inicio: los 3 indicadores generales · Tablero y Nuevo: solo la barra (marca, perfil y botones)
+   · Trabajos, Movimientos, Obligaciones y Clientes: 3 indicadores propios de esa sección */
+heroVer(false);
+const soloBarra=view==="tablero"||view==="nuevo";
+$("kpis").style.display=soloBarra?"none":"";if($("upd"))$("upd").style.display=soloBarra?"none":"";
+const nn=(n,a,b)=>n+(n===1?a:b);let KS=null;
+if(view==="trabajos"){const enCurso=M.jobs.filter(j=>["Presupuestado","En producción","Listo para retirar"].includes(j.est)),listos=M.jobs.filter(j=>j.est==="Listo para retirar").length,atr=M.jobs.filter(j=>j.atr).length;
+  KS=[["trabajos","Por cobrar",K[1][2],K[1][3]],
+      ["trabajos","En curso",D.T?String(enCurso.length):"—",D.T?(listos?nn(listos," listo"," listos")+" para retirar":"Ninguno listo para retirar"):""],
+      ["trabajos","Atrasados",D.T?String(atr):"—",D.T?(atr?"Prometidos y sin entregar":"Todo al día"):""]]}
+else if(view==="plata"){const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)),I=L.filter(c=>c.tipo==="Ingreso"),E=L.filter(c=>c.tipo==="Egreso"),e=I.reduce((a,c)=>a+c.imp,0),s=E.reduce((a,c)=>a+c.imp,0);
+  const t=filTxt(f),per=!f.r&&f.y===today.getFullYear()&&f.m===today.getMonth()?"este mes":t==="todo"?"todas las fechas":t;
+  KS=[["plata","Entró",D.C?fmt(e):"—",D.C?nn(I.length," ingreso"," ingresos")+" · "+per:""],
+      ["plata","Salió",D.C?fmt(s):"—",D.C?nn(E.length," egreso"," egresos")+" · "+per:""],
+      ["plata","Saldo",D.C?fmt(e-s):"—",D.C?(e>0?"Margen "+Math.round((e-s)/e*100)+"% · ":"")+per:""]]}
+else if(view==="pagos"){const P=M.ven.filter(v=>v.est==="Pendiente"),V=P.filter(v=>v.d&&days(v.d)<0),sum=X=>X.reduce((a,v)=>a+v.monto,0);
+  KS=[["pagos","Pendientes",D.V?fmt(sum(P)):"—",D.V?nn(P.length," obligación por pagar"," obligaciones por pagar"):""],
+      K[2],
+      ["pagos","Vencidas",D.V?fmt(sum(V)):"—",D.V?(V.length?nn(V.length," vencida"," vencidas")+": conviene pagarlas ya":"Ninguna vencida"):""]]}
+else if(view==="clientes"){const por={};M.jobs.forEach(j=>{if(j.saldo>0){const k=j.cli||"Sin cliente";por[k]=(por[k]||0)+j.saldo}});
+  const deu=Object.entries(por).sort((a,b)=>b[1]-a[1]),act=new Set(M.jobs.filter(j=>j.fecha&&j.fecha>=m0&&j.cli).map(j=>j.cli));
+  KS=[["clientes","Te deben",D.T?fmt(deb):"—",D.T?(deu.length?nn(deu.length," cliente con saldo"," clientes con saldo"):"Nadie te debe"):""],
+      ["clientes","Mayor deuda",D.T&&deu.length?fmt(deu[0][1]):"—",D.T?(deu.length?deu[0][0]:"Sin deudas"):""],
+      ["clientes","Con trabajos este mes",D.T?String(act.size):"—",D.T?nn(act.size," cliente"," clientes"):""]]}
+if(KS){$("kpis").innerHTML=KS.map(k=>'<button type="button" class="kpi" data-ir="'+k[0]+'"><span class="l">'+esc(k[1])+'</span><span class="num">'+esc(k[2])+'</span>'+(k[3]?'<span class="s">'+esc(k[3])+'</span>':'')+'</button>').join("");return}
+$("kpis").innerHTML=K.map(k=>'<button type="button" class="kpi'+(view===k[0]?" on":"")+'" data-ir="'+k[0]+'"><span class="l">'+k[1]+'</span><span class="num">'+esc(k[2])+'</span>'+(k[3]?'<span class="s">'+esc(k[3])+'</span>':'')+'</button>').join("");
 }
 /* ---------- Filtros por fecha (Plata, Trabajos y Pagos): año, mes o rango de fechas ----------
    Plata arranca en el mes actual (como antes); Trabajos y Pagos arrancan mostrando todo.
