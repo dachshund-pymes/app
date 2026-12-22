@@ -5,6 +5,8 @@
  * (Estado Activo, con Gmail, planilla y módulos) y que todavía no la recibió. Anota "Enviada dd/mm/aaaa hh:mm"
  * en la columna "Bienvenida" (la crea si falta), así nunca manda dos veces.
  * Para no mandarle la bienvenida a un cliente, escribí cualquier cosa en su celda de "Bienvenida" (por ejemplo "No enviar").
+* Nunca manda dos veces la bienvenida al mismo Gmail, aunque alguien borre la marca de la columna "Bienvenida"
+* (lo recuerda en las propiedades del script; en la celda queda "Ya enviada antes: no se repite").
  * También avisa a los socios de cada alta nueva de "Altas pendientes" (columna "Avisado"), desde el correo de Netto.
  * Instalación: pegar este código, Ejecutar > instalar (una sola vez) y aceptar los permisos con la cuenta nettopymes.
  */
@@ -64,6 +66,12 @@ function enviarBienvenidas() {
     let iB = cab.indexOf(BW.COL);
     if (iB < 0) { iB = cab.length; h.getRange(1, iB + 1).setValue(BW.COL).setFontWeight("bold"); }
     const c = k => cab.indexOf(k);
+const yaP = PropertiesService.getScriptProperties(), clave = g => "bienvenida:" + String(g).trim().toLowerCase();
+// Los que ya figuran como enviados quedan registrados, así no se repiten si alguien borra la marca
+v.slice(1).forEach(r => {
+  if (!/^enviada/i.test(String(r[iB] || "").trim())) return;
+  String(r[c("Gmail")] || "").split(/[,;\s]+/).filter(x => x.indexOf("@") > 0).forEach(g => { if (!yaP.getProperty(clave(g))) yaP.setProperty(clave(g), "anterior"); });
+});
     for (let i = 1; i < v.length; i++) {
       const r = v[i];
       if (String(r[iB] || "").trim()) continue;                                   // ya enviada o marcada para no enviar
@@ -75,7 +83,10 @@ function enviarBienvenidas() {
       if (!/\/d\/[\w-]{20,}|^[\w-]{30,}$/.test(String(r[c("Planilla (link)")] || "").trim())) continue; // falta la planilla
       if (!String(r[c("Módulos")] || "").trim()) continue;                         // faltan los módulos
       const m = mensaje_(String(r[c("Dueño")] || "").trim().split(/\s+/)[0], String(r[c("Nombre")] || "").trim());
-      GmailApp.sendEmail(gmails.join(","), m.asunto, m.texto, { name: "Netto", htmlBody: m.html });
+      const nuevos = gmails.filter(g => !yaP.getProperty(clave(g)));
+if (!nuevos.length) { h.getRange(i + 1, iB + 1).setValue("Ya enviada antes: no se repite"); SpreadsheetApp.flush(); continue; }
+GmailApp.sendEmail(nuevos.join(","), m.asunto, m.texto, { name: "Netto", htmlBody: m.html });
+nuevos.forEach(g => yaP.setProperty(clave(g), new Date().toISOString()));
       h.getRange(i + 1, iB + 1).setValue("Enviada " + Utilities.formatDate(new Date(), "America/Argentina/Buenos_Aires", "dd/MM/yyyy HH:mm"));
       SpreadsheetApp.flush();
     }
