@@ -319,23 +319,7 @@ function registrar_(quien, p) {
     hoja.appendRow([new Date(), g, d.nombre, d.comercio, d.telefono, d.rubro, "Pendiente", "", d.actividad, d.problemas, d.detalle]);
     cache.put("alta_" + g, "1", 600);
 
-    const para = CFG.MAIL_SOCIOS || filas_(bo, "Usuarios")
-      .filter(u => /administrador/i.test(u["Rol"]) && activo_(u["Estado"]))
-      .map(u => String(u["Gmail"]).trim()).filter(Boolean).join(",");
-    if (para) {
-      MailApp.sendEmail({
-        to: para, name: "Netto",
-        subject: "Nueva pyme en Netto: " + (d.comercio || g),
-        body: "Una pyme completó el registro en Netto y espera el alta:\n\n" +
-          "Comercio: " + (d.comercio || "-") + "\nContacto: " + (d.nombre || "-") +
-          "\nGmail: " + g + "\nTeléfono: " + (d.telefono || "-") + "\nRubro: " + d.rubro +
-          "\nA qué se dedica: " + (d.actividad || "-") + "\nQué quiere resolver: " + (d.problemas || "-") +
-          "\nSu problema, con sus palabras: " + (d.detalle || "-") +
-          "\n\nPara darla de alta: backoffice > Altas pendientes > Aprobar. Se crea su burbuja con planilla y módulos," +
-          " y Netto le manda el mail de bienvenida.\n" + CFG.BACKOFFICE_URL +
-          "\n\nAviso automático de Netto."
-      });
-    }
+    // El aviso a los socios lo manda el script "Netto · Bienvenida" desde nettopymes@gmail.com (columna "Avisado")
     return { ok: true, status: "PENDIENTE_ALTA" };
   } finally {
     lock.releaseLock();
