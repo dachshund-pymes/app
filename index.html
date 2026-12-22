@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.9">
+<meta name="netto-version" content="2026-12-22.10">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -361,6 +361,7 @@ body.nc-full .nc-btn{display:none}
 .socio .tag{flex:none;background:#f59e0b;color:#1a1200;font-weight:800;font-size:11px;letter-spacing:.05em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
 .socio .tx{flex:1 1 220px;opacity:.92;line-height:1.35}
 .socio .al{flex:none;color:#fde68a;font-weight:600}
+.socio a.al{color:#fde68a;background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.45)}.socio a.al[hidden]{display:none}
 .socio a{flex:none;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:7px 13px;font-weight:600;text-decoration:none;white-space:nowrap;min-height:36px;display:inline-flex;align-items:center}
 .socio a.pr{background:#fff;color:#6D28D9;border-color:#fff}
 .socio a:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
@@ -774,9 +775,10 @@ function socioBarra(){
   if(!esSocio()||$("socio"))return;
   const b=BUR.burbuja,id=String(b.cliente_id||""),fic="backoffice/?c="+encodeURIComponent(id);
   const d=document.createElement("div");d.id="socio";d.className="socio pad";d.setAttribute("role","region");d.setAttribute("aria-label","Solo socios");
-  d.innerHTML='<div class="wrap"><span class="tag">Solo socios</span><span class="tx">Estás dentro de <b></b>: abajo ves lo mismo que ve el cliente. Esta barra el cliente no la ve.</span><span class="al" id="socioAl" hidden></span>'+
+  d.innerHTML='<div class="wrap"><span class="tag">Solo socios</span><span class="tx">Estás dentro de <b></b>: abajo ves lo mismo que ve el cliente. Esta barra el cliente no la ve.</span><a class="al" id="socioAl" hidden></a>'+
     '<a class="pr" href="backoffice/">← Backoffice</a><a href="'+esc(fic)+'">Ficha, notas y agente</a><a href="'+esc(fic+"&s=burbuja")+'">Módulos y accesos</a></div>';
   d.querySelector(".tx b").textContent=(b.comercio||id)+(id?" ("+id+")":"");
+  d.querySelector("#socioAl").href="backoffice/?v=mensajes"+(id?"&c="+encodeURIComponent(id):"");
   const top=document.querySelector("header.top");if(top)top.after(d);else document.body.prepend(d);
   socioAvisos()}
 /* Lo que solo le importa al socio: preguntas que el chat de este cliente no supo responder (pestaña Preguntas). Solo lee. */
@@ -784,7 +786,7 @@ async function socioAvisos(){
   if(!mcp||!SID)return;
   try{const v=(await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range:"Preguntas!A1:D500"})).payload.values||[],H=(v[0]||[]).map(x=>String(x).trim()),iP=H.indexOf("Pregunta"),iE=H.indexOf("Estado");if(iP<0)return;
     const n=v.slice(1).filter(f=>String(f[iP]||"").trim()&&!/respondid/i.test(f[iE]||"")).length;
-    const a=$("socioAl");if(a&&n){a.textContent=n+(n===1?" pregunta del chat sin responder":" preguntas del chat sin responder");a.hidden=false}}catch(e){}}
+    const a=$("socioAl");if(a&&n){a.textContent=n+(n===1?" pregunta del chat sin responder":" preguntas del chat sin responder")+" · Responder ›";a.title="Abre Mensajes del backoffice con las preguntas de esta burbuja";a.hidden=false}}catch(e){}}
 /* Al salir de la burbuja hacia el backoffice, la próxima vez que abra la app vuelve al centro */
 document.addEventListener("click",e=>{if(e.target.closest("#socio a")){try{sessionStorage.removeItem(PMODO)}catch(x){}}});
 /* Tocar el logo o "Netto": los socios vuelven al backoffice (su inicio); un cliente vuelve a su Inicio. */
