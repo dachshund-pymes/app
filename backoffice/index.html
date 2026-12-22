@@ -608,7 +608,7 @@ async function msjResponder(btn){
   if(!resp){toast("Escribí la respuesta.");if(ta)ta.focus();return}
   btn.disabled=true;btn.textContent="Enviando…";
   try{await responderPreg({sid:m.sid,preguntas:[{_fila:m.fila,Preg:m.preg}],cabPreg:m.cab?[0,0,0,0,0,0,"Respuesta"]:[]},m.fila,resp);
-    delete EXTRA[m.cid];pintar();toast("Listo: "+cliNom(m.cid)+" ve tu respuesta en Mensajes.")}
+    delete EXTRA[m.cid];pintar();toast("Listo: "+cliNom(m.cid)+" ve tu respuesta en Mensajes y le avisamos por mail.")}
   catch(e){btn.disabled=false;btn.textContent="Responder al cliente";if(e&&e.code==="cambio")toast("La planilla cambió mientras tanto. Tocá Releer y probá de nuevo.");else falla(e)}}
 /* «Enseñarle al agente…» abre, dentro de la misma tarjeta, tema y palabras clave (sugeridas desde la pregunta) y el botón para enviar */
 const NO_CLAVE="para,como,cómo,cuando,cuándo,donde,dónde,porque,quiero,tengo,tienen,tiene,puedo,pueden,hacer,sobre,este,esta,esto,estos,estas,ese,esa,eso,cual,cuál,cuales,cuáles,quien,quién,hola,buenas,gracias,favor,saber,algo,alguna,algún,mucho,muchas,todo,todos,ustedes,ahora,desde,hasta,entre,también,están,estoy,sería,seria".split(",");
@@ -633,10 +633,10 @@ async function msjEnviarEns(btn){
   try{
     await add("Agente!A:E",[[tema.trim(),cl.trim(),resp,me,hoy()]],m.sid);
     let alCliente=true;
-    try{await responderPreg({sid:m.sid,preguntas:[{_fila:m.fila,Preg:m.preg}],cabPreg:m.cab?[0,0,0,0,0,0,"Respuesta"]:[]},m.fila,resp)}
+    try{await responderPreg({sid:m.sid,preguntas:[{_fila:m.fila,Preg:m.preg}],cabPreg:m.cab?[0,0,0,0,0,0,"Respuesta"]:[]},m.fila,resp,"agente")}
     catch(e){if(e&&(e.code==="auth"||e.code==="red"))throw e;alCliente=false}
     delete EXTRA[m.cid];pintar();
-    toast(alCliente?"Listo: el agente ya lo sabe y "+cliNom(m.cid)+" ve tu respuesta en Mensajes.":"El agente ya lo sabe, pero no se pudo marcar la pregunta como respondida. Tocá Releer y usá «Responder al cliente».")}
+    toast(alCliente?"Listo: el agente ya lo sabe, "+cliNom(m.cid)+" ve tu respuesta en Mensajes y le avisamos por mail.":"El agente ya lo sabe, pero no se pudo marcar la pregunta como respondida. Tocá Releer y usá «Responder al cliente».")}
   catch(e){btn.disabled=false;btn.textContent="Enviar y enseñarle al agente";falla(e)}}
 function preseleccionar(){
   const x=EXTRA[abierto];if(!x||x.estado==="cargando")return;
@@ -995,26 +995,30 @@ async function enseniar(btn){
   btn.disabled=true;
   try{
     await add("Agente!A:E",[[tema,cl,resp,me,hoy()]],x.sid);
-    if(pf)await responderPreg(x,pf,resp);
+    if(pf)await responderPreg(x,pf,resp,"agente");
     await cargarExtra(c,true);pintar();toast("El agente ya lo sabe.");
   }catch(e){falla(e)}finally{btn.disabled=false}
 }
 /* Marca la pregunta como respondida y guarda la respuesta al lado (G Respuesta | H Respondió | I Fecha respuesta):
    el cliente la ve en "Mensajes" de su app. Antes de escribir, relee la pregunta por si la planilla cambió. */
-async function responderPreg(x,pf,resp){
+/* tipo "agente": el socio se lo enseñó al agente; si no, solo le respondió. En "Aviso al cliente" (L) queda pedido el mail al
+   cliente; lo manda el script Netto · Bienvenida desde el correo de Netto, una sola vez, y anota "Enviado …". */
+async function responderPreg(x,pf,resp,tipo){
   const p=(x.preguntas||[]).find(q=>q._fila===pf);if(!p)return;
   const r=await get("Preguntas!C"+pf+":C"+pf,x.sid);if(String((r[0]||[])[0]||"").trim()!==String(p.Preg||"").trim())throw{code:"cambio"};
-  await asegurarCols(x.sid,"Preguntas",11);
+  await asegurarCols(x.sid,"Preguntas",12);
   if(!String((x.cabPreg||[])[6]||"").trim())await put("Preguntas!G1:K1",[["Respuesta","Respondió","Fecha respuesta","Leído","En respuesta a"]],x.sid);
+  if(!String((x.cabPreg||[])[11]||"").trim())await put("Preguntas!L1",[["Aviso al cliente"]],x.sid);
   const quien=(YO&&YO.Nombre)||me;
   await put("Preguntas!D"+pf,[["Respondida"]],x.sid);
   await put("Preguntas!G"+pf+":J"+pf,[[resp,quien,hoy(),""]],x.sid);
+  try{await put("Preguntas!L"+pf,[[tipo==="agente"?"Pendiente: agente":"Pendiente: respuesta"]],x.sid)}catch(e){if(e&&(e.code==="auth"||e.code==="red"))throw e}
   msjMarcar(x.sid,pf,resp,quien)}
 /* Algunas planillas tienen la pestaña Preguntas con solo 6 columnas (A:F): Google rechaza escribir la respuesta en G:K.
    Antes de responder se agregan las columnas que falten (una vez por planilla). */
 const COLOK=new Set();
 async function asegurarCols(sid,hoja,n){
-  const k=sid+"|"+hoja;if(COLOK.has(k))return;
+  const k=sid+"|"+hoja+"|"+n;if(COLOK.has(k))return;
   if(!tok||Date.now()>exp){tok=null;throw{code:"auth"}}
   const H={Authorization:"Bearer "+tok},U="https://sheets.googleapis.com/v4/spreadsheets/"+sid;
   let r;try{r=await fetch(U+"?fields="+encodeURIComponent("sheets.properties(sheetId,title,gridProperties.columnCount)"),{headers:H})}catch(e){throw{code:"red"}}
