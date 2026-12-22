@@ -1611,6 +1611,7 @@ const INTENCIONES=[
  {id:"chau",desc:"Despedirse",chip:"Chau",ej:["chau","nos vemos","hasta luego","hasta manana","adios","me voy","despues hablamos","nos hablamos","saludos"]},
  {id:"quien",desc:"Quién es Netto",chip:"¿Quién sos?",ej:["quien sos","que sos","sos una persona","sos un robot","sos una inteligencia artificial","con quien hablo","sos humano","como te llamas","que es netto"]},
  {id:"ayuda",desc:"Qué puede hacer el chat",chip:"¿Qué podés hacer?",ej:["ayuda","que podes hacer","que sabes hacer","que haces","para que servis","como te uso","que te puedo preguntar","como funciona esto","opciones","menu","que cosas sabes","en que me podes ayudar","necesito ayuda","no entiendo como usarte","dame ejemplos"]},
+ {id:"funciones",desc:"Para qué sirve cada sección o botón de la app",chip:"¿Para qué sirve cada sección?",ej:["para que sirve cada funcion de la app","para que sirve cada seccion","que hace cada seccion","explicame la app","como uso la app","como funciona la app","que es cada cosa de la app","para que sirve el tablero","que es el tablero","para que sirve trabajos","que es obligaciones","para que sirve movimientos","que hago en nuevo","para que esta clientes","que significa cada boton","que hay en cada pantalla","que es cuentas por cobrar","que es el saldo del mes","para que sirve actualizar saldos","como instalo la app","que puedo hacer en la app","mostrame las funciones","que funciones tiene"]},
  {id:"perfil",desc:"Datos del perfil del comercio",chip:"Mis datos",ej:["mis datos","mi perfil","cual es mi mail","que gmail tengo","mi telefono","datos del comercio","a nombre de quien esta","quien es el dueno","cambiar mis datos","mi correo","como figura mi comercio"]},
  {id:"deben",desc:"Cuánto le deben y quiénes (cobros pendientes)",chip:"¿Cuánto me deben?",ej:["lista de los que me deben","decime quienes me deben","cuanto me deben en total","cuanto me estan debiendo","que cobros tengo pendientes","falta que me paguen","quien me debe mas","algun cliente me debe","cuanto me deben","quien me debe","quienes me deben","quien me debe plata","que me deben","cuanta plata me deben","lo que me deben","cuanto tengo por cobrar","que tengo para cobrar","que falta cobrar","a quien le tengo que cobrar","cuanto hay pendiente de cobro","saldos de clientes","clientes que me deben","quien no me pago","me deben plata","deudas de mis clientes","cobros pendientes","que me falta cobrar","cuanto me tienen que pagar","quien me tiene que pagar","a quien tengo que cobrarle","plata en la calle","cuanto hay en la calle","cuentas por cobrar","que saldo me deben","lista de deudores","quien esta atrasado con el pago","quienes no pagaron","cuanto me adeudan"]},
  {id:"deben_cliente",desc:"Cuánto le debe un cliente en particular",chip:"¿Cuánto me debe un cliente?",ej:["cuanto me debe juan","juan me debe algo","cuanto me debe tanza","que me debe el cliente","cuanto le falta pagar a juan","tanza me pago todo","cuanto le queda por pagar a","estado de cuenta de un cliente","saldo de juan","juan cuanto debe"]},
@@ -1699,6 +1700,7 @@ function seguimiento(q,ctx,entidad){
 
 /* ---------- 5) Correcciones y órdenes para la memoria ---------- */
 function meta(q){
+  if(/^(y )?(por que|porque|xq|pq|por que no|porque no|como que no|por que me decis eso|por que eso|y eso|por)$/.test(q))return{tipo:"porque"};
   if(/^(no|nop|nope|no no|nada que ver|no es eso|no era eso|eso no|no te pregunte eso|no quise decir eso|mal|esta mal|no me entendiste|no entendiste|no es lo que pregunte|te equivocaste|eso no es|no eso no)$/.test(q))return{tipo:"correccion"};
   let m=q.match(/^(?:cuando (?:yo )?(?:digo|diga|te digo|pregunto|te pregunto|escribo|ponga|pongo)|si (?:te )?(?:digo|pregunto|escribo)) (.{2,80}?)(?:,)? (?:quiero decir|me refiero a|significa|es|hablo de|te pregunto|preguntame|entendelo como|es lo mismo que|es como) (.{2,120})$/);
   if(m)return{tipo:"ensenar",frase:m[1].replace(/^["«']|["»']$/g,"").trim(),significa:m[2].trim()};
@@ -1732,6 +1734,8 @@ function entidad(q,clientes,apodos){
   return""}
 
 /* Qué parte de las palabras con contenido de la frase conoce el chat (0 a 1) */
+/* Cuántas palabras con contenido tiene (sin "que", "por", "no"...) */
+function contenido(q){return q.split(/[^a-z0-9ñ]+/).filter(x=>x.length>=3&&!VACIAS.has(x)&&!/^(por|porque|pero|mas|muy|bien|mal|esto|eso|asi|tal|vez)$/.test(x)).length}
 function cobertura(q,nombres){(nombres||[]).forEach(n=>{const k=N(n).trim();if(k.length>1)q=(" "+q+" ").replace(" "+k+" "," ").trim()});const w=q.split(/[^a-z0-9ñ]+/).filter(x=>x.length>=3&&!VACIAS.has(x)&&!/^\d/.test(x));if(!w.length)return 1;return w.filter(x=>VOC.has(x)||VOCL.some(v=>v.length>=5&&x.length>=5&&v.slice(0,5)===x.slice(0,5))).length/w.length}
 /* vocabulario inicial: lo del banco más palabras que usan las reglas al anotar */
 vocab([].concat(...INTENCIONES.map(i=>i.ej.join(" ").split(" ")),MESES,DIAS,
@@ -1743,10 +1747,11 @@ vocab([].concat(...INTENCIONES.map(i=>i.ej.join(" ").split(" ")),MESES,DIAS,
    "manana pasado ayer anteayer semana proxima proximo pasada pasado viene mes dia dias ano anual total registrar anotar anota cargar carga agendar agenda calendario recordatorio "+
    "cuanto cuanta cuantos cuantas quien quienes donde cuando porque tengo tenemos tiene tienen hice hicimos plata dinero pesos lucas luca millon millones mil "+
    "transferencias whatsapp telefono celular numero mail correo gmail perfil datos ayuda gracias hola chau consejo excel planilla descargar exportar margen ganancia promedio ticket "+
+   "funcion funciones seccion secciones pantalla pantallas boton botones aplicacion sirve explicame instalo instalar tablero movimientos nuevo "+
    "obligacion obligaciones harias holi aconsejas aconsejame aconsejar recomendas recomendame sugerencia sugerencias tips vamos venimos vengo voy fuimos termino fecha atrasado atrasados atrasada demorado demorados vencido vencidos vencida impago impagos "+
    "saldo saldos efectivo disponible queda quedan sobra sobre falta faltan pendiente pendientes negocio comercio empresa local ventas vendidos vendido mejor mejores peor").split(" ")).filter(w=>w&&w.length>=4));
 
-window.NettoCerebro={preparar,cobertura,clasificar,armarBanco,seguimiento,meta,entidad,vocab,tienePeriodo,sinPeriodo,periodoDe,INTENCIONES,ID,SENSIBLE,N,fold,
+window.NettoCerebro={preparar,cobertura,contenido,clasificar,armarBanco,seguimiento,meta,entidad,vocab,tienePeriodo,sinPeriodo,periodoDe,INTENCIONES,ID,SENSIBLE,N,fold,
   _test:{numerosEnLetras,fechasRelativas,corregir,dist,sonido,rasgos}};
 })();
 </script>
@@ -2268,6 +2273,7 @@ function reglaIntent(q,ent){
   if(/^(chau|chao|adios|nos vemos|hasta luego|hasta manana)\b/.test(q))return"chau";
   if((has("hola","buen dia","buenas","buenos")||/^(hol[aiy]+s?|ey|hey)\b/.test(q))&&q.length<25)return"saludo";
   if(/^(quien sos|que sos|sos (un |una )?(robot|bot|persona|humano|ia|inteligencia artificial))\b/.test(q))return"quien";
+  if(/\b(para que sirve|que hace|que es|que significa|explicame|como (uso|funciona))\b.*\b(app|aplicacion|seccion|secciones|funcion|funciones|pantalla|boton|botones|tablero|trabajos|movimientos|obligaciones|nuevo|clientes|inicio|saldo del mes|cuentas por cobrar|actualizar saldos)\b|\b(instalo|instalar) la app\b/.test(q))return"funciones";
   if(has("ayuda","que podes","que sabes","que haces"))return/\b(de mi|sobre mi|de mi negocio)\b/.test(q)?"memoria":"ayuda";
   if(/\b(que aprendiste|que recordas|que te acordas|tu memoria|que tenes guardado|lo que aprendiste)\b/.test(q))return"memoria";
   if(ent&&has("whatsapp","telefono","celular","numero de","contacto","escribirle"))return"contacto";
@@ -2321,8 +2327,9 @@ function respIntent(id,q,o){
   case"gracias":return{txt:["¡De nada! Acá estoy cuando me necesites.","¡Un gusto! Cualquier cosa, escribime.","¡De nada! 🙌"][Math.floor(Math.random()*3)]};
   case"chau":return{txt:"¡Chau! Cuando quieras seguimos."};
   case"quien":return{txt:"Soy Netto, el asistente de "+(chatP?chatP.comercio:"tu comercio")+". Leo tu planilla para responderte con tus números reales y anoto lo que me contás (siempre con tu confirmación). No soy una persona: lo que no sé se lo paso a un socio de Netto."};
-  case"ayuda":return{txt:"Te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «la semana pasada», «del 1/11 al 15/11»), comparado con el anterior\n• Cuánto tenés en caja, en qué gastaste y cuánto en algo puntual («¿cuánto gasté en luz?»)\n• Cuánto te deben, quiénes y cuánto te debe cada cliente\n• Qué vence y qué entregás pronto («¿qué vence la semana que viene?»), y qué tenés para hoy\n• Tus mejores clientes, qué vendés más y el Excel del período\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí 50 lucas a Tanza por transferencia» → ingreso\n• «Pagué treinta mil de luz» → gasto\n• «A fin de mes vence el alquiler, 200 mil» → pago a vencer, y lo agendo\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga en 10 días 30 mil» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n\nAprendo de vos: si te entiendo mal, decime «no, eso no» y elegís lo correcto. También podés decirme «cuando digo la calle quiero decir lo que me deben» o «a Juan le digo el Gallego».",sug:["¿Qué tengo para hoy?","¿Qué aprendiste?"]};
+  case"ayuda":return{txt:"Te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «la semana pasada», «del 1/11 al 15/11»), comparado con el anterior\n• Cuánto tenés en caja, en qué gastaste y cuánto en algo puntual («¿cuánto gasté en luz?»)\n• Cuánto te deben, quiénes y cuánto te debe cada cliente\n• Qué vence y qué entregás pronto («¿qué vence la semana que viene?»), y qué tenés para hoy\n• Tus mejores clientes, qué vendés más y el Excel del período\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí 50 lucas a Tanza por transferencia» → ingreso\n• «Pagué treinta mil de luz» → gasto\n• «A fin de mes vence el alquiler, 200 mil» → pago a vencer, y lo agendo\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga en 10 días 30 mil» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n\nAprendo de vos: si te entiendo mal, decime «no, eso no» y elegís lo correcto. También podés decirme «cuando digo la calle quiero decir lo que me deben» o «a Juan le digo el Gallego».",sug:["¿Para qué sirve cada sección?","¿Qué tengo para hoy?","¿Qué aprendiste?"]};
   case"ensenar":return{txt:"Aprendo de tres formas, y solo para tu comercio:\n• Si te entiendo mal, decime «no, eso no» y elegí lo que querías.\n• Si no estoy seguro, te pregunto «¿quisiste decir…?» y me acuerdo de tu respuesta.\n• Me lo podés decir directo: «cuando digo la calle quiero decir lo que me deben», «a Juan Pérez le digo el Gallego» o «acordate que los martes cerramos».\nTambién me acuerdo de lo que venimos hablando: después de «¿cuánto vendí este mes?» podés preguntar «¿y el mes pasado?».\nPara ver o borrar lo que aprendí: «¿qué aprendiste?».",sug:["¿Qué aprendiste?"]};
+  case"funciones":return respFunciones(q);
   case"perfil":return{txt:"Tu perfil:\n• Comercio: "+chatP.comercio+"\n• Dueño: "+chatP.dueno+"\n• Gmail: "+chatP.mail+"\n• Teléfono: "+(chatP.telefono||"—")+(chatP.telefonoValidado?"":" (sin validar)")+"\nEl comercio y el dueño los cambiás tocando el nombre arriba; el Gmail y el teléfono, con «Solicitar edición»."};
   case"memoria":return{memoria:true};
   case"consulta":return{consulta:true};
@@ -2406,6 +2413,24 @@ function respIntent(id,q,o){
   }
   return null}
 
+/* ---- Para qué sirve cada sección de la app (solo las que ese usuario tiene prendidas) ---- */
+const SECCIONES=[
+  ["inicio",/\binicio\b/,"Inicio","lo que tenés para hacer hoy, lo que vence, lo que te deben y lo que más vendiste. Arriba ves el saldo del mes, las cuentas por cobrar y los próximos vencimientos; tocá cada uno para ir a su sección."],
+  ["tablero",/\btablero\b|\bgrafic/,"Tablero","cómo te fue en el período que elijas: lo que entró y salió, en qué gastaste, qué vendiste más, tus mejores clientes y cómo te pagaron. Desde ahí bajás el Excel."],
+  ["trabajos",/\btrabajos?\b|\bpedidos?\b/,"Trabajos","cada trabajo o pedido con su cliente, precio, fecha de entrega y estado (presupuestado, en producción, listo, entregado). Muestra cuánto falta cobrar y te deja avisarle al cliente por WhatsApp."],
+  ["nuevo",/\bnuevo\b|\bcargar\b|\banotar\b/,"Nuevo","para cargar rápido un cobro, un gasto, un trabajo, un pago a vencer o un cliente, también por voz («contá el día») o con la foto de una factura."],
+  ["plata",/\bmovimientos?\b|\bcaja\b|\bsaldo del mes\b/,"Movimientos","todo lo que entró y salió de plata, con motivo, medio de pago y comprobante. El saldo del mes es lo que entró menos lo que salió."],
+  ["pagos",/\bobligacion|\bvencimient|\bimpuesto/,"Obligaciones","lo que tenés que pagar y cuándo vence (impuestos, cuotas, servicios, deudas). Con «Ya lo pagué» lo marcás pagado y anotás el gasto."],
+  ["clientes",/\bclientes?\b|\bcuentas por cobrar\b/,"Clientes","tu lista de clientes con su WhatsApp, cuánto te compró cada uno y cuánto te debe."],
+  ["chat",/\bchat\b|\bnetto\b|\basistente\b/,"Chat (Netto)","preguntame tus números en tus palabras («¿cuánto me deben?», «¿cómo vengo?») o contame lo que pasó («pagué 30 mil de luz») y lo anoto con tu confirmación. Aprendo de tus correcciones."]];
+function respFunciones(q){
+  const TB=window.nettoTablero,on=k=>k==="inicio"||k==="chat"||!TB||TB.mod(k);
+  const S=SECCIONES.filter(x=>on(x[0])),una=S.filter(x=>x[1].test(q));
+  if(una.length===1&&!/\b(cada|todas?|funciones|secciones|app|aplicacion)\b/.test(q))return{txt:"«"+una[0][2]+"»: "+una[0][3],sug:["¿Para qué sirve cada sección?"]};
+  if(/\binstal/.test(q))return{txt:"Para tenerla como app: tocá «Instalar app» arriba. En iPhone, desde Safari: botón Compartir › «Agregar a inicio». Se abre como una app y se pone al día sola."};
+  if(/\bactualizar saldos\b/.test(q))return{txt:"«Actualizar saldos» vuelve a leer tu planilla para que veas lo último que se cargó (por ejemplo, si cargaste algo desde otro teléfono)."};
+  return{txt:"Así se usa cada parte de la app:\n"+S.map(x=>"• "+x[2]+": "+x[3]).join("\n")+"\n\nArriba, tu nombre abre «Tu perfil» (tus datos, operadores y apariencia) y «Actualizar saldos» vuelve a leer la planilla.",sug:["¿Qué podés hacer?","¿Qué tengo para hoy?"]}}
+
 /* ---- IA paga de respaldo: solo si los socios la activan en el Router (con tope por mes para cada burbuja) ----
    Solo viaja la pregunta: la IA dice a qué intención se refiere y la respuesta la arma la app con tus números.
    Lo que la IA resolvió se guarda como ejemplo de la burbuja, así la misma pregunta no se paga dos veces. */
@@ -2458,8 +2483,10 @@ async function responder(t,opc){
       else if(top&&top.id!==id&&top.p>=.55&&e.p<top.p*.75&&top.id!=="consulta"&&!(top.id==="deben"&&id==="deben_cliente")&&!(id==="vence"&&top.id==="debo"&&C.tienePeriodo(q))){id=top.id;via="parecido"}}
     /* «¿y cuánto me debe?» hablando de un cliente: ese cliente */
     if(id==="deben"&&!ent&&ctxPrev&&ctxPrev.entidad&&/\b(debe|pago|compro|le falta)\b/.test(q)&&!/\bdeben\b/.test(q)){entU=ctxPrev.entidad}}
-  if(!id&&C){if(!cand)cand=C.clasificar(q,{n:4});if(cand[0]&&cand[0].p>=IA_ALTO){id=cand[0].id;via="parecido"}}
-  if(!id&&cand&&cand[0]&&cand[0].p>=IA_MEDIO&&cand[0].id!=="consulta"){
+  /* Frases sin palabras con contenido ("¿por qué no?", "y eso") no se adivinan por parecido */
+  const vaga=C&&C.contenido(q)===0;
+  if(!id&&C){if(!cand)cand=C.clasificar(q,{n:4});if(cand[0]&&cand[0].p>=(vaga?.85:IA_ALTO)){id=cand[0].id;via="parecido"}}
+  if(!id&&!vaga&&cand&&cand[0]&&cand[0].p>=IA_MEDIO&&cand[0].id!=="consulta"){
     const ops=cand.filter(c=>c.p>=IA_MEDIO*.8&&c.id!=="consulta").slice(0,3).map(c=>c.id);
     return{txt:"No sé si te entendí bien. ¿Quisiste decir…?",opciones:ops,frase:q,ent}}
   // 5) No entiende: IA paga (si está activa) y, si no, a los socios
@@ -2471,10 +2498,11 @@ async function responder(t,opc){
   id=conEntidad(id,qq,entU);
   const r=respIntent(id,qq,{ent:entU,detalle:det,t});
   if(r&&r.consulta)return await aLosSocios(t,true);
-  if(r){ctxGuardar({id,q:sinDetalle(qq),entidad:entU||"",ts:Date.now()});r.id=id;r.via=via;r.frase=q;return r}
+  if(r){ctxGuardar({id,q:sinDetalle(qq),entidad:entU||"",ts:Date.now()});MEM.ultimo={id,q};r.id=id;r.via=via;r.frase=q;return r}
   return await aLosSocios(t)}
 const sinDetalle=q=>q.replace(/\b(cuales|quienes|detalle|mas detalle|mostrame todo|todos|todas)\b/g," ").replace(/\s+/g," ").trim();
 async function aLosSocios(t,esConsulta){
+  MEM.ultimo={nose:true,q:t};
   const reg={fecha:new Date().toISOString(),gmail:chatP.mail,pregunta:t};
   try{const l=JSON.parse(localStorage.getItem("netto.preguntas")||"[]");l.push(reg);localStorage.setItem("netto.preguntas",JSON.stringify(l.slice(-200)))}catch(e){}
   // Columna E = comercio. La columna F (Avisado) la completa el aviso por mail del backoffice (Apps Script).
@@ -2533,6 +2561,10 @@ async function aprenderDeTarjeta(p,guardado){
 /* ---- Órdenes para la memoria ---- */
 async function responderMeta(mt,t,P,ctxPrev){
   const C=window.NettoCerebro,ID=C.ID,chip=id=>(ID[id]&&ID[id].chip)||id;
+  if(mt.tipo==="porque"){const u=MEM.ultimo;
+    if(u&&u.nose)return{txt:"Porque esa pregunta todavía no está entre las cosas que sé responder. Ya se la pasé a un socio de Netto para que me la enseñe. Mientras, probá decirlo de otra forma o mirá lo que sí sé.",sug:["¿Qué podés hacer?","¿Para qué sirve cada sección?"]};
+    if(u&&u.id)return{txt:"Te respondí «"+chip(u.id)+"»"+(["funciones","ayuda","quien","ensenar","saludo","gracias","chau","perfil","memoria"].includes(u.id)?".":" con lo que está cargado en tu planilla.")+" Si me preguntabas otra cosa, decime «no, eso no» y elegís la correcta; así aprendo.",sug:["No era eso"]};
+    return{txt:"¿Por qué qué? Contame un poco más y lo veo."}}
   if(mt.tipo==="correccion"){
     if(!ctxPrev||!ctxPrev.q)return{txt:"Perdón. ¿Qué querías saber? Escribímelo de otra forma y lo veo."};
     const cand=C.clasificar(ctxPrev.q,{n:6}).filter(c=>c.id!==ctxPrev.id&&!["saludo","gracias","chau"].includes(c.id)).slice(0,3).map(c=>c.id);
