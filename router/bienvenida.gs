@@ -1,7 +1,7 @@
 /**
  * Netto · Bienvenida
  * Va en un proyecto de Apps Script DE LA CUENTA nettopymes@gmail.com, para que el mail salga desde el correo de Netto.
- * Cada 5 minutos revisa la pestaña Clientes del backoffice y manda la bienvenida a cada burbuja que ya está lista
+ * Al instante (lo llama el Router) y además cada 5 minutos revisa la pestaña Clientes del backoffice y manda la bienvenida a cada burbuja que ya está lista
  * (Estado Activo, con Gmail, planilla y módulos) y que todavía no la recibió. Anota "Enviada dd/mm/aaaa hh:mm"
  * en la columna "Bienvenida" (la crea si falta), así nunca manda dos veces.
  * Para no mandarle la bienvenida a un cliente, escribí cualquier cosa en su celda de "Bienvenida" (por ejemplo "No enviar").
@@ -36,7 +36,7 @@ function avisarAltas_(bo) {
   if (!para) return;
   for (let i = 1; i < v.length; i++) {
     const r = v[i];
-    if (String(r[iA] || "").trim() || !val(r, "Gmail") || !/pendiente/i.test(val(r, "Estado"))) continue;
+    if (String(r[iA] || "").trim() || !val(r, "Gmail")) continue; // avisa toda alta nueva, aunque ya la hayan aprobado
     const com = val(r, "Comercio") || val(r, "Gmail");
     GmailApp.sendEmail(para, "Nueva pyme en Netto: " + com,
       "Una pyme completó el registro en Netto y espera el alta:\n\n" +
@@ -108,6 +108,17 @@ function mensaje_(nombre, empresa) {
     "<p>Si algo no te queda claro, respondé este mail y te ayudamos.</p>" +
     "<p>Un saludo,<br><b>Netto</b> | Ordená tu pyme. Mejorá tu margen.</p></div>";
   return { asunto: asunto, texto: texto, html: html };
+}
+
+/* Publicado como Aplicación web (Ejecutar como: nettopymes · Acceso: cualquier usuario).
+   El Router lo llama apenas alguien se registra o se aprueba un alta, para que los mails salgan al instante.
+   No recibe datos: solo revisa las planillas y manda lo pendiente, así que llamarlo de más no duplica nada. */
+function doPost() { return correr_(); }
+function doGet() { return correr_(); }
+function correr_() {
+  let ok = true;
+  try { enviarBienvenidas(); } catch (err) { ok = false; console.error(err); }
+  return ContentService.createTextOutput(JSON.stringify({ ok: ok, servicio: "netto-bienvenida" })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function instalar() {

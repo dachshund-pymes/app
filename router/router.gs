@@ -37,7 +37,10 @@ const CFG = {
   BACKOFFICE_URL: "https://dachshund-pymes.github.io/app/backoffice/",
   TAB_ACCESOS: "Accesos app",
   TAB_ALTAS: "Altas pendientes",
-  MAIL_SOCIOS: "", // vacío = avisa a los Administradores activos de la pestaña Usuarios
+  MAIL_SOCIOS: "", // ya no se usa: los mails salen del script "Netto · Bienvenida" (cuenta nettopymes)
+  // Script "Netto · Bienvenida" publicado como app web: el Router lo llama al registrarse o aprobarse un alta
+  // para que el aviso a los socios y la bienvenida salgan al instante desde nettopymes@gmail.com
+  NETTO_AVISOS_URL: "https://script.google.com/macros/s/AKfycbx2tiCsHgmDsheTlmw9hEnOq1uxr0xT9duuRu9pajVFUoTmL3dXLR1uoF3f-6tmFvyIrA/exec",
   // Si la columna "Módulos" está vacía, la burbuja ve lo mismo que hoy (no cambia nada para C001).
   MODULOS_POR_DEFECTO: ["inicio", "trabajos", "nuevo", "plata", "pagos", "clientes", "chat", "agenda"], // mismas claves que el backoffice
   MODULOS_SOLO_DUENO: ["plata", "pagos"],
@@ -58,7 +61,7 @@ const CFG = {
   },
   FECHAS: { Trabajos: [2, 7], Caja: [1], Vencimientos: [4] } // columnas con formato dd/mm/aaaa
 };
-const VERSION = 6;
+const VERSION = 7;
 
 function doGet() {
   return out_({ ok: true, servicio: "netto-router", version: VERSION });
@@ -71,10 +74,19 @@ function doPost(e) {
   try {
     const quien = verificar_(body.access_token);
     if (!quien) return out_({ ok: false, error: "TOKEN_INVALIDO" });
-    if (body.action === "registrar") return out_(registrar_(quien, body.payload || {}));
+    if (body.action === "registrar") {
+      const r = registrar_(quien, body.payload || {});
+      if (r.ok && r.nueva) avisarNetto_();
+      delete r.nueva;
+      return out_(r);
+    }
     if (body.action === "hoja") return out_(hoja_api_(quien, body));
     if (body.action === "operadores") return out_(operadores_(quien, body));
-    if (body.action === "preparar_burbuja") return out_(preparar_(quien, String(body.cliente_id || "").trim().toUpperCase()));
+    if (body.action === "preparar_burbuja") {
+      const r = preparar_(quien, String(body.cliente_id || "").trim().toUpperCase());
+      if (r.ok) avisarNetto_();
+      return out_(r);
+    }
     return out_(resolver_(quien, String(body.cliente_id || "").trim().toUpperCase()));
   } catch (err) {
     console.error(err); // queda en el registro de ejecuciones; al navegador no se le muestra el detalle interno
@@ -320,7 +332,7 @@ function registrar_(quien, p) {
     cache.put("alta_" + g, "1", 600);
 
     // El aviso a los socios lo manda el script "Netto · Bienvenida" desde nettopymes@gmail.com (columna "Avisado")
-    return { ok: true, status: "PENDIENTE_ALTA" };
+    return { ok: true, status: "PENDIENTE_ALTA", nueva: true };
   } finally {
     lock.releaseLock();
   }
@@ -400,6 +412,14 @@ function preparar_(quien, id) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* Despierta al script de la cuenta Netto para que mande ya los mails pendientes (si falla, igual los manda a los 5 minutos). */
+function avisarNetto_() {
+  if (!CFG.NETTO_AVISOS_URL) return;
+  try {
+    UrlFetchApp.fetch(CFG.NETTO_AVISOS_URL, { method: "post", contentType: "text/plain", payload: "{}", muteHttpExceptions: true, followRedirects: true });
+  } catch (err) { console.warn("No se pudo avisar a Netto: " + err); }
 }
 
 function out_(o) {
