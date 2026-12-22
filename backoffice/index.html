@@ -164,6 +164,13 @@ header button.home:hover .logo{transform:rotate(-8deg) scale(1.06)}.logo{transit
 .bfil input[type=search]{flex:1;min-width:220px}
 .bfil .ch{background:transparent;color:var(--mute);border:1px solid var(--line);padding:6px 12px;font-size:13px}
 .bfil .ch.on{background:var(--vi);color:#fff;border-color:var(--vi)}
+/* Mensajes */
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,24em),1fr));gap:12px}
+.mcard{margin:0;border-left:4px solid var(--amb);display:flex;flex-direction:column}
+.mc-h{display:flex;align-items:center;gap:10px}.mc-h .burb{width:34px;height:34px;font-size:14px;animation:none}
+.mc-q{font-weight:600;margin:10px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.mcard textarea{margin-top:auto}
+button.ck{color:inherit;font-weight:inherit}
 .prog{height:6px;border-radius:99px;background:var(--vi2);overflow:hidden}.prog i{display:block;height:100%;background:var(--vi);transition:width .3s}
 .av-l{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .av-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--line);font-weight:500;padding:8px 10px}
@@ -177,6 +184,38 @@ header button.home:hover .logo{transform:rotate(-8deg) scale(1.06)}.logo{transit
 .tacho{background:transparent;color:var(--red);padding:4px 6px;margin-left:6px;vertical-align:middle;border-radius:8px;line-height:0}
 .tacho:hover{background:light-dark(#fde8e8,#3a1414)}
 .tacho svg{width:17px;height:17px;display:block}
+/* ===== Menú lateral (reemplaza la fila de pestañas): fijo a la izquierda en la compu, se abre con ☰ en el celular ===== */
+.nvb{display:none;width:40px;height:40px;border-radius:12px;padding:0;place-items:center;background:rgba(255,255,255,.16)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)}
+.nvb svg{width:22px;height:22px}
+#nav{position:fixed;top:0;bottom:0;left:0;width:264px;z-index:12;display:flex;flex-direction:column;gap:4px;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px));background:var(--card);border-right:1px solid var(--line);overflow-y:auto;box-shadow:0 0 40px -20px rgba(76,29,149,.45)}
+#nav[hidden]{display:none!important}
+.nv-hd{display:flex;align-items:center;gap:8px;padding:2px 4px 12px}
+.nv-lg{display:flex;align-items:center;gap:10px;background:none!important;color:var(--ink)!important;padding:0;text-align:left;box-shadow:none!important}
+.nv-lg .logo{border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.nv-lg b{font-size:19px;letter-spacing:-.02em;display:block;line-height:1.1}.nv-lg small{color:var(--mute);font-size:12px;font-weight:600}
+.nv-x{display:none;margin-left:auto;width:38px;height:38px;padding:0;background:none!important;color:var(--mute)!important;font-size:26px;line-height:1;box-shadow:none!important}
+.nv-pf{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:9px 11px;margin-bottom:8px}
+.nv-pf .burb{width:34px;height:34px;font-size:14px;animation:none}
+.nv-pf b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nv-pf small{color:var(--mute);font-size:12px}
+.nv-it{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--ink);padding:10px 12px;border-radius:12px;font-weight:600;box-shadow:none!important;transform:none!important}
+.nv-it svg{width:20px;height:20px;flex:none;color:var(--mute)}
+.nv-it:hover{background:var(--vi2)}
+.nv-it.on{background:var(--vi2);color:var(--vi)}.nv-it.on svg{color:var(--vi)}
+.nv-n{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:#f43f5e;color:#fff;font-size:12px;line-height:22px;text-align:center;font-weight:800}
+.nv-sep{height:1px;background:var(--line);margin:8px 4px}
+.nv-pie{margin-top:auto;display:flex;flex-direction:column;gap:2px;padding-top:8px}
+.nv-it.out{color:var(--red)}.nv-it.out svg{color:var(--red)}
+.nv-ov{position:fixed;inset:0;z-index:11;background:rgba(15,11,26,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+body.con-nav #who,body.con-nav #tema,body.con-nav #salir,body.con-nav .tabs{display:none!important}
+@media(min-width:1000px){body.con-nav{padding-left:264px}body.con-nav header{display:none}body.con-nav main{padding-top:22px}}
+@media(max-width:999px){
+  body.con-nav .nvb{display:inline-grid}
+  #nav{transform:translateX(-105%);transition:transform .25s ease;width:min(300px,86vw);visibility:hidden}
+  body.nv-on #nav{transform:none;visibility:visible}
+  body.nv-on .nv-ov{opacity:1;pointer-events:auto}
+  .nv-x{display:inline-grid}
+}
+@media(prefers-reduced-motion:reduce){#nav,.nv-ov{transition:none}}
 .ovb{position:fixed;inset:0;background:rgba(15,11,26,.55);display:grid;place-items:center;z-index:20;padding:16px}
 .ovb .card{max-width:470px;width:100%}
 .ovb input{width:100%}
@@ -184,6 +223,7 @@ header button.home:hover .logo{transform:rotate(-8deg) scale(1.06)}.logo{transit
 </head>
 <body>
 <header>
+  <button type="button" class="nvb" id="nvb" aria-label="Abrir el menú" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <button type="button" class="home" id="aInicio" title="Ir al centro de comandos" aria-label="Netto Backoffice: ir al centro de comandos"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span>
   <h1>Netto <small>· Backoffice</small></h1></button>
   <span class="sp"></span>
@@ -198,6 +238,7 @@ function act(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}cat
 function pinta(){var o=O[act()];b.innerHTML="";var s=document.createElement("span");s.setAttribute("aria-hidden","true");s.textContent=o[1];var x=document.createElement("span");x.className="tx";x.textContent=o[2];b.appendChild(s);b.appendChild(x);b.title="Apariencia: "+o[2]+" (tocá para cambiar)";b.setAttribute("aria-label",b.title)}
 b.onclick=function(){var o=O[(act()+1)%O.length];try{if(o[0]==="auto")localStorage.removeItem("netto.tema");else localStorage.setItem("netto.tema",o[0])}catch(e){}var h=document.documentElement;if(o[0]==="auto")delete h.dataset.theme;else h.dataset.theme=o[0]==="claro"?"light":"dark";pinta()};
 pinta()})();</script>
+<aside id="nav" aria-label="Menú del backoffice" hidden></aside><div class="nv-ov" id="nvOv"></div>
 <main id="app"><div class="msg">Cargando…</div></main>
 <div id="toast"></div>
 
@@ -377,7 +418,7 @@ async function cargarExtra(c,forzar){
   EXTRA[c.ID]={estado:"cargando",sid};
   const opt=(r,s2)=>get(r,s2||sid).catch(e=>e&&(e.code==="rango")?null:Promise.reject(e));
   try{
-    const [tr,cj,ag,pr,me2,cg]=await Promise.all([opt("Trabajos!A1:M"),opt("Caja!A1:I"),opt("Agente!A1:E"),opt("Preguntas!A1:D"),opt("Memoria!A1:F"),opt("'Chat general'!A1:E",SID)]);
+    const [tr,cj,ag,pr,me2,cg]=await Promise.all([opt("Trabajos!A1:M"),opt("Caja!A1:I"),opt("Agente!A1:E"),opt("Preguntas!A1:K"),opt("Memoria!A1:F"),opt("'Chat general'!A1:E",SID)]);
     const k={};
     if(tr){const H=tr[0]||[],ix=n=>H.indexOf(n),rows=tr.slice(1).filter(r=>r.length);
       const cerrado=r=>/entregad|cancel|anulad/i.test(r[ix("Estado")]||"");
@@ -389,11 +430,14 @@ async function cargarExtra(c,forzar){
     }
     if(cj){const H=cj[0]||[],m=new Date();let ing=0,egr=0;cj.slice(1).forEach(r=>{const f=fecha(r[H.indexOf("Fecha")]);if(!f||f.getMonth()!==m.getMonth()||f.getFullYear()!==m.getFullYear())return;const v=plata(r[H.indexOf("Importe")]);if(/ingreso/i.test(r[H.indexOf("Tipo")]||""))ing+=v;else egr+=v});k.ing=ing;k.egr=egr}
     const agente=ag?ag.slice(1).map((r,i)=>({_fila:i+2,Tema:r[0]||"",Claves:r[1]||"",Resp:r[2]||"",Cargo:r[3]||"",Fecha:r[4]||""})).filter(x=>x.Tema||x.Resp):null;
-    const preguntas=pr?pr.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:r[1]||"",Preg:r[2]||"",Estado:r[3]||""})).filter(x=>x.Preg):null;
+    /* Preguntas: A Fecha | B Gmail | C Pregunta | D Estado | E Comercio | F Avisado | G Respuesta | H Respondió | I Fecha respuesta | J Leído | K En respuesta a.
+       G a I se completan al responder y el cliente las ve en Mensajes de la app; K = la pregunta original cuando el cliente responde sobre un mensaje. */
+    const preguntas=pr?pr.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:r[1]||"",Preg:r[2]||"",Estado:r[3]||"",Resp:r[6]||"",Sobre:r[10]||""})).filter(x=>x.Preg):null;
+    const cabPreg=pr?(pr[0]||[]):null;
     /* Frases que el chat aprendió del dueño (pestaña Memoria). Solo las frases: los apodos y notas del cliente no se muestran. */
     const memoria=me2?me2.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Tipo:r[1]||"",Frase:r[2]||"",Sig:String(r[3]||"").split(" ")[0],Quien:r[4]||"",Estado:r[5]||""})).filter(x=>x.Tipo==="Ejemplo"&&x.Frase&&!/^borrad/i.test(x.Estado)):null;
     GENERAL=cg?new Set(cg.slice(1).filter(r=>!/^borrad/i.test(r[4]||"")).map(r=>norm(r[0]||"").trim()+"|"+String(r[1]||"").trim())):null;
-    EXTRA[c.ID]={estado:"ok",sid,kpi:k,agente,preguntas,memoria};
+    EXTRA[c.ID]={estado:"ok",sid,kpi:k,agente,preguntas,memoria,cabPreg};
   }catch(e){EXTRA[c.ID]={estado:e&&e.code==="sinacceso"?"sinacceso":"error",sid}}
 }
 function nuevoID(){let m=0;CLI.forEach(c=>{const n=parseInt(String(c.ID).replace(/\D/g,""),10);if(n>m)m=n});return"C"+String(m+1).padStart(3,"0")}
@@ -440,20 +484,20 @@ function analizar(c,x){
   const atr=(x.T||[]).filter(t=>{const e=String(t["Estado"]||"").trim(),d=dFecha(t["Entrega prometida"]);return d&&d<hoy0()&&["En producción","Listo para retirar"].includes(e)}).length;
   if(atr)add(1,atr+(atr===1?" trabajo atrasado":" trabajos atrasados")+" con sus clientes");
   const pr=(x.P||[]).filter(p=>String(p["Pregunta"]||"").trim()&&!/respondid/i.test(p["Estado"])).length;
-  if(pr)add(1,"El chat no supo responder "+pr+(pr===1?" pregunta":" preguntas")+": enseñale desde su ficha");
+  if(pr)av.push({n:1,t:"El chat no supo responder "+pr+(pr===1?" pregunta":" preguntas")+": respondé desde Mensajes",ts:0,k:"msj"});
   if(x.C){const fs=x.C.slice(1).map(r=>dFecha(r[0])).filter(Boolean);const ult=fs.length?new Date(Math.max(...fs)):null;
     if(!ult)add(2,"Todavía no cargó movimientos de plata");else{const n=-dias(ult);if(n>=14)add(2,"No carga movimientos hace "+n+" días")}}
   if(!accesosDe(c))add(2,"Nadie entra a la app todavía: falta el Gmail del dueño o un acceso");
   return av.sort((a,b)=>a.n-b.n||(a.ts||9e15)-(b.ts||9e15))}
 async function leerBurbuja(sid){
-  const R=["Vencimientos!A1:H500","Trabajos!A1:M800","Caja!A1:A3000","Preguntas!A1:D500"];
+  const R=["Vencimientos!A1:H500","Trabajos!A1:M800","Caja!A1:A3000","Preguntas!A1:K500"];
   if(!tok||Date.now()>exp)throw{code:"auth"};
   let r;try{r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+sid+"/values:batchGet?"+R.map(x=>"ranges="+encodeURIComponent(x)).join("&"),{headers:{Authorization:"Bearer "+tok}})}catch(e){throw{code:"red"}}
   if(r.status===401){tok=null;throw{code:"auth"}}if(r.status===403||r.status===404)throw{code:"sinacceso"};
   let vals;
   if(r.status===400){vals=await Promise.all(R.map(x=>get(x,sid).catch(e=>e&&e.code==="rango"?null:Promise.reject(e))))} /* otro rubro: falta alguna pestaña */
   else{if(!r.ok)throw{code:"error"};vals=((await r.json()).valueRanges||[]).map(v=>v.values||[])}
-  const [V,T,C,P]=vals;return{V:objs(V),T:objs(T),C:C,P:objs(P)}}
+  const [V,T,C,P]=vals;return{V:objs(V),T:objs(T),C:C,P:objs(P),PR:P}}
 async function cargarAvisos(forzar){
   if(AVPROG)return;
   if(!forzar){avCache();if(AVIS)return}else{AVIS=null;try{sessionStorage.removeItem(AVKEY)}catch(e){}}
@@ -466,12 +510,15 @@ async function cargarAvisos(forzar){
   AVPROG=null;
   if(vencio){AVERR="Se venció el ingreso de Google en la mitad de la lectura. Tocá Salir y volvé a entrar.";repintarBurbujas();return}
   const por={};act.forEach(c=>{por[c.ID]=analizar(c,X[c.ID])});
-  AVIS={at:Date.now(),por};try{sessionStorage.setItem(AVKEY,JSON.stringify(AVIS))}catch(e){}
+  AVIS={at:Date.now(),por,msj:msjDe(lista,X)};try{sessionStorage.setItem(AVKEY,JSON.stringify(AVIS))}catch(e){}
   repintarBurbujas()}
 /* Mientras lee, y al terminar, actualiza en el lugar (avisos, número y aros de cada burbuja) sin volver a dibujar:
    así las burbujas no "renacen" cada vez y no se pierde lo que estás escribiendo en la búsqueda. */
 function repintarBurbujas(){
+  if(vista==="mensajes"&&!document.querySelector(".mcard textarea:focus")){pintar();return}
+  pintarNav();
   if(vista!=="burbujas")return;
+  const cm=$("ckMs");if(cm)cm.outerHTML=msjCk();
   const z=$("avZona");if(z)z.innerHTML=vAvisos();
   const k=$("ckAv");if(k)k.outerHTML=kAvisos();
   pintarNiveles();marcarBurbujas()}
@@ -489,7 +536,7 @@ function vAvisos(){
   const ver=AVMAS?AV:AV.slice(0,8),nb=new Set(AV.map(a=>a.c.ID)).size;
   const hora=new Date(AVIS.at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
   return `<div class="card av"><div class="row"><h3 style="margin:0;flex:1">Lo que no puede esperar</h3><span class="mute" style="font-size:13px">${AV.length?AV.length+(AV.length===1?" aviso en ":" avisos en ")+nb+(nb===1?" burbuja":" burbujas")+" · ":""}leído ${esc(hora)}</span><button class="chico sec" data-act="avref">Releer</button></div>
-  ${AV.length?`<div class="av-l">${ver.map(a=>`<button type="button" class="av-it n${a.n}" data-c="${esc(a.c.ID)}" ${entrable(a.c)?`data-entrar="${esc(a.c.ID)}"`:`data-id="${esc(a.c.ID)}"`}><span class="o" aria-hidden="true">${esc(ini(a.c.Nombre))}</span><span class="x"><b>${esc(a.c.Nombre)}</b><span>${esc(a.t)}</span></span><span class="go">Entrar ›</span></button>`).join("")}</div>${AV.length>ver.length?`<button class="sec" data-act="avmas" style="margin-top:8px">Ver los ${AV.length} avisos</button>`:""}`
+  ${AV.length?`<div class="av-l">${ver.map(a=>`<button type="button" class="av-it n${a.n}" data-c="${esc(a.c.ID)}" ${a.k==="msj"?`data-act="mfil" data-ir="mensajes"`:entrable(a.c)?`data-entrar="${esc(a.c.ID)}"`:`data-id="${esc(a.c.ID)}"`}><span class="o" aria-hidden="true">${esc(ini(a.c.Nombre))}</span><span class="x"><b>${esc(a.c.Nombre)}</b><span>${esc(a.t)}</span></span><span class="go">${a.k==="msj"?"Responder ›":"Entrar ›"}</span></button>`).join("")}</div>${AV.length>ver.length?`<button class="sec" data-act="avmas" style="margin-top:8px">Ver los ${AV.length} avisos</button>`:""}`
    :`<p class="ok" style="margin:8px 0 0">✓ Nada vencido ni por vencer esta semana en ninguna burbuja.</p>`}
   ${(()=>{const M=[];CLI.filter(c=>c.Estado==="Activo").forEach(c=>avDe(c).filter(a=>a.n===2).forEach(a=>M.push({...a,c})));return M.length?`<details style="margin-top:10px"><summary>Para mirar sin apuro (${M.length})</summary><div class="av-l" style="margin-top:6px">${M.map(a=>`<button type="button" class="av-it n2" data-id="${esc(a.c.ID)}"><span class="o" aria-hidden="true">${esc(ini(a.c.Nombre))}</span><span class="x"><b>${esc(a.c.Nombre)}</b><span>${esc(a.t)}</span></span><span class="go">Ficha ›</span></button>`).join("")}</div></details>`:""})()}
   <p class="mute" style="font-size:12px;margin:8px 0 0">Leído de la planilla de cada cliente. Solo lectura.</p></div>`}
@@ -497,9 +544,108 @@ function kAvisos(){
   if(!AVIS)return`<div class="ck" id="ckAv"><b>…</b><span>No puede esperar</span></div>`;
   const n=CLI.filter(c=>nivel(c)==="n0").length;
   return`<div class="ck ${n?"alerta":""}" id="ckAv"><b>${n}</b><span>${n===1?"Burbuja que no puede esperar":"No pueden esperar"}</span></div>`}
-function avCache(){if(AVIS)return;try{const o=JSON.parse(sessionStorage.getItem(AVKEY)||"null");if(o&&Date.now()-o.at<AVTTL)AVIS=o}catch(e){}}
+function avCache(){if(AVIS)return;try{const o=JSON.parse(sessionStorage.getItem(AVKEY)||"null");if(o&&o.msj&&Date.now()-o.at<AVTTL)AVIS=o}catch(e){}}
 const ini=s=>([...String(s||"")].find(ch=>/[\p{L}\p{N}]/u.test(ch))||"?").toUpperCase();
 const entrable=c=>c.Estado==="Activo"&&!sinPlanilla(c);
+/* ===== Mensajes: todo lo que el chat de cada burbuja no supo responder, en un solo lugar =====
+   Sale de la misma lectura de "Lo que no puede esperar" (pestaña Preguntas de cada planilla, A1:K500).
+   Desde acá se responde al cliente (la respuesta le llega a Mensajes de su app) o se abre su ficha para enseñarle al agente. */
+let MFIL="",PRESEL=null;
+function msjDe(lista,X){
+  const L=[];
+  lista.forEach(c=>{const x=X[c.ID];if(!x||!x.PR)return;const v=x.PR,cab=!!String((v[0]||[])[6]||"").trim(),sid=idPlanilla(c["Planilla (link)"]);
+    v.slice(1).forEach((r,i)=>{const preg=String(r[2]||"").trim();if(!preg)return;const resp=String(r[6]||"").trim(),pend=!/respondid/i.test(r[3]||"");
+      if(!pend&&!resp)return;
+      L.push({cid:c.ID,sid,fila:i+2,fecha:String(r[0]||""),gmail:String(r[1]||""),preg,sobre:String(r[10]||""),resp,quien:String(r[7]||""),fresp:String(r[8]||""),leido:String(r[9]||""),pend,cab})})});
+  const ts=m=>{const d=dFecha(m.fecha);return d?d.getTime():0};
+  return L.sort((a,b)=>ts(b)-ts(a)||b.fila-a.fila)}
+const msjCk=()=>`<button type="button" id="ckMs" class="ck ${AVIS&&msjPend().length?"alerta":""}" data-act="mfil" data-ir="mensajes" style="cursor:pointer;font:inherit;text-align:left"><b>${AVIS?msjPend().length:"…"}</b><span>Mensajes sin responder</span></button>`;
+const tabMsj=()=>"Mensajes"+(AVIS&&msjPend().length?" ("+msjPend().length+")":"");
+const msjPend=()=>((AVIS&&AVIS.msj)||[]).filter(m=>m.pend&&CLI.some(c=>c.ID===m.cid&&c.Estado==="Activo"));
+const cliNom=id=>{const c=CLI.find(x=>x.ID===id);return c?c.Nombre:id};
+function msjMarcar(sid,fila,resp,quien){
+  if(!AVIS||!AVIS.msj)return;const m=AVIS.msj.find(x=>x.sid===sid&&x.fila===fila);
+  AVIS.msj.forEach(x=>{if(x.sid===sid)x.cab=true});
+  if(m){m.pend=false;m.resp=resp;m.quien=quien;m.fresp=hoy();m.leido="";
+    const av=AVIS.por[m.cid]||[],a=av.find(z=>z.k==="msj"),n=AVIS.msj.filter(x=>x.cid===m.cid&&x.pend).length;
+    if(a){if(n)a.t="El chat no supo responder "+n+(n===1?" pregunta":" preguntas")+": respondé desde Mensajes";else av.splice(av.indexOf(a),1)}}
+  try{sessionStorage.setItem(AVKEY,JSON.stringify(AVIS))}catch(e){}}
+function vMensajes(){
+  avCache();
+  const head=`<div class="row" style="align-items:flex-end;margin-bottom:6px"><div style="flex:1;min-width:220px"><h2 style="margin:0">Mensajes</h2><p class="mute" style="margin:4px 0 0">Lo que el chat de cada burbuja no supo responder. Lo que respondas le llega al cliente en «Mensajes» de su app.</p></div>${AVIS?`<span class="mute" style="font-size:13px">leído ${esc(new Date(AVIS.at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}))}</span><button class="chico sec" data-act="mref">Releer</button>`:""}</div>`;
+  if(AVERR)return head+`<div class="msg err">${esc(AVERR)}</div>`;
+  if(!AVIS)return head+`<div class="card"><p class="mute" style="margin:0 0 8px">Leyendo las planillas de las burbujas${AVPROG&&AVPROG.total?`: ${AVPROG.hechas} de ${AVPROG.total}`:""}…</p>${AVPROG&&AVPROG.total?`<div class="prog"><i style="width:${(AVPROG.hechas/AVPROG.total*100).toFixed(0)}%"></i></div>`:""}</div>`;
+  const P=msjPend(),ed=puede("agente");
+  const por={};P.forEach(m=>por[m.cid]=(por[m.cid]||0)+1);
+  const ids=Object.keys(por).sort((a,b)=>por[b]-por[a]||String(cliNom(a)).localeCompare(cliNom(b),"es"));
+  if(MFIL&&!por[MFIL]&&!P.length)MFIL="";
+  const ver=MFIL?P.filter(m=>m.cid===MFIL):P;
+  const chips=ids.length>1||MFIL?`<div class="bfil" style="margin:8px 0 12px"><button type="button" class="ch${!MFIL?" on":""}" data-act="mfil" data-c="">Todas (${P.length})</button>${ids.map(id=>`<button type="button" class="ch${MFIL===id?" on":""}" data-act="mfil" data-c="${esc(id)}">${esc(cliNom(id))} (${por[id]})</button>`).join("")}</div>`:"";
+  const card=m=>msjCard(m,false);
+  const R=((AVIS.msj)||[]).filter(m=>!m.pend&&(!MFIL||m.cid===MFIL)).slice(0,30);
+  return head+chips+(ver.length?`<div class="mcards">${ver.map(card).join("")}</div>`:`<div class="card"><p class="ok" style="margin:0">✓ No hay mensajes sin responder${MFIL?" de "+esc(cliNom(MFIL)):""}.</p></div>`)+
+    (R.length?`<details class="card" style="margin-top:12px"><summary><b>Respondidos hace poco (${R.length})</b></summary>${R.map(m=>`<div class="note"><div class="h"><b>${esc(cliNom(m.cid))}</b> · ${esc(m.fecha)}${m.gmail?" · "+esc(m.gmail):""}</div>${esc(m.preg)}<div style="margin-top:6px"><span class="mute" style="font-size:13px">${esc(m.quien||"Socio")}${m.fresp?" · "+esc(m.fresp):""}:</span> ${esc(m.resp).replace(/\n/g,"<br>")}</div><div class="${m.leido?"ok":"mute"}" style="font-size:12px;margin-top:4px">${m.leido?"✓ "+esc(m.leido)+" por el cliente":"El cliente todavía no lo leyó"}</div></div>`).join("")}</details>`:"")+
+    `<p class="mute" style="font-size:12px;margin:10px 0 0">Se lee de la pestaña Preguntas de cada planilla. «Releer» trae lo último.</p>`}
+/* Tarjeta de una pregunta sin responder, con su recuadro para contestar. La usan Mensajes y la ficha (enFicha: sin el nombre de la burbuja). */
+function msjCard(m,enFicha){
+  const ed=puede("agente");
+  return `<div class="card mcard">${enFicha?`<div class="mute" style="font-size:12px">${esc(m.fecha)}${m.gmail?" · "+esc(m.gmail):""}</div>`:`<div class="mc-h"><span class="burb">${esc(ini(cliNom(m.cid)))}</span><div style="flex:1;min-width:0"><b>${esc(cliNom(m.cid))}</b> <span class="mute">· ${esc(m.cid)}</span><div class="mute" style="font-size:12px">${esc(m.fecha)}${m.gmail?" · "+esc(m.gmail):""}</div></div><button class="chico sec" data-id="${esc(m.cid)}">Ficha</button></div>`}
+    ${m.sobre?`<div class="mute" style="font-size:13px;font-style:italic;margin-top:8px">Responde sobre: «${esc(m.sobre)}»</div>`:""}
+    <p class="mc-q">${esc(m.preg)}</p>
+    ${ed?`<label class="mute" style="font-size:12px" for="mr-${esc(m.cid)}-${m.fila}">Tu respuesta para el cliente</label><textarea id="mr-${esc(m.cid)}-${m.fila}" placeholder="Escribí acá lo que le respondés"></textarea>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button data-act="mresp" data-c="${esc(m.cid)}" data-f="${m.fila}" title="Le llega al cliente en Mensajes. No se le enseña al agente.">Responder al cliente</button><button class="sec" data-act="mense" data-c="${esc(m.cid)}" data-f="${m.fila}" title="El agente aprende esta respuesta y el cliente también la recibe en Mensajes">Enseñarle al agente…</button></div>
+    <div id="me-${esc(m.cid)}-${m.fila}" hidden style="margin-top:10px;border-top:1px solid var(--line,#e5e7eb);padding-top:10px"><div class="mute" style="font-size:13px;margin-bottom:6px">El agente va a contestar con tu respuesta cuando le pregunten algo con estas palabras. El cliente también la recibe en Mensajes.</div><div class="grid"><label>Tema<input id="mt-${esc(m.cid)}-${m.fila}" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="mk-${esc(m.cid)}-${m.fila}" placeholder="horario, abren, cierran"></label></div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button data-act="menviar" data-c="${esc(m.cid)}" data-f="${m.fila}">Enviar y enseñarle al agente</button><button class="sec" data-act="mcanc" data-c="${esc(m.cid)}" data-f="${m.fila}">Cancelar</button></div></div>`:`<p class="mute" style="font-size:13px">Para responder necesitás el permiso «agente».</p>`}</div>`}
+/* Busca la pregunta: primero en la lectura de todas las burbujas; si no está (o todavía no se leyó), en la ficha abierta. */
+function msjBuscar(cid,fila){
+  const m=((AVIS&&AVIS.msj)||[]).find(x=>x.cid===cid&&x.fila===fila);if(m)return m;
+  const x=EXTRA[cid];if(!x||x.estado!=="ok")return null;const p=(x.preguntas||[]).find(q=>q._fila===fila);if(!p)return null;
+  return{cid,sid:x.sid,fila,preg:p.Preg,cab:!!String((x.cabPreg||[])[6]||"").trim()}}
+async function msjResponder(btn){
+  if(!puede("agente")){toast("Para responder necesitás el permiso «agente».");return}
+  const m=msjBuscar(btn.dataset.c,+btn.dataset.f);if(!m){toast("No encontré esa pregunta. Tocá Actualizar y probá de nuevo.");return}
+  const ta=$("mr-"+m.cid+"-"+m.fila),resp=ta?ta.value.trim():"";
+  if(!resp){toast("Escribí la respuesta.");if(ta)ta.focus();return}
+  btn.disabled=true;btn.textContent="Enviando…";
+  try{await responderPreg({sid:m.sid,preguntas:[{_fila:m.fila,Preg:m.preg}],cabPreg:m.cab?[0,0,0,0,0,0,"Respuesta"]:[]},m.fila,resp);
+    delete EXTRA[m.cid];pintar();toast("Listo: "+cliNom(m.cid)+" ve tu respuesta en Mensajes y le avisamos por mail.")}
+  catch(e){btn.disabled=false;btn.textContent="Responder al cliente";if(e&&e.code==="cambio")toast("La planilla cambió mientras tanto. Tocá Releer y probá de nuevo.");else falla(e)}}
+/* «Enseñarle al agente…» abre, dentro de la misma tarjeta, tema y palabras clave (sugeridas desde la pregunta) y el botón para enviar */
+const NO_CLAVE="para,como,cómo,cuando,cuándo,donde,dónde,porque,quiero,tengo,tienen,tiene,puedo,pueden,hacer,sobre,este,esta,esto,estos,estas,ese,esa,eso,cual,cuál,cuales,cuáles,quien,quién,hola,buenas,gracias,favor,saber,algo,alguna,algún,mucho,muchas,todo,todos,ustedes,ahora,desde,hasta,entre,también,están,estoy,sería,seria".split(",");
+function clavesDe(t){return [...new Set(String(t||"").toLowerCase().split(/[^a-záéíóúüñ0-9]+/).filter(w=>w.length>3&&!NO_CLAVE.includes(w)))].slice(0,6).join(", ")}
+function msjEnseniar(btn){
+  if(!puede("agente")){toast("Para enseñarle al agente necesitás el permiso «agente».");return}
+  const m=msjBuscar(btn.dataset.c,+btn.dataset.f);if(!m){toast("No encontré esa pregunta. Tocá Actualizar y probá de nuevo.");return}
+  const k=m.cid+"-"+m.fila,box=$("me-"+k);if(!box)return;
+  box.hidden=false;
+  const t=$("mt-"+k),cl=$("mk-"+k);
+  if(t&&!t.value)t.value=m.preg.replace(/[¿?¡!]/g,"").trim().split(/\s+/).slice(0,6).join(" ");
+  if(cl&&!cl.value)cl.value=clavesDe(m.preg);
+  const ta=$("mr-"+k);(ta&&!ta.value.trim()?ta:t).focus()}
+function msjCancelar(btn){const box=$("me-"+btn.dataset.c+"-"+btn.dataset.f);if(box)box.hidden=true}
+async function msjEnviarEns(btn){
+  if(!puede("agente")){toast("Para enseñarle al agente necesitás el permiso «agente».");return}
+  const m=msjBuscar(btn.dataset.c,+btn.dataset.f);if(!m){toast("No encontré esa pregunta. Tocá Actualizar y probá de nuevo.");return}
+  const k=m.cid+"-"+m.fila,ta=$("mr-"+k),resp=ta?ta.value.trim():"",tema=($("mt-"+k)||{}).value||"",cl=($("mk-"+k)||{}).value||"";
+  if(!resp){toast("Escribí la respuesta en el recuadro de arriba.");if(ta)ta.focus();return}
+  if(!tema.trim()){toast("Poné un tema.");$("mt-"+k).focus();return}
+  btn.disabled=true;btn.textContent="Enviando…";
+  try{
+    await add("Agente!A:E",[[tema.trim(),cl.trim(),resp,me,hoy()]],m.sid);
+    let alCliente=true;
+    try{await responderPreg({sid:m.sid,preguntas:[{_fila:m.fila,Preg:m.preg}],cabPreg:m.cab?[0,0,0,0,0,0,"Respuesta"]:[]},m.fila,resp,"agente")}
+    catch(e){if(e&&(e.code==="auth"||e.code==="red"))throw e;alCliente=false}
+    delete EXTRA[m.cid];pintar();
+    toast(alCliente?"Listo: el agente ya lo sabe, "+cliNom(m.cid)+" ve tu respuesta en Mensajes y le avisamos por mail.":"El agente ya lo sabe, pero no se pudo marcar la pregunta como respondida. Tocá Releer y usá «Responder al cliente».")}
+  catch(e){btn.disabled=false;btn.textContent="Enviar y enseñarle al agente";falla(e)}}
+function preseleccionar(){
+  const x=EXTRA[abierto];if(!x||x.estado==="cargando")return;
+  const s=PRESEL;PRESEL=null;if(x.estado!=="ok"||!$("aPreg"))return;
+  const p=(x.preguntas||[]).find(q=>q._fila===s.fila);if(!p)return;
+  $("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value=s.resp||"";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);
+  const tx=$("aPregTx");if(tx){tx.innerHTML='<div class="h">Respondiendo esta pregunta (también le llega al cliente)</div>'+esc(p.Preg);tx.hidden=false}
+  setTimeout(()=>{$("aTema").scrollIntoView({block:"center"});$("aTema").focus({preventScroll:true})},60);
+  toast("Pregunta lista: completá tema y respuesta, y tocá «Enseñarle al agente».")}
 /* Búsqueda y filtros del centro de comandos: se aplican sin volver a dibujar (las burbujas no "renacen" en cada letra) */
 function pasaFiltro(c){
   const q=norm(BQ).trim();if(q&&!["ID","Nombre","Rubro","Dueño","Gmail","Referente"].some(k=>norm(c[k]).includes(q)))return false;
@@ -538,16 +684,56 @@ function vContactos(){
 const perfil=c=>{const K=FISCAL.concat(["Dueño","Gmail","Teléfono","Rubro","Planilla (link)"]);return Math.round(K.filter(k=>String(c[k]||"").trim()).length/K.length*100)};
 
 /* ---------- pantallas ---------- */
+/* Menú lateral: logo, quién entró, secciones (con contador de Mensajes y Altas), y abajo Actualizar, Apariencia y Salir.
+   Apariencia y Salir tocan los botones de siempre del encabezado (que con el menú quedan ocultos). */
+const NV_IC={
+  burbujas:'<circle cx="8" cy="9" r="4"/><circle cx="16.5" cy="14.5" r="5"/><circle cx="6.5" cy="18" r="2"/>',
+  mensajes:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  clientes:'<path d="M4 20V6l8-3 8 3v14"/><path d="M9 20v-5h6v5M8 9h2M14 9h2"/>',
+  contactos:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3 2.8 3 6"/>',
+  altas:'<circle cx="10" cy="8" r="4"/><path d="M3 20c0-3.9 3.1-6.5 7-6.5"/><path d="M18 14v6M15 17h6"/>',
+  notas:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  usuarios:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  recargar:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  tema:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/>',
+  salir:'<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>'};
+const nvSvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NV_IC[k]}</svg>`;
+function pintarNav(){
+  const nv=$("nav");if(!nv||!YO)return;
+  const cur=vista==="ficha"?(["mensajes","burbujas","notas","contactos"].includes(desde)?desde:"clientes"):vista==="form"?"clientes":vista==="usuform"?"usuarios":vista;
+  const on=k=>k===cur;
+  const nm=AVIS?msjPend().length:0,na=altasPend().length;
+  const it=(k,txt,n)=>`<button type="button" class="nv-it${on(k)?" on":""}" data-v="${k}"${on(k)?' aria-current="page"':""}>${nvSvg(k)}<span>${txt}</span>${n?`<b class="nv-n" aria-label="${n} pendientes">${n}</b>`:""}</button>`;
+  const tm=($("tema")&&$("tema").title||"Apariencia").replace(/\s*\(tocá para cambiar\)/,"");
+  nv.innerHTML=`<div class="nv-hd"><button type="button" class="nv-lg" data-v="burbujas" title="Ir al centro de comandos"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span><b>Netto</b><small>Backoffice</small></span></button><button type="button" class="nv-x" data-nv="cerrar" aria-label="Cerrar el menú">×</button></div>
+  <div class="nv-pf"><span class="burb" aria-hidden="true">${esc(ini(YO.Nombre||me))}</span><div style="min-width:0"><b>${esc(YO.Nombre||me)}</b><small>${esc(YO.Rol||"")}</small></div></div>
+  ${it("burbujas","Burbujas")}${it("mensajes","Mensajes",nm)}${it("clientes","Clientes")}${it("contactos","Contactos")}${it("altas","Altas pendientes",na)}${it("notas","Notas")}${esAdmin()?it("usuarios","Usuarios"):""}
+  <div class="nv-pie"><div class="nv-sep"></div>
+  <button type="button" class="nv-it" data-act="recargar">${nvSvg("recargar")}<span>Actualizar</span></button>
+  <button type="button" class="nv-it" data-nv="tema">${nvSvg("tema")}<span>${esc(tm)}</span></button>
+  <button type="button" class="nv-it out" data-nv="salir">${nvSvg("salir")}<span>Salir</span></button></div>`;
+  nv.hidden=false;document.body.classList.add("con-nav")}
+function nvCerrar(){if(!document.body.classList.contains("nv-on"))return;document.body.classList.remove("nv-on");$("nvb").setAttribute("aria-expanded","false")}
+$("nvb").addEventListener("click",()=>{const a=!document.body.classList.contains("nv-on");document.body.classList.toggle("nv-on",a);$("nvb").setAttribute("aria-expanded",String(a));if(a){const f=$("nav").querySelector(".nv-it.on")||$("nav").querySelector(".nv-it");if(f)f.focus({preventScroll:true})}});
+$("nvOv").addEventListener("click",nvCerrar);
+addEventListener("keydown",e=>{if(e.key==="Escape")nvCerrar()});
+$("nav").addEventListener("click",e=>{
+  const b=e.target.closest("[data-nv]");
+  if(b){const k=b.dataset.nv;if(k==="cerrar"){nvCerrar();return}if(k==="tema"){$("tema").click();pintarNav();return}if(k==="salir"){nvCerrar();$("salir").click();return}}
+  if(e.target.closest("[data-v],[data-act]"))nvCerrar()});
 function marco(inner){
+  pintarNav();
   const t=(v,txt,on)=>`<button data-v="${v}" class="${on?"on":""}">${txt}</button>`;
-  return `<div class="tabs">${t("burbujas","Burbujas",vista==="burbujas")}${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("contactos","Contactos",vista==="contactos")}${t("altas","Altas pendientes"+(altasPend().length?" ("+altasPend().length+")":""),vista==="altas")}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
+  return `<div class="tabs">${t("burbujas","Burbujas",vista==="burbujas")}${t("clientes","Clientes",["clientes","ficha","form"].includes(vista))}${t("contactos","Contactos",vista==="contactos")}${t("mensajes",tabMsj(),vista==="mensajes")}${t("altas","Altas pendientes"+(altasPend().length?" ("+altasPend().length+")":""),vista==="altas")}${t("notas","Notas",vista==="notas")}${esAdmin()?t("usuarios","Usuarios",["usuarios","usuform"].includes(vista)):""}<span style="flex:1"></span><button data-act="recargar" class="sec">Actualizar</button></div>`+inner;
 }
 function pintar(){
-  const V={burbujas:vBurbujas,contactos:vContactos,altas:vAltas,clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
+  const V={burbujas:vBurbujas,mensajes:vMensajes,contactos:vContactos,altas:vAltas,clientes:vClientes,ficha:vFicha,form:vForm,notas:vNotas,usuarios:vUsuarios,usuform:vUsuForm};
   const app=$("app"),nueva=vista!==pintar.ult||abierto!==pintar.ab;pintar.ult=vista;pintar.ab=abierto;
   app.innerHTML=marco((V[vista]||vBurbujas)());
   if(nueva){app.classList.remove("entra");void app.offsetWidth;app.classList.add("entra")}
   if(vista==="burbujas"){pintarNiveles();marcarBurbujas();if(!AVIS&&!AVPROG&&!AVERR&&YO)setTimeout(()=>cargarAvisos(),0)}
+  if(vista==="mensajes"&&!AVIS&&!AVPROG&&!AVERR&&YO)setTimeout(()=>cargarAvisos(),0);
+  if(vista==="ficha"&&PRESEL&&PRESEL.cid===abierto)preseleccionar();
 }
 const sel=(id,ops,val,ph)=>`<select id="${id}"><option value="">${esc(ph)}</option>${ops.filter(Boolean).map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
 function vClientes(){
@@ -580,9 +766,10 @@ function vAgente(c,x){
   const pend=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado));
   const ed=puede("agente");
   return `<p class="mute" style="margin-top:0">El agente se presenta como Netto, asesor del comercio, y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
-  ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3>${pend.map(p=>`<div class="note"><div class="h">${esc(p.Fecha)} · ${esc(p.Gmail)}</div>${esc(p.Preg)}${ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="responder" data-f="${p._fila}">Responder</button></div>`:""}</div>`).join("")}`:""}
+  ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3><p class="mute" style="margin:-4px 0 10px;font-size:13px">Escribí la respuesta en el recuadro de cada pregunta: le llega al cliente en «Mensajes» de su app.</p><div class="mcards">${pend.map(p=>msjCard({cid:c.ID,fila:p._fila,fecha:p.Fecha,gmail:p.Gmail,preg:p.Preg,sobre:p.Sobre},true)).join("")}</div>`:""}
   ${ed?`<div class="grid" style="margin-top:10px"><label>Tema<input id="aTema" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="aClaves" placeholder="horario, abren, cierran"></label></div>
-  <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button>
+  <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><div id="aPregTx" class="note" hidden></div><button data-act="agente">Enseñarle al agente</button>
+  <p class="mute" style="margin:6px 0 0;font-size:13px">Para enseñarle algo nuevo al agente, completá tema y respuesta. Si venís de «Enseñarle al agente…» en una pregunta, el cliente también recibe la respuesta en «Mensajes».</p>
   ${vSubida(c,x)}`:""}
   ${vAprendido(x,ed)}
   <h3 style="margin-top:16px">Lo que sabe (${x.agente.length})</h3>
@@ -593,7 +780,7 @@ let SUBIDA=null; /* {id, nombre, filas:[{tema,claves,resp,ya}], err} */
 function vSubida(c,x){
   const s=SUBIDA&&SUBIDA.id===c.ID?SUBIDA:null;
   let h=`<div class="note" style="margin-top:14px"><b>Cargar desde un Excel</b><div class="mute" style="font-size:13px;margin:4px 0 8px">Subí un Excel (.xlsx) o un CSV. La 1.ª columna es el tema y las demás arman la respuesta (por ejemplo: Producto | Precio | Demora). También sirve el modelo con columnas Tema, Palabras clave y Respuesta. Se lee la primera hoja.</div>
-  <div class="row"><input type="file" id="aFile" accept=".xlsx,.csv"><button class="chico sec" data-act="modelo">Descargar modelo</button></div>`;
+  <div class="row"><input type="file" id="aFile" style="max-width:100%;min-width:0" accept=".xlsx,.csv"><button class="chico sec" data-act="modelo">Descargar modelo</button></div>`;
   if(s&&s.err)h+=`<p class="warn">${esc(s.err)}</p>`;
   if(s&&s.filas){const nuevas=s.filas.filter(f=>!f.ya);
     h+=`<p style="margin:10px 0 4px"><b>${esc(s.nombre)}</b>: ${s.filas.length} temas encontrados${s.filas.length-nuevas.length?`, ${s.filas.length-nuevas.length} ya estaban (se saltean)`:""}.</p>`
@@ -653,7 +840,7 @@ function vBurbujas(){
     <div class="chips">${mods.map(k=>{const m=MODS.find(x=>x[0]===k);return m?`<span class="chip">${esc(al[k]||m[1])}</span>`:""}).join("")}</div>
     <div class="bc-pie"><span class="${sp?"warn":"ok"}">${sp?"Sin planilla":"Planilla conectada"}</span><span class="mute">· ${a} ${a===1?"acceso":"accesos"} · ficha ${perfil(c)}%</span><span style="flex:1"></span><button class="chico sec" data-id="${esc(c.ID)}">Ficha y ajustes</button><button class="chico" data-entrar="${esc(c.ID)}" ${entrable(c)?"":"disabled title=\"Necesita planilla y estado Activo\""}>Entrar</button></div></div>`};
   return `<section class="cosmos"><div class="cosmos-h"><div><h2>Centro de comandos</h2><p>Cada burbuja es una pyme. Tocá una para entrar: ves lo mismo que ve el cliente y, arriba, tus herramientas de socio.</p></div>
-    <div class="cks">${K(C.filter(c=>c.Estado==="Activo").length,"Burbujas activas")}${K(pend.length,"Altas pendientes",pend.length?"alerta":"")}${K(personas,"Personas con acceso")}${kAvisos()}</div></div>
+    <div class="cks">${K(C.filter(c=>c.Estado==="Activo").length,"Burbujas activas")}${msjCk()}${K(pend.length,"Altas pendientes",pend.length?"alerta":"")}${K(personas,"Personas con acceso")}${kAvisos()}</div></div>
     <div class="orbita">${C.map(nodo).join("")}${pend.map(nueva).join("")}${C.length||pend.length?"":'<p style="opacity:.8">Todavía no hay burbujas. Cuando una pyme se registre en Netto, aparece acá.</p>'}</div>
     <div class="leyenda"><span><i class="lg-a"></i>Activa</span><span><i class="lg-p"></i>Pausada o prospecto</span><span><i class="lg-b"></i>Baja</span><span><i class="lg-n"></i>Alta pendiente</span><span><i class="lg-f"></i>Sin planilla</span><span><i style="box-shadow:0 0 0 2px #f43f5e"></i>Aro rojo: no puede esperar</span><span><i style="box-shadow:0 0 0 2px #fbbf24"></i>Aro amarillo: esta semana</span><span>Tamaño = módulos + personas</span></div></section>
   <div class="bfil"><input id="bq" type="search" placeholder="Buscar burbuja por comercio, ID, dueño, Gmail, rubro…" value="${esc(BQ)}" autocomplete="off">
@@ -808,10 +995,49 @@ async function enseniar(btn){
   btn.disabled=true;
   try{
     await add("Agente!A:E",[[tema,cl,resp,me,hoy()]],x.sid);
-    if(pf){const p=(x.preguntas||[]).find(q=>q._fila===pf);const r=await get("Preguntas!C"+pf+":C"+pf,x.sid);if(p&&((r[0]||[])[0]||"")===p.Preg)await put("Preguntas!D"+pf,[["Respondida"]],x.sid)}
+    if(pf)await responderPreg(x,pf,resp,"agente");
     await cargarExtra(c,true);pintar();toast("El agente ya lo sabe.");
   }catch(e){falla(e)}finally{btn.disabled=false}
 }
+/* Marca la pregunta como respondida y guarda la respuesta al lado (G Respuesta | H Respondió | I Fecha respuesta):
+   el cliente la ve en "Mensajes" de su app. Antes de escribir, relee la pregunta por si la planilla cambió. */
+/* tipo "agente": el socio se lo enseñó al agente; si no, solo le respondió. En "Aviso al cliente" (L) queda pedido el mail al
+   cliente; lo manda el script Netto · Bienvenida desde el correo de Netto, una sola vez, y anota "Enviado …". */
+async function responderPreg(x,pf,resp,tipo){
+  const p=(x.preguntas||[]).find(q=>q._fila===pf);if(!p)return;
+  const r=await get("Preguntas!C"+pf+":C"+pf,x.sid);if(String((r[0]||[])[0]||"").trim()!==String(p.Preg||"").trim())throw{code:"cambio"};
+  await asegurarCols(x.sid,"Preguntas",12);
+  if(!String((x.cabPreg||[])[6]||"").trim())await put("Preguntas!G1:K1",[["Respuesta","Respondió","Fecha respuesta","Leído","En respuesta a"]],x.sid);
+  if(!String((x.cabPreg||[])[11]||"").trim())await put("Preguntas!L1",[["Aviso al cliente"]],x.sid);
+  const quien=(YO&&YO.Nombre)||me;
+  await put("Preguntas!D"+pf,[["Respondida"]],x.sid);
+  await put("Preguntas!G"+pf+":J"+pf,[[resp,quien,hoy(),""]],x.sid);
+  try{await put("Preguntas!L"+pf,[[tipo==="agente"?"Pendiente: agente":"Pendiente: respuesta"]],x.sid)}catch(e){if(e&&(e.code==="auth"||e.code==="red"))throw e}
+  msjMarcar(x.sid,pf,resp,quien)}
+/* Algunas planillas tienen la pestaña Preguntas con solo 6 columnas (A:F): Google rechaza escribir la respuesta en G:K.
+   Antes de responder se agregan las columnas que falten (una vez por planilla). */
+const COLOK=new Set();
+async function asegurarCols(sid,hoja,n){
+  const k=sid+"|"+hoja+"|"+n;if(COLOK.has(k))return;
+  if(!tok||Date.now()>exp){tok=null;throw{code:"auth"}}
+  const H={Authorization:"Bearer "+tok},U="https://sheets.googleapis.com/v4/spreadsheets/"+sid;
+  let r;try{r=await fetch(U+"?fields="+encodeURIComponent("sheets.properties(sheetId,title,gridProperties.columnCount)"),{headers:H})}catch(e){throw{code:"red"}}
+  if(r.status===401){tok=null;throw{code:"auth"}}if(!r.ok)throw{code:"error"};
+  const h=((await r.json()).sheets||[]).map(s=>s.properties).find(p=>p.title===hoja);if(!h)throw{code:"error"};
+  const falta=n-((h.gridProperties||{}).columnCount||0);
+  if(falta>0){let w;try{w=await fetch(U+":batchUpdate",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({requests:[{appendDimension:{sheetId:h.sheetId,dimension:"COLUMNS",length:falta}}]})})}catch(e){throw{code:"red"}}
+    if(w.status===401){tok=null;throw{code:"auth"}}if(!w.ok)throw{code:"error"}}
+  COLOK.add(k)}
+async function soloCliente(btn){
+  if(!puede("agente"))return;
+  const c=CLI.find(x=>x.ID===abierto),x=EXTRA[c.ID];
+  const resp=$("aResp").value.trim(),pf=+$("aPreg").value||0;
+  if(!pf){toast("Primero tocá «Responder» en la pregunta que querés contestar.");return}
+  if(!resp){toast("Escribí la respuesta.");return}
+  btn.disabled=true;
+  try{await responderPreg(x,pf,resp);$("aPreg").value="";$("aResp").value="";await cargarExtra(c,true);pintar();toast("Listo: el cliente ve tu respuesta en Mensajes.")}
+  catch(e){if(e&&e.code==="cambio")toast("La planilla cambió mientras tanto. Recargá la ficha y probá de nuevo.");else falla(e)}
+  finally{btn.disabled=false}}
 async function guardarUsu(btn){
   if(!esAdmin())return;
   const u=editUsu?USU.find(x=>x._fila===editUsu):null;
@@ -921,7 +1147,8 @@ function falla(e){
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-v],[data-act],[data-id],[data-entrar]");if(!t)return;
-  if(t.dataset.v){vista=t.dataset.v;filtro.q="";pintar();return}
+  if(t.dataset.v){vista=t.dataset.v;filtro.q="";if(vista==="mensajes")MFIL="";pintar();window.scrollTo(0,0);return}
+  if(t.dataset.ir==="mensajes"){MFIL=t.dataset.c||"";vista="mensajes";pintar();window.scrollTo(0,0);return}
   if(t.dataset.entrar){if(!t.disabled)entrar(t.dataset.entrar,t);return}
   const a=t.dataset.act;
 if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
@@ -939,8 +1166,15 @@ if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
   if(a==="guardar"){guardarCliente(t);return}
   if(a==="nota"){guardarNota(t);return}
   if(a==="agente"){enseniar(t);return}
+  if(a==="solocliente"){soloCliente(t);return}
+  if(a==="mresp"){msjResponder(t);return}
+  if(a==="mense"){msjEnseniar(t);return}
+  if(a==="menviar"){msjEnviarEns(t);return}
+  if(a==="mcanc"){msjCancelar(t);return}
+  if(a==="mref"){cargarAvisos(true);return}
+  if(a==="mfil"){MFIL=t.dataset.c||"";pintar();return}
   if(a==="cgaprobar"){aprobarGeneral(t);return}
-  if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente'.")}return}
+  if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente' o 'Responder solo al cliente'.")}return}
   if(a==="csv"){csv();return}
   if(a==="mod"&&BUR){const k=t.dataset.mod;BUR.mods=BUR.mods.includes(k)?BUR.mods.filter(x=>x!==k):MODS.map(m=>m[0]).filter(x=>x===k||BUR.mods.includes(x));BUR.cambio=true;pintar();return}
   if(a==="burguardar"){guardarBurbuja(t);return}
@@ -955,7 +1189,7 @@ if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
   if(a==="usueditar"){editUsu=+t.dataset.f;vista="usuform";pintar();return}
   if(a==="usuvolver"){vista="usuarios";pintar();return}
   if(a==="usuguardar"){guardarUsu(t);return}
-  if(t.dataset.id){if(vista==="notas")filtro.q="";if(["burbujas","clientes","notas"].includes(vista))desde=vista;abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
+  if(t.dataset.id){if(vista==="notas")filtro.q="";if(["burbujas","clientes","notas","mensajes","contactos"].includes(vista))desde=vista;abierto=t.dataset.id;vista="ficha";pintar();window.scrollTo(0,0)}
 });
 document.addEventListener("input",e=>{
   if(e.target.dataset&&e.target.dataset.alias&&BUR){BUR.alias[e.target.dataset.alias]=e.target.value;BUR.cambio=true;return}
@@ -1018,7 +1252,7 @@ $("login").onclick=login;$("salir").onclick=salir;
 $("aInicio").onclick=()=>{if(!YO)return;vista="burbujas";abierto=null;pintar();window.scrollTo({top:0,behavior:"smooth"})};
 /* Link directo a un cliente (lo usan los mails de aviso del agente): backoffice/?c=C001 abre su ficha.
    Se guarda antes del ingreso con Google porque la vuelta de Google no trae el ?c= */
-try{const u=new URLSearchParams(location.search),c=u.get("c");if(c){sessionStorage.setItem("netto_bo_ir",c);if(u.get("s")==="burbuja")sessionStorage.setItem("netto_bo_s","burbuja");history.replaceState(null,"",location.pathname+location.hash)}}catch(e){}
+try{const u=new URLSearchParams(location.search),c=u.get("c");if(u.get("v")==="mensajes"){sessionStorage.setItem("netto_bo_v","mensajes");if(c)sessionStorage.setItem("netto_bo_mc",c);history.replaceState(null,"",location.pathname+location.hash)}else if(c){sessionStorage.setItem("netto_bo_ir",c);if(u.get("s")==="burbuja")sessionStorage.setItem("netto_bo_s","burbuja");history.replaceState(null,"",location.pathname+location.hash)}}catch(e){}
 init();
 if(!tok){mostrarLogin(init.err==="access_denied"?"No se dio el permiso. Probá de nuevo y aceptá ver y editar hojas de cálculo.":init.err?"No se pudo entrar ("+init.err+"). Probá de nuevo.":"");return}
 $("salir").hidden=false;
@@ -1028,6 +1262,7 @@ fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"B
   let ir=null;try{ir=sessionStorage.getItem("netto_bo_ir");sessionStorage.removeItem("netto_bo_ir")}catch(e){}
   let sec=null;try{sec=sessionStorage.getItem("netto_bo_s");sessionStorage.removeItem("netto_bo_s")}catch(e){}
   if(ir&&CLI.some(x=>x.ID===ir)){abierto=ir;vista="ficha"}
+  try{if(sessionStorage.getItem("netto_bo_v")==="mensajes"){vista="mensajes";MFIL=sessionStorage.getItem("netto_bo_mc")||"";sessionStorage.removeItem("netto_bo_v");sessionStorage.removeItem("netto_bo_mc")}}catch(e){}
   pintar();if(vista==="ficha"&&sec==="burbuja"){const el=$("fichaBurbuja");if(el)setTimeout(()=>el.scrollIntoView({block:"start"}),50)}},falla);
 })();
 </script>

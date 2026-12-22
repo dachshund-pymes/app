@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.6">
+<meta name="netto-version" content="2026-12-22.11">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -50,7 +50,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-se
 h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 .pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1100px;margin:0 auto}
+/* Contenido a todo el ancho de la pantalla (antes tenía un tope de 1100px y quedaba centrado en las compus) */.wrap{max-width:none;margin:0 auto}
 .top{color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:22px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif}
@@ -361,6 +361,7 @@ body.nc-full .nc-btn{display:none}
 .socio .tag{flex:none;background:#f59e0b;color:#1a1200;font-weight:800;font-size:11px;letter-spacing:.05em;text-transform:uppercase;border-radius:99px;padding:3px 10px}
 .socio .tx{flex:1 1 220px;opacity:.92;line-height:1.35}
 .socio .al{flex:none;color:#fde68a;font-weight:600}
+.socio a.al{color:#fde68a;background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.45)}.socio a.al[hidden]{display:none}
 .socio a{flex:none;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:7px 13px;font-weight:600;text-decoration:none;white-space:nowrap;min-height:36px;display:inline-flex;align-items:center}
 .socio a.pr{background:#fff;color:#6D28D9;border-color:#fff}
 .socio a:focus-visible{outline:3px solid #fde68a;outline-offset:2px}
@@ -422,10 +423,78 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
 /* Barra de abajo con 7 secciones: en pantallas angostas, letras e íconos un poco más chicos */
 @media(max-width:430px){.nav .in{gap:0}.nav a{font-size:10.5px;padding:6px 0}.nav a svg{width:20px;height:20px}.nav a.plus span.p{width:40px;height:40px}}
 /* ==== FIN TABLERO ==== */
+/* ==== MENÚ LATERAL (celular y compu) ====
+   En todas las pantallas: la barra de abajo se oculta y sus secciones pasan a un menú que se despliega desde la izquierda
+   con el botón ☰. Orden: logo, perfil, secciones (Tablero al final), Instalar app, Cerrar sesión y la versión. "Actualizar saldos" queda arriba. */
+.mnu-ver{color:var(--mute);font-size:12px;padding:6px 12px 0}
+.nc-win{bottom:calc(18px + env(safe-area-inset-bottom,0px));height:min(820px,calc(100dvh - 36px - env(safe-area-inset-bottom,0px)))}
+@media(max-width:600px){.nc-win{inset:0;height:100dvh}}
+@media all{
+  .nav{display:none!important}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .nc-btn{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .brand .sub:not(.cta),.bar>span #inst,.bar>span #salir{display:none!important}
+  /* Logo de Netto (como el del backoffice: fondo blanco y la n violeta) con el nombre, al lado del ☰ */
+  .brand{gap:12px}
+  .brand .mk{flex-direction:row;gap:10px;font:800 22px/1 Archivo,sans-serif;letter-spacing:-.02em}
+  .mnb{position:relative}
+  .mnb.hay::after{content:"";position:absolute;top:-4px;right:-4px;width:13px;height:13px;border-radius:50%;background:#f43f5e;border:2px solid #fff}
+  .mnu-n{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#f43f5e;color:#fff;font:700 12px/22px Inter,sans-serif;text-align:center}
+  .bar{align-items:center}
+  .bar>span{flex-direction:row;justify-content:flex-end}
+  .bar>span .ic{flex:none;min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+  .mnb{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mnb svg{width:24px;height:24px}.mnb:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  body.reg .mnb{display:none}
+  .mnu-ov{display:block;position:fixed;inset:0;z-index:60;background:rgba(10,6,20,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+  .mnu{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:61;width:min(300px,84vw);background:var(--card);color:var(--ink);border-right:1px solid var(--line);box-shadow:12px 0 40px rgba(0,0,0,.25);transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;overscroll-behavior:contain;padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));visibility:hidden}
+  body.mnu-on .mnu{transform:none;visibility:visible}
+  body.mnu-on .mnu-ov{opacity:1;pointer-events:auto}
+  body.mnu-on{overflow:hidden}
+  body.mnu-on .nc-btn{display:none}
+  .mnu-hd{display:flex;align-items:center;gap:10px;padding:4px 6px 14px}
+  .mnu-hd .lg2{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:800 22px Archivo,sans-serif;letter-spacing:-.02em}
+  .mnu-hd .logo{width:38px;height:38px;border-radius:11px;background:#fff;color:var(--vi);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08);display:grid;place-items:center}
+  .mnu-hd .logo svg{width:24px;height:24px}
+  .mnu-x{margin-left:auto;width:40px;height:40px;border-radius:10px;border:0;background:none;color:var(--mute);font-size:28px;line-height:1;cursor:pointer}
+  .mnu-pf{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px;cursor:pointer;margin-bottom:10px}
+  .mnu-pf .av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--vi);color:#fff;display:grid;place-items:center;font:700 17px Archivo,sans-serif}
+  .mnu-pf b{display:block;font-weight:600;overflow-wrap:anywhere}.mnu-pf small{color:var(--mute);font-size:13px}
+  .mnu-it{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0 12px;border-radius:12px;border:0;background:none;color:var(--ink);text-decoration:none;font:600 16px Inter,sans-serif;cursor:pointer;text-align:left}
+  .mnu-it svg{width:22px;height:22px;flex:none;color:var(--mute)}
+  .mnu-it.on{background:var(--vi2);color:var(--vit)}.mnu-it.on svg{color:var(--vit)}
+  .mnu-it:focus-visible,.mnu-pf:focus-visible,.mnu-x:focus-visible,.mnu-hd .lg2:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+  .mnu-it[hidden],.mnu-pf[hidden]{display:none}
+  .mnu-sep{border:0;border-top:1px solid var(--line);margin:10px 6px}
+  .mnu-it.out{color:var(--red)}.mnu-it.out svg{color:var(--red)}
+}
+@media(prefers-reduced-motion:reduce){.mnu,.mnu-ov{transition:none}}
+/* Celular: logo y nombre más chicos, en una línea */
+@media(max-width:600px){
+  .brand{gap:10px}
+  .brand .mk{flex-direction:row;gap:8px;font-size:17px}
+  .brand .mk .logo{width:32px;height:32px;border-radius:10px}.brand .mk .logo svg{width:20px;height:20px}
+  .mnb{width:40px;height:40px}
+  .bar>span .ic{min-height:36px;padding:0 12px;font-size:13px}
+}
+/* Mensajes */
+.msjs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,26em),1fr));gap:12px}
+.msj{display:flex;flex-direction:column;gap:10px}
+.msj.nuevo{border-left:4px solid var(--vi)}
+.msj small{display:block;color:var(--mute);font-size:13px}
+.msj p,.msj-ctx p{margin:4px 0 0;overflow-wrap:anywhere}
+.msj-q p{font-weight:600}
+.msj-sobre{display:block;color:var(--mute);font-size:13px;font-style:italic;margin-top:2px}
+.msj-r{background:var(--vi2);border-radius:12px;padding:10px 12px}
+.msj .acts{margin-top:auto}
+.msj-ctx{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:4px}
+.msj-ctx small{display:block;color:var(--mute);font-size:12px;margin-top:6px}.msj-ctx small:first-child{margin-top:0}
+/* ==== FIN MENÚ LATERAL ==== */
 </style>
 
 <header class="top pad"><div class="fx" aria-hidden="true"></div><div class="wrap">
-  <div class="bar"><div class="brand" aria-label="Netto"><span class="mk"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span class="nm">Netto</span></span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
+  <div class="bar"><div class="brand" aria-label="Netto"><button type="button" class="mnb" id="mnb" aria-label="Abrir el menú" aria-controls="mnu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="mk"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span><span class="nm">Netto</span></span><button type="button" id="ttl" class="sub" hidden>Finalizar registro</button></div>
   <span><button class="ic" id="login" type="button" hidden>Entrar con Google</button> <button class="ic" id="inst" type="button" hidden>Instalar app</button> <button class="ic" id="ref" type="button">Actualizar saldos</button> <button class="ic" id="salir" type="button" hidden>Cerrar sesión</button></span></div>
   <div class="hero"><div class="l" id="hl">Plata del mes</div><div class="num" id="hn">—</div><div class="h" id="hh">Leyendo la planilla…</div></div>
   <div class="kpis" id="kpis"></div>
@@ -442,6 +511,7 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
   <a href="#plata" data-v="plata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg>Movimientos</a>
   <a href="#pagos" data-v="pagos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Obligaciones</a>
   <a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6 0 4.6 1.6 5.5 4.5"/></svg>Clientes</a>
+  <a href="#mensajes" data-v="mensajes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Mensajes</a>
 </div></nav>
 
 <script>
@@ -454,8 +524,8 @@ let SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY";const SV="Google Sheets";
    ficha del cliente → tarjeta "Burbuja" (columnas V y W de Clientes) y pestaña "Accesos app".
    Si el Router no responde, la app sigue como antes (planilla de la imprenta) para no dejar a nadie afuera. */
 const ROUTER="https://script.google.com/macros/s/AKfycbxraUftYRZuEXgP6TPcTsEsw6FP9OPLiE6FkJTDo4PuscQ68RWScQDbIt_zTEsOvtvIvw/exec";
-const NAVS=["inicio","tablero","trabajos","nuevo","plata","pagos","clientes"];
-const NOMBRES={inicio:"Inicio",tablero:"Tablero",trabajos:"Trabajos",nuevo:"Nuevo",plata:"Movimientos",pagos:"Obligaciones",clientes:"Clientes"};
+const NAVS=["inicio","tablero","trabajos","nuevo","plata","pagos","clientes","mensajes"];
+const NOMBRES={inicio:"Inicio",tablero:"Tablero",trabajos:"Trabajos",nuevo:"Nuevo",plata:"Movimientos",pagos:"Obligaciones",clientes:"Clientes",mensajes:"Mensajes"};
 const BK="netto.burbuja";
 window.NETTO_VER=(document.querySelector('meta[name="netto-version"]')||{}).content||"";
 let BUR=null,resolverP;
@@ -464,7 +534,9 @@ async function router(body){const r=await fetch(ROUTER,{method:"POST",headers:{"
 window.nettoRouter=router;
 function modOn(k){if(!BUR)return true;const m=BUR.burbuja.modulos||[];
   /* El Tablero junta lo de Plata, Trabajos y Pagos: aparece si la burbuja tiene al menos uno de esos módulos */
-  if(k==="tablero")return["plata","trabajos","pagos"].some(x=>m.includes(x));return m.includes(k)||(k==="chat"&&m.includes("agente"))}
+  if(k==="tablero")return["plata","trabajos","pagos"].some(x=>m.includes(x));
+  /* Mensajes = respuestas de los socios a lo que el chat no supo responder: va con el chat */
+  if(k==="mensajes")return m.includes("chat")||m.includes("agente");return m.includes(k)||(k==="chat"&&m.includes("agente"))}
 function alias(k,def){const a=BUR&&BUR.burbuja.alias;return a&&a[k]?String(a[k]):def}
 function nomPlanilla(){return BUR?"la planilla de "+BUR.burbuja.comercio:"la planilla Control Imprenta"}
 /* Decoración: burbujas que suben (solo CSS; se apagan con "reducir movimiento") */
@@ -623,7 +695,7 @@ function header(M){
    · Inicio: los 3 indicadores generales · Tablero y Nuevo: solo la barra (marca, perfil y botones)
    · Trabajos, Movimientos, Obligaciones y Clientes: 3 indicadores propios de esa sección */
 heroVer(false);
-const soloBarra=view==="tablero"||view==="nuevo";
+const soloBarra=view==="tablero"||view==="nuevo"||view==="mensajes";
 $("kpis").style.display=soloBarra?"none":"";if($("upd"))$("upd").style.display=soloBarra?"none":"";
 const nn=(n,a,b)=>n+(n===1?a:b);let KS=null;
 if(view==="trabajos"){const enCurso=M.jobs.filter(j=>["Presupuestado","En producción","Listo para retirar"].includes(j.est)),listos=M.jobs.filter(j=>j.est==="Listo para retirar").length,atr=M.jobs.filter(j=>j.atr).length;
@@ -703,9 +775,10 @@ function socioBarra(){
   if(!esSocio()||$("socio"))return;
   const b=BUR.burbuja,id=String(b.cliente_id||""),fic="backoffice/?c="+encodeURIComponent(id);
   const d=document.createElement("div");d.id="socio";d.className="socio pad";d.setAttribute("role","region");d.setAttribute("aria-label","Solo socios");
-  d.innerHTML='<div class="wrap"><span class="tag">Solo socios</span><span class="tx">Estás dentro de <b></b>: abajo ves lo mismo que ve el cliente. Esta barra el cliente no la ve.</span><span class="al" id="socioAl" hidden></span>'+
+  d.innerHTML='<div class="wrap"><span class="tag">Solo socios</span><span class="tx">Estás dentro de <b></b>: abajo ves lo mismo que ve el cliente. Esta barra el cliente no la ve.</span><a class="al" id="socioAl" hidden></a>'+
     '<a class="pr" href="backoffice/">← Backoffice</a><a href="'+esc(fic)+'">Ficha, notas y agente</a><a href="'+esc(fic+"&s=burbuja")+'">Módulos y accesos</a></div>';
   d.querySelector(".tx b").textContent=(b.comercio||id)+(id?" ("+id+")":"");
+  d.querySelector("#socioAl").href="backoffice/?v=mensajes"+(id?"&c="+encodeURIComponent(id):"");
   const top=document.querySelector("header.top");if(top)top.after(d);else document.body.prepend(d);
   socioAvisos()}
 /* Lo que solo le importa al socio: preguntas que el chat de este cliente no supo responder (pestaña Preguntas). Solo lee. */
@@ -713,7 +786,7 @@ async function socioAvisos(){
   if(!mcp||!SID)return;
   try{const v=(await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range:"Preguntas!A1:D500"})).payload.values||[],H=(v[0]||[]).map(x=>String(x).trim()),iP=H.indexOf("Pregunta"),iE=H.indexOf("Estado");if(iP<0)return;
     const n=v.slice(1).filter(f=>String(f[iP]||"").trim()&&!/respondid/i.test(f[iE]||"")).length;
-    const a=$("socioAl");if(a&&n){a.textContent=n+(n===1?" pregunta del chat sin responder":" preguntas del chat sin responder");a.hidden=false}}catch(e){}}
+    const a=$("socioAl");if(a&&n){a.textContent=n+(n===1?" pregunta del chat sin responder":" preguntas del chat sin responder")+" · Responder ›";a.title="Abre Mensajes del backoffice con las preguntas de esta burbuja";a.hidden=false}}catch(e){}}
 /* Al salir de la burbuja hacia el backoffice, la próxima vez que abra la app vuelve al centro */
 document.addEventListener("click",e=>{if(e.target.closest("#socio a")){try{sessionStorage.removeItem(PMODO)}catch(x){}}});
 /* Tocar el logo o "Netto": los socios vuelven al backoffice (su inicio); un cliente vuelve a su Inicio. */
@@ -921,7 +994,7 @@ clientes(M){
     return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
 }};
 const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]&&modOn(h)?h:(NAVS.find(k=>modOn(k))||"inicio")};
-function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google. · Versión '+esc(window.NETTO_VER)+'</p>';
+function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
   $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])});
   if(!modOn("nuevo"))$("view").querySelectorAll('a[href="#nuevo"]').forEach(a=>a.hidden=true)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
@@ -1287,6 +1360,54 @@ function formFoto(){
 }
 /* ==== FIN CARGA RÁPIDA ==== */
 
+/* ==== MENÚ LATERAL (celular y compu) ====
+   Se arma cada vez que se abre, copiando la barra de abajo: así respeta los módulos de cada burbuja (hidden) y sus nombres.
+   Perfil, Instalar app y Cerrar sesión tocan los botones de siempre (#ttl, #inst, #salir), que siguen en el encabezado. */
+(function(){
+  const btn=$("mnb");if(!btn)return;
+  const ov=document.createElement("div");ov.className="mnu-ov";
+  const mn=document.createElement("aside");mn.className="mnu";mn.id="mnu";mn.setAttribute("aria-label","Menú");mn.setAttribute("role","dialog");mn.setAttribute("aria-modal","true");
+  document.body.append(ov,mn);
+  const ORDEN=["inicio","trabajos","nuevo","plata","pagos","clientes","mensajes","tablero"];
+  const LOGO='<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg></span>';
+  const IC_INST='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  const IC_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>';
+  const abierto=()=>document.body.classList.contains("mnu-on");
+  function armar(){
+    const v=location.hash.slice(1)||"inicio",t=$("ttl"),perfilOk=t&&!t.hidden&&!t.classList.contains("cta");
+    const ini=t&&t.querySelector(".ini"),nom=t&&t.querySelector(".nom");
+    let h='<div class="mnu-hd"><button type="button" class="lg2" data-m="logo" aria-label="Netto: ir al inicio">'+LOGO+'<span>Netto</span></button><button type="button" class="mnu-x" data-m="x" aria-label="Cerrar el menú">×</button></div>';
+    h+='<button type="button" class="mnu-pf" data-m="perfil"'+(perfilOk?'':' hidden')+'><span class="av">'+esc(ini?ini.textContent:"?")+'</span><span><b>'+esc(nom?nom.textContent:"Tu comercio")+'</b><small>Tu perfil</small></span></button>';
+    ORDEN.forEach(k=>{const a=document.querySelector('.nav a[data-v="'+k+'"]');if(!a||a.hidden)return;
+      const svg=a.querySelector("svg"),tn=[...a.childNodes].reverse().find(n=>n.nodeType===3&&n.textContent.trim());
+      h+='<a class="mnu-it'+(k===v?' on':'')+'" href="#'+k+'" data-m="sec"'+(k===v?' aria-current="page"':'')+'>'+(svg?svg.outerHTML:'')+'<span>'+esc(tn?tn.textContent.trim():k)+'</span>'+(k==="mensajes"&&msjSinLeer()?'<b class="mnu-n" aria-label="'+msjSinLeer()+' sin leer">'+msjSinLeer()+'</b>':'')+'</a>'});
+    const inst=$("inst"),out=$("salir"),hayInst=inst&&!inst.hidden,hayOut=out&&!out.hidden;
+    if(hayInst||hayOut)h+='<hr class="mnu-sep">';
+    if(hayInst)h+='<button type="button" class="mnu-it" data-m="inst">'+IC_INST+'<span>Instalar app</span></button>';
+    if(hayOut)h+='<button type="button" class="mnu-it out" data-m="salir">'+IC_OUT+'<span>Cerrar sesión</span></button>';
+    if(window.NETTO_VER)h+='<div class="mnu-ver">Versión '+esc(window.NETTO_VER)+'</div>';
+    mn.innerHTML=h;
+  }
+  window.nettoMenuArmar=armar;
+  function abrir(){cargarMsj();armar();document.body.classList.add("mnu-on");btn.setAttribute("aria-expanded","true");const f=mn.querySelector(".mnu-it.on")||mn.querySelector(".mnu-x");if(f)f.focus({preventScroll:true})}
+  function cerrar(volver){if(!abierto())return;document.body.classList.remove("mnu-on");btn.setAttribute("aria-expanded","false");if(volver)btn.focus({preventScroll:true})}
+  btn.addEventListener("click",()=>abierto()?cerrar(true):abrir());
+  ov.addEventListener("click",()=>cerrar(true));
+  mn.addEventListener("click",e=>{const el=e.target.closest("[data-m]");if(!el)return;const m=el.dataset.m;
+    if(m==="sec"){cerrar();return}
+    e.preventDefault();cerrar(m==="x");
+    if(m==="logo"){const k=document.querySelector(".brand .mk");if(k)k.click()}
+    else if(m==="perfil")$("ttl").click();
+    else if(m==="inst")$("inst").click();
+    else if(m==="salir")$("salir").click()});
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto())cerrar(true)});
+  addEventListener("hashchange",()=>cerrar());
+  /* deslizar hacia la izquierda para cerrar */
+  let x0=null;mn.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});
+  mn.addEventListener("touchend",e=>{if(x0!==null&&x0-e.changedTouches[0].clientX>60)cerrar();x0=null},{passive:true});
+})();
+/* ==== FIN MENÚ LATERAL ==== */
+
 /* ==== APP INSTALABLE ==== */
 (function(){
   const b=$("inst");if(!b)return;
@@ -1316,6 +1437,75 @@ function formFoto(){
   });
 })();
 /* ==== FIN APP INSTALABLE ==== */
+
+/* ==== MENSAJES ====
+   Lo que el chat no supo responder queda en la pestaña "Preguntas" de la planilla de la burbuja, y los socios lo responden
+   desde el backoffice. Acá el cliente ve esas respuestas, las marca como leídas y puede responder sobre ellas.
+   Columnas de Preguntas: A Fecha | B Gmail | C Pregunta | D Estado | E Comercio | F Avisado (aviso por mail del backoffice)
+     | G Respuesta | H Respondió | I Fecha respuesta (las completa el backoffice al responder)
+     | J Leído (la marca el cliente: "Leído dd/mm/aaaa") | K En respuesta a (la pregunta original, cuando el cliente responde sobre un mensaje)
+   El dueño (y los socios) ven los mensajes de toda la burbuja; un operador, solo los suyos.
+   Una respuesta nueva del cliente va como una fila más (Estado "Sin responder"): les llega a los socios igual que una pregunta del chat. */
+const MSJ={lista:null,cargando:false,err:"",sinCab:false,ver:"todos",t:0};
+const MSJ_CAB=["Respuesta","Respondió","Fecha respuesta","Leído","En respuesta a"];
+const msjYo=()=>String((BUR&&BUR.usuario&&BUR.usuario.gmail)||"").toLowerCase();
+function msjMios(){const op=BUR&&BUR.usuario&&BUR.usuario.rol==="OPERADOR",yo=msjYo();return(MSJ.lista||[]).filter(m=>!op||m.gmail.toLowerCase()===yo)}
+const msjRespondida=m=>!!m.resp||/respondid/i.test(m.estado);
+function msjSinLeer(){return msjMios().filter(m=>msjRespondida(m)&&!m.leido).length}
+function msjBadge(){const n=msjSinLeer(),b=$("mnb");if(b){b.classList.toggle("hay",n>0);b.setAttribute("aria-label",n?"Abrir el menú ("+n+(n===1?" mensaje sin leer)":" mensajes sin leer)"):"Abrir el menú")}
+  if(document.body.classList.contains("mnu-on")&&window.nettoMenuArmar)window.nettoMenuArmar()}
+async function cargarMsj(forzar){
+  if(!mcp||!BUR||MSJ.cargando||!modOn("mensajes"))return;if(!forzar&&MSJ.lista!==null&&Date.now()-MSJ.t<30000)return;MSJ.cargando=true;MSJ.t=Date.now();
+  try{const r=await call("get_values",{spreadsheetId:SID,range:"Preguntas!A1:K1000"});const v=(r.payload&&r.payload.values)||[];
+    MSJ.sinCab=!String((v[0]||[])[6]||"").trim();
+    MSJ.lista=v.slice(1).map((f,i)=>({fila:i+2,fecha:String(f[0]||"").trim(),gmail:String(f[1]||"").trim(),preg:String(f[2]||"").trim(),estado:String(f[3]||"").trim(),
+      resp:String(f[6]||"").trim(),quien:String(f[7]||"").trim(),fresp:String(f[8]||"").trim(),leido:String(f[9]||"").trim(),sobre:String(f[10]||"").trim()})).filter(m=>m.preg);
+    MSJ.err=""}
+  catch(e){MSJ.err=rerr(e&&e.code);if(MSJ.lista===null)MSJ.lista=[]}
+  finally{MSJ.cargando=false;msjBadge();if(cur()==="mensajes"&&!document.querySelector(".ov"))render()}}
+async function msjCab(){if(!MSJ.sinCab)return;await call("update_values",{spreadsheetId:SID,range:"Preguntas!G1:K1",values:[MSJ_CAB]});MSJ.sinCab=false}
+async function msjLeido(m){await msjCab();await checkRow("Preguntas",m.fila,"C",m.preg);const t="Leído "+ddmmyyyy(new Date());await call("update_values",{spreadsheetId:SID,range:"Preguntas!J"+m.fila,values:[[t]]});m.leido=t}
+VIEWS.mensajes=function(){
+  const head='<div class="sech"><h2>Mensajes</h2><span class="note">Respuestas de los socios de Netto a lo que el chat no supo responder</span></div>';
+  if(MSJ.lista===null){if(!MSJ.cargando)setTimeout(cargarMsj,0);return head+(mcp?'<div class="empty">Leyendo tus mensajes…</div>':'<div class="empty">Entrá con Google para ver tus mensajes.</div>')}
+  const yo=msjYo(),todos=msjMios().slice().reverse();
+  const resp=todos.filter(msjRespondida),nuevos=resp.filter(m=>!m.leido),esp=todos.filter(m=>!msjRespondida(m));
+  const lista=MSJ.ver==="sinleer"?nuevos:resp;
+  const card=m=>{const quien=m.gmail&&m.gmail.toLowerCase()!==yo?"Preguntó "+m.gmail:"Vos preguntaste";
+    return '<div class="card msj'+(m.leido?'':' nuevo')+'"><div class="msj-q"><small>'+esc(quien)+(m.fecha?' · '+esc(m.fecha):'')+'</small>'+(m.sobre?'<span class="msj-sobre">Sobre: «'+esc(m.sobre)+'»</span>':'')+'<p>'+esc(m.preg)+'</p></div>'+
+      '<div class="msj-r"><small><b>'+esc(m.quien?"Respuesta de "+m.quien:"Respuesta de los socios de Netto")+'</b>'+(m.fresp?' · '+esc(m.fresp):'')+'</small>'+
+      (m.resp?'<p>'+esc(m.resp).replace(/\n/g,"<br>")+'</p>':'<p class="note">Los socios le enseñaron la respuesta al chat. Preguntásela de nuevo y te la da.</p>')+'</div>'+
+      '<div class="acts">'+(m.leido?'<span class="tag v">'+esc(m.leido)+'</span>':'<button class="btn sec" type="button" data-msj-leido="'+m.fila+'">Marcar como leído</button>')+'<button class="btn" type="button" data-msj-resp="'+m.fila+'">Responder</button></div></div>'};
+  return head+(MSJ.err?'<div class="state">'+esc(MSJ.err)+'</div>':'')+
+    '<div class="seg" style="margin-bottom:12px"><button type="button" class="chip'+(MSJ.ver!=="sinleer"?' on':'')+'" data-msj-ver="todos">Todos ('+resp.length+')</button><button type="button" class="chip'+(MSJ.ver==="sinleer"?' on':'')+'" data-msj-ver="sinleer">Sin leer ('+nuevos.length+')</button>'+(nuevos.length>1?'<button type="button" class="chip" data-msj-todos-leidos="1">Marcar todos como leídos</button>':'')+'</div>'+
+    (lista.length?'<div class="msjs">'+lista.map(card).join("")+'</div>':'<div class="empty">'+(MSJ.ver==="sinleer"?"No tenés mensajes sin leer.":"Todavía no hay respuestas de los socios. Cuando el chat no sepa algo, se lo pasa a ellos y la respuesta aparece acá.")+'</div>')+
+    (esp.length?'<h3 style="font-size:16px;margin:22px 0 8px">Esperando respuesta ('+esp.length+')</h3><div class="card">'+esp.map(m=>'<div class="row"><span class="a">'+esc(m.preg)+'</span><span class="b note" style="font-weight:500">'+esc(m.fecha.split(",")[0])+'</span>'+(m.sobre?'<span class="c">Sobre: «'+esc(m.sobre)+'»</span>':'')+'</div>').join("")+'</div>':'');
+};
+function msjResponder(m){
+  const f=open('<h3>Responder</h3><div class="msj-ctx"><small>Tu pregunta</small><p>'+esc(m.preg)+'</p>'+(m.resp?'<small>'+esc(m.quien?"Respuesta de "+m.quien:"Respuesta de los socios")+'</small><p>'+esc(m.resp).replace(/\n/g,"<br>")+'</p>':'')+'</div>'+
+    fld("Tu respuesta",'<textarea class="in2" name="txt" maxlength="2000" placeholder="Escribí lo que les querés decir a los socios de Netto"></textarea>',"Les llega a los socios de Netto y la respuesta aparece en Mensajes."),
+  async val=>{const t=val("txt");need(t,"Escribí tu respuesta.");
+    await msjCab();
+    await call("append_values",{spreadsheetId:SID,range:"Preguntas!A:K",values:[[new Date().toLocaleString("es-AR"),(BUR&&BUR.usuario.gmail)||"",t,"Sin responder",BUR?BUR.burbuja.comercio:"","","","","","",m.preg]]});
+    if(!m.leido&&msjRespondida(m)){try{await msjLeido(m)}catch(e){}}
+    MSJ.lista=null;setTimeout(cargarMsj,0)});
+  const b=f.querySelector("#fok");if(b)b.textContent="Enviar";const ta=f.querySelector("textarea");if(ta)setTimeout(()=>ta.focus(),50);
+}
+document.addEventListener("click",async e=>{
+  const v=e.target.closest("[data-msj-ver]");if(v){MSJ.ver=v.dataset.msjVer;render();return}
+  const r=e.target.closest("[data-msj-resp]");if(r){if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}const m=(MSJ.lista||[]).find(x=>x.fila===+r.dataset.msjResp);if(m)msjResponder(m);return}
+  const l=e.target.closest("[data-msj-leido],[data-msj-todos-leidos]");if(!l||busy)return;
+  const L=l.dataset.msjTodosLeidos?msjMios().filter(m=>msjRespondida(m)&&!m.leido):[(MSJ.lista||[]).find(x=>x.fila===+l.dataset.msjLeido)].filter(Boolean);
+  busy=true;l.disabled=true;l.textContent="Guardando…";
+  try{for(const m of L)await msjLeido(m);toast(L.length>1?"Listo: "+L.length+" mensajes leídos ✓":"Marcado como leído ✓")}
+  catch(err){toast(werr(err))}
+  finally{busy=false;msjBadge();render()}});
+$("ref").addEventListener("click",()=>cargarMsj(true));
+window.nettoBurbujaP.then(()=>setTimeout(cargarMsj,1500));
+setInterval(()=>{if(!document.hidden)cargarMsj(true)},180000);
+addEventListener("visibilitychange",()=>{if(!document.hidden&&MSJ.lista!==null)cargarMsj()});
+/* ==== FIN MENSAJES ==== */
+
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-job],[data-ven],[data-new]");if(!t)return;
   if(t.tagName==="A")e.preventDefault();
@@ -2693,7 +2883,7 @@ async function aLosSocios(t,esConsulta){
   try{const l=JSON.parse(localStorage.getItem("netto.preguntas")||"[]");l.push(reg);localStorage.setItem("netto.preguntas",JSON.stringify(l.slice(-200)))}catch(e){}
   // Columna E = comercio. La columna F (Avisado) la completa el aviso por mail del backoffice (Apps Script).
   try{await window.nettoHoja.agregar("Preguntas!A:E",[[new Date().toLocaleString("es-AR"),chatP.mail,t,"Sin responder",chatP.comercio]])}catch(e){}
-  return{txt:esConsulta?"Esa es una consulta para un socio de Netto (contador): ya se la pasé y te responden por acá. Mientras, si querés, te digo tus números.":unoDe(["Esa todavía no la sé. Se la pasé a los socios de Netto para que me la enseñen, y apenas lo hagan te la puedo responder. Si me lo decís con otras palabras, capaz que lo entiendo.","Mmm, eso no lo sé responder todavía. Ya se lo pasé a los socios de Netto para aprenderlo. Mientras, probá decírmelo de otra forma o elegí algo de abajo."]),sug:["¿Qué podés hacer?","¿Cómo vengo este mes?"]}}
+  return{txt:esConsulta?"Esa es una consulta para un socio de Netto (contador): ya se la pasé. La respuesta te llega a Mensajes (en el menú ☰). Mientras, si querés, te digo tus números.":unoDe(["Esa todavía no la sé. Se la pasé a los socios de Netto para que me la enseñen: la respuesta te llega a Mensajes (en el menú ☰). Si me lo decís con otras palabras, capaz que lo entiendo.","Mmm, eso no lo sé responder todavía. Ya se lo pasé a los socios de Netto, y la respuesta te llega a Mensajes (en el menú ☰). Mientras, probá decírmelo de otra forma o elegí algo de abajo."]),sug:["¿Qué podés hacer?","¿Cómo vengo este mes?"]}}
 
 /* ---- Frases con un importe que no dicen qué pasó: opciones tocables, y la elección se recuerda (Memoria, Tipo "Anotar") ---- */
 const plantillaPlata=q=>q.replace(/\$?\s*\d[\d.,]*\s*(millones|millon|mil|lucas?|k|pesos)?/g," # ").replace(/\b(pesos|mil|lucas?)\b/g," ").replace(/\s+/g," ").trim();
