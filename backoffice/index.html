@@ -780,7 +780,7 @@ let SUBIDA=null; /* {id, nombre, filas:[{tema,claves,resp,ya}], err} */
 function vSubida(c,x){
   const s=SUBIDA&&SUBIDA.id===c.ID?SUBIDA:null;
   let h=`<div class="note" style="margin-top:14px"><b>Cargar desde un Excel</b><div class="mute" style="font-size:13px;margin:4px 0 8px">Subí un Excel (.xlsx) o un CSV. La 1.ª columna es el tema y las demás arman la respuesta (por ejemplo: Producto | Precio | Demora). También sirve el modelo con columnas Tema, Palabras clave y Respuesta. Se lee la primera hoja.</div>
-  <div class="row"><input type="file" id="aFile" accept=".xlsx,.csv"><button class="chico sec" data-act="modelo">Descargar modelo</button></div>`;
+  <div class="row"><input type="file" id="aFile" style="max-width:100%;min-width:0" accept=".xlsx,.csv"><button class="chico sec" data-act="modelo">Descargar modelo</button></div>`;
   if(s&&s.err)h+=`<p class="warn">${esc(s.err)}</p>`;
   if(s&&s.filas){const nuevas=s.filas.filter(f=>!f.ya);
     h+=`<p style="margin:10px 0 4px"><b>${esc(s.nombre)}</b>: ${s.filas.length} temas encontrados${s.filas.length-nuevas.length?`, ${s.filas.length-nuevas.length} ya estaban (se saltean)`:""}.</p>`
