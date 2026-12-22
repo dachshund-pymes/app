@@ -167,13 +167,19 @@ const MANUAL=[
 {t:"Comparar la caja real",c:"tengo en caja, plata en caja, arqueo, no me coincide la caja, cuanto deberia tener, me falta plata, me sobra plata",
  r:"Decime cuánta plata tenés de verdad, por ejemplo «tengo 250 mil en caja», y lo comparo con lo anotado. Si no coincide, te aviso si puede faltar anotar algún ingreso o algún gasto o retiro, y lo cargamos."},
 {t:"Cuando el chat no sabe",c:"no sabes, no me respondes, no entendes, respuesta de un contador, hablar con un contador, hablar con una persona, socios de netto, contacto, consulta",
- r:"Cuando no sé algo, le paso tu pregunta a los socios de Netto (contadores) y te la responden. Esa respuesta queda guardada y la próxima vez te la doy yo. Si querés hablar con ellos directamente, escribí al WhatsApp de Netto o a nettopymes@gmail.com."}
+ r:"Si no te entiendo bien, te ofrezco las opciones más cercanas para que elijas, y me acuerdo de tu elección. Si igual no sé, le paso tu pregunta a los socios de Netto (contadores) y te la responden; esa respuesta queda guardada y la próxima vez te la doy yo. También podés tocar «Consultar a un socio» después de una pregunta. Si querés hablar con ellos directamente, escribí al WhatsApp de Netto o a nettopymes@gmail.com."},
+{t:"Charlar con el chat",c:"charlar con el chat, como te hablo, dos preguntas juntas, varias preguntas juntas, usa el chat, uso el chat, usar el chat, funciona el chat, sirve el chat, que es el chat, hablar con el chat",
+ r:"Hablame como le hablarías a una persona:\n• Podés hacerme dos preguntas juntas: «¿cuánto me deben y qué vence esta semana?».\n• Si te ofrezco algo, alcanza con «sí» o «no».\n• Te digo la fecha y la hora, y al abrir te cuento lo importante del día.\nSi una respuesta no era lo que buscabas, decime «no, eso no».",s:["¿Qué tengo para hoy?","¿Qué podés hacer?"]},
+{t:"Hacer cuentas en el chat",c:"calculadora, hacer cuentas, calcular porcentajes, cuentas en el chat",
+ r:"Te hago cuentas rápidas:\n• «el IVA de 100 mil» o «sacale el IVA a 121.000»\n• «el 15% de 200 mil»\n• «aumentale 10% a 5000» o «descontale 15% a 8000»\n• «cuánto es 1500 x 3 + 200»\nPara IVA del 10,5% decilo en la frase: «el IVA al 10,5 de 50 mil»."},
+{t:"Consejos y dudas generales en el chat",c:"consejos del chat, dudas generales, preguntas generales, preguntarte como a un asesor",
+ r:"Preguntame como a un asesor:\n• Consejos con tus números: «¿cómo vendo más?», «¿cómo le cobro a un cliente que no paga?», «¿cómo pongo precios?», «¿cómo ahorro?».\n• Cuentas de tu situación: «¿me alcanza para pagar lo que debo?», «si me pagan todo, ¿cuánto tendría?».\n• Conceptos en general: «¿qué es el monotributo?», «¿diferencia entre factura A y B?», «¿qué es el punto de equilibrio?».\nLo que depende de tu caso (qué categoría te toca, si te conviene cambiar de régimen, temas laborales) se lo paso a un socio de Netto."}
 ];
 
 const N=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ñ/g,"n");
 const VACIAS=new Set("que como para con por los las del una uno unos unas este esta esto ese esa eso hay tengo tiene tenes puedo podes puede hago hace hacer donde cuando cual cuales mis mas sin sobre ahi aca algo todo todos muy pero porque cuanto cuanta quiero necesito favor hola netto app veo ver mes ano dia hoy".split(" "));
 /* Preguntas por los números del comercio ("¿cómo vengo?", "¿cuánto me deben?"): esas las contestan los números, no el manual */
-const NUMEROS=/\b(como (vengo|vine|me fue|me va|estoy|ando|cerre)|cuanto|cuanta|cuantos|cuantas|quien me debe|quienes me deben|que vence|que vendi|para que sirve|que hace)\b/;
+const NUMEROS=/\b(como (vengo|vine|me fue|me va|estoy|ando|cerre)|cuanto|cuanta|cuantos|cuantas|quien me debe|quienes me deben|que vence|que se vence|que vendi|para que sirve|que hace|que (cosas )?(sabes|podes|sabe|puede) hacer|que me podes decir)\b/;
 /* ("¿para qué sirve…?" lo contesta la intención "funciones" del chat, que muestra solo las secciones prendidas de ese cliente) */
 /* Palabras que dicen "quiero saber cómo se usa": con estas, el manual gana a los números */
 const INTENCION=/\b(como|donde|se puede|puedo|hago|hacer|para que|que es|que significa|sirve|no puedo|no me deja|no veo|no aparece|no encuentro|error|ayuda|explica|paso a paso|funciona|manual|tutorial|ensen)/;
@@ -203,7 +209,7 @@ function buscar(t){
   /* directa: la pregunta es claramente "cómo se usa" y coincide bien → el manual contesta antes que los números.
      Si no es directa, el chat la usa solo si nada más sirvió y el puntaje es alto (fuerte). */
   const intencion=INTENCION.test(q)&&!NUMEROS.test(q);
-  return{txt:mejor.r,sug:mejor.s,tema:mejor.t,pts,directa:(intencion&&pts>=4)||pts>=9,fuerte:pts>=5}}
+  return{txt:mejor.r,sug:mejor.s,tema:mejor.t,pts,directa:intencion&&pts>=4,fuerte:pts>=5}}
 const API={MANUAL,buscar,version:"2026-12-21"};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;
 if(raiz)raiz.nettoManual=API;
