@@ -1,0 +1,41 @@
+# Manual del chat al día
+# Si un pull request cambia la app del cliente (index.html) y no toca manual.js, este control falla
+# y avisa que hay que actualizar el manual que usa el chat para contestar "¿cómo se hace...?".
+# Si el cambio no toca nada que el cliente vea o use, escribir [manual: sin cambios] en la descripción del pull request.
+# También revisa que manual.js tenga el formato correcto (cada tema con título, palabras clave y respuesta).
+name: Manual del chat al día
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+jobs:
+  manual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Formato de manual.js
+        run: |
+          node -e '
+            const m = require("./manual.js");
+            const vistos = new Set(); let mal = 0;
+            m.MANUAL.forEach((e, i) => {
+              if (!e.t || !e.c || !e.r) { console.log("::error::Tema " + (i + 1) + " sin título (t), palabras clave (c) o respuesta (r)"); mal++; }
+              if (vistos.has(e.t)) { console.log("::error::Tema repetido: " + e.t); mal++; }
+              vistos.add(e.t);
+            });
+            if (m.buscar("¿cómo cargo un gasto?") === null) { console.log("::error::El buscador del manual no responde"); mal++; }
+            console.log(m.MANUAL.length + " temas en el manual.");
+            process.exit(mal ? 1 : 0);
+          '
+      - name: ¿Se actualizó el manual?
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CUERPO: ${{ github.event.pull_request.body }}
+        run: |
+          CAMBIOS=$(git diff --name-only "$BASE" HEAD)
+          if ! echo "$CAMBIOS" | grep -qx 'index.html'; then echo "La app del cliente no cambió."; exit 0; fi
+          if echo "$CAMBIOS" | grep -qx 'manual.js'; then echo "manual.js actualizado."; exit 0; fi
+          if printf '%s' "$CUERPO" | grep -qiF '[manual: sin cambios]'; then echo "Marcado como sin cambios para el manual."; exit 0; fi
+          echo "::error::Cambió index.html pero no manual.js. Si el cliente ve o usa algo nuevo o distinto, agregalo o corregilo en manual.js (lo usa el chat para contestar). Si no, escribí [manual: sin cambios] en la descripción del pull request."
+          exit 1

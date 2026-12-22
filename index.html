@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.5">
+<meta name="netto-version" content="2026-12-22.6">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -1956,6 +1956,8 @@ function portada(){
    Fuentes, en este orden:
      1) Lo que cargan los socios en la pestaña "Agente" de la planilla de la pyme
         (columnas: Tema | Palabras clave | Respuesta | Cargó | Fecha). Es como cada socio "alimenta" al agente.
+     1b) El manual de uso de la app (manual.js): cómo se usa cada función. Si la pregunta es "cómo/dónde/qué es",
+        el manual va antes que los números. Toda función nueva o cambiada se documenta en manual.js en el mismo pull request.
      2) El perfil (comercio, dueño, Gmail, teléfono).
      3) Los números que ya calcula la app (me deben, plata del mes, vencimientos, trabajos).
    Lo que no sabe responder lo anota en la pestaña "Preguntas" (Fecha | Gmail | Pregunta | Estado | Comercio | Avisado); un Apps Script del backoffice
@@ -2018,6 +2020,12 @@ function abrirCharla(){const h=charlaLeer();if(!h.length){saludo();return}
   h.forEach(x=>burbuja(x.t,x.q==="u"?"u":"a","viejo"));
   const s=document.createElement("div");s.className="nc-sep";s.textContent="Hoy";$("ncMsgs").appendChild(s);
   const nom=nombre1(),dia=lineaDelDia();burbuja("¡Hola de nuevo"+(nom?", "+nom:"")+"!"+(dia?" "+dia:" ¿Seguimos?"),"a");if(dia){MEM.oferta="¿Qué tengo para hoy?";sugerir(["¿Qué tengo para hoy?"])}}
+/* Manual de uso (manual.js, archivo de la propia app): se carga la primera vez que se pregunta algo */
+let MAN=null;
+function cargarManual(){if(window.nettoManual)return Promise.resolve(window.nettoManual);if(MAN)return MAN;
+  MAN=new Promise(ok=>{const sc=document.createElement("script");sc.src="manual.js?v="+encodeURIComponent(window.NETTO_VER||"");sc.onload=()=>ok(window.nettoManual||null);sc.onerror=()=>{MAN=null;ok(null)};document.head.appendChild(sc);
+    /* Si la red tarda, el chat no se queda esperando: contesta sin el manual y lo usa cuando llegue */
+    setTimeout(()=>{if(!window.nettoManual){MAN=null;ok(null)}},4000)});return MAN}
 async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
 async function preguntar(t,opc){
   opc=opc||{};burbuja(t,"u");charlaGuardar("u",t);$("ncSug").innerHTML="";const esp=burbuja("Escribiendo…","a","esc");
@@ -2339,7 +2347,7 @@ function respIntent(id,q,o){
   case"gracias":return{txt:["¡De nada! Acá estoy cuando me necesites.","¡Un gusto! Cualquier cosa, escribime.","¡De nada! 🙌"][Math.floor(Math.random()*3)]};
   case"chau":return{txt:"¡Chau! Cuando quieras seguimos."};
   case"quien":return{txt:"Soy Netto, el asistente de "+(chatP?chatP.comercio:"tu comercio")+". Leo tu planilla para responderte con tus números reales y anoto lo que me contás (siempre con tu confirmación). No soy una persona: lo que no sé se lo paso a un socio de Netto."};
-  case"ayuda":return{txt:"Te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «la semana pasada», «del 1/11 al 15/11»), comparado con el anterior\n• Cuánto tenés en caja, en qué gastaste y cuánto en algo puntual («¿cuánto gasté en luz?»)\n• Cuánto te deben, quiénes y cuánto te debe cada cliente\n• Qué vence y qué entregás pronto («¿qué vence la semana que viene?»), y qué tenés para hoy\n• Tus mejores clientes, qué vendés más y el Excel del período\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí 50 lucas a Tanza por transferencia» → ingreso\n• «Pagué treinta mil de luz» → gasto\n• «A fin de mes vence el alquiler, 200 mil» → pago a vencer, y lo agendo\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga en 10 días 30 mil» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n\nAprendo de vos: si te entiendo mal, decime «no, eso no» y elegís lo correcto. También podés decirme «cuando digo la calle quiero decir lo que me deben» o «a Juan le digo el Gallego».",sug:["¿Para qué sirve cada sección?","¿Qué tengo para hoy?","¿Qué aprendiste?"]};
+  case"ayuda":return{txt:"Te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «la semana pasada», «del 1/11 al 15/11»), comparado con el anterior\n• Cuánto tenés en caja, en qué gastaste y cuánto en algo puntual («¿cuánto gasté en luz?»)\n• Cuánto te deben, quiénes y cuánto te debe cada cliente\n• Qué vence y qué entregás pronto («¿qué vence la semana que viene?»), y qué tenés para hoy\n• Tus mejores clientes, qué vendés más y el Excel del período\n• Cómo usar cualquier parte de la app («¿cómo cargo un pago a vencer?», «¿cómo instalo la app?»). Escribí «manual» y te muestro todos los temas\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí 50 lucas a Tanza por transferencia» → ingreso\n• «Pagué treinta mil de luz» → gasto\n• «A fin de mes vence el alquiler, 200 mil» → pago a vencer, y lo agendo\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga en 10 días 30 mil» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n\nAprendo de vos: si te entiendo mal, decime «no, eso no» y elegís lo correcto. También podés decirme «cuando digo la calle quiero decir lo que me deben» o «a Juan le digo el Gallego».",sug:["¿Para qué sirve cada sección?","¿Qué tengo para hoy?","¿Qué aprendiste?"]};
   case"ensenar":return{txt:"Aprendo de tres formas, y solo para tu comercio:\n• Si te entiendo mal, decime «no, eso no» y elegí lo que querías.\n• Si no estoy seguro, te pregunto «¿quisiste decir…?» y me acuerdo de tu respuesta.\n• Me lo podés decir directo: «cuando digo la calle quiero decir lo que me deben», «a Juan Pérez le digo el Gallego» o «acordate que los martes cerramos».\nTambién me acuerdo de lo que venimos hablando: después de «¿cuánto vendí este mes?» podés preguntar «¿y el mes pasado?».\nPara ver o borrar lo que aprendí: «¿qué aprendiste?».",sug:["¿Qué aprendiste?"]};
   case"funciones":return respFunciones(q);
   case"perfil":return{txt:"Tu perfil:\n• Comercio: "+chatP.comercio+"\n• Dueño: "+chatP.dueno+"\n• Gmail: "+chatP.mail+"\n• Teléfono: "+(chatP.telefono||"—")+(chatP.telefonoValidado?"":" (sin validar)")+"\nEl comercio y el dueño los cambiás tocando el nombre arriba; el Gmail y el teléfono, con «Solicitar edición»."};
@@ -2589,7 +2597,7 @@ const CONSEJOS=[
  [/\b(como (le )?cobro|como (hago para )?cobrar(le)?|no me paga|no me pagan|me deben hace|moroso|cliente que no paga|que hago si no me paga|reclamar(le)? (un )?pago|como reclamo)\b/,q=>({txt:"Para cobrar sin pelearte:\n• Mandale un mensaje amable con el importe y el trabajo, y una fecha concreta («¿me lo podés pasar el viernes?»).\n• Ofrecele pagar en partes si le cuesta.\n• Si no responde, repetí a los pocos días y, para trabajos nuevos, pedí una seña antes de empezar.\nDesde Trabajos le podés mandar el recordatorio por WhatsApp con un toque."+conDatos("deben",q),sug:["¿Cuánto me deben?","¿Qué trabajos tengo en curso?"]})],
  [/\b(subo (los )?precios|subir (los )?precios|aumentar (los )?precios|aumento (los )?precios|cuanto (aumento|subo|cobro)|como (pongo|calculo|armo|defino) (el |los |un )?precios?|que precio (le )?pongo|estoy cobrando poco|cobro barato|actualizar precios)\b/,q=>({txt:"Para poner precio: sumá lo que te cuesta cada trabajo (materiales, tu tiempo y una parte de los gastos fijos) y agregale el margen que querés ganar. Si tus costos subieron y no actualizaste, conviene subir, avisando con anticipación a los clientes de siempre."+conDatos("ganancia",q),sug:["¿Cuánto gané este mes?","¿Cuánto me deja cada trabajo?"]})],
  [/\b(ahorrar|ahorro|bajar (los )?gastos|gastar menos|reducir (los )?gastos|recortar|achicar gastos|en que gasto de mas|gasto mucho|no perder plata|que me sobre plata|me sobre plata)\b/,q=>({txt:"Para gastar menos, mirá primero los dos o tres rubros más grandes: ahí está la mayor parte. Revisá suscripciones y servicios que no usás, comprá materiales por cantidad si te rinde, y separá un monto fijo apenas cobrás."+conDatos("gastos",q),sug:["¿En qué gasté este mes?","Dame un consejo"]})],
- [/\b(necesito plata|necesito dinero|necesito efectivo|me falta plata|estoy sin plata|no tengo plata|plata urgente|me quede sin plata|como consigo plata)\b/,q=>({txt:"Te entiendo, es una situación incómoda. Lo más rápido suele ser cobrar lo que ya te deben y pedir una seña en los trabajos nuevos. Antes de endeudarte, compará bien la tasa: un préstamo caro puede empeorar el problema."+conDatos("deben",q),sug:["¿Cuánto me deben?","¿Me alcanza para pagar lo que debo?"]})],
+ [/\b(necesito plata|necesito dinero|necesito efectivo|estoy sin plata|no tengo plata|plata urgente|me quede sin plata|como consigo plata)\b/,q=>({txt:"Te entiendo, es una situación incómoda. Lo más rápido suele ser cobrar lo que ya te deben y pedir una seña en los trabajos nuevos. Antes de endeudarte, compará bien la tasa: un préstamo caro puede empeorar el problema."+conDatos("deben",q),sug:["¿Cuánto me deben?","¿Me alcanza para pagar lo que debo?"]})],
  [/\b(me robaron|robo|me asaltaron|perdi plata|se me perdio (la )?plata|me estafaron|estafa)\b/,q=>({txt:"Uh, lo lamento mucho. Si fue un robo o una estafa, hacé la denuncia (te la pueden pedir el banco o el seguro). Para que tus números queden bien, contame el importe y lo anoto como gasto: por ejemplo «me robaron 20 mil de la caja».",sug:["¿Cuánto tengo en caja?"]})],
  [/\b(contratar|tomar (a )?(un |una )?(empleado|empleada|chico|chica|alguien)|poner (un |una )?empleado|blanquear|despedir|indemnizacion|aguinaldo|vacaciones de|sueldo de (mi|un) empleado|recibo de sueldo|monotributo social)\b/,q=>({txt:"Lo laboral (contratar, sueldos, aguinaldo, despidos) depende de tu caso y del convenio, así que es mejor que lo vea un socio de Netto. Si querés, le paso tu consulta ahora.",sug:["Consultar a un socio"]})],
  [/\b(conviene|me conviene|es mejor)\b.*\b(monotribut|responsable inscripto|sociedad|sas|srl|factura|facturar|en blanco|inscribirme)\b/,q=>({txt:"Eso depende de tu situación (cuánto facturás, tus gastos, a quién le vendés), así que conviene que lo vea un socio de Netto. Si querés, le paso tu consulta.",sug:["Consultar a un socio"]})]];
@@ -2625,6 +2633,12 @@ async function responder(t,opc){
       let s=0;claves.forEach(k=>{if(k.length>2&&q.includes(k))s+=k.split(" ").length*2;else k.split(" ").forEach(w=>{if(w.length>3&&pal.includes(w))s++})});
       if(s>pts&&String(f["Respuesta"]||"").trim()){pts=s;mejor=f}});
     if(mejor&&pts>=2)return{txt:String(mejor["Respuesta"]).trim()}}
+  // 3b) El manual de uso: si preguntan cómo se usa algo de la app, contesta el manual antes que los números
+  let man=null;if(!opc.forzar){try{const MN=await cargarManual();man=MN?MN.buscar(t):null}catch(e){man=null}}
+  /* El manual contesta directo solo si piden cómo se usa algo, o si la frase no se parece a ninguna pregunta por los números */
+  if(man&&man.directa){const c1=C?C.clasificar(q,{n:1})[0]:null;
+    const comoSeUsa=/\b(como (cargo|anoto|agrego|borro|elimino|edito|cambio|instalo|entro|invito|exporto|descargo|marco|hago (para|un|una|el|la)|se (carga|usa|hace|anota))|donde (veo|esta|cargo|encuentro|anoto|toco)|no (puedo|me deja|veo|aparece|encuentro)|paso a paso)\b/.test(qc);
+    if(comoSeUsa||(!/\b(mis numeros|los numeros|como (estoy|vengo|voy|ando))\b/.test(qc)&&(!c1||c1.p<.6||["ayuda","funciones","consulta"].includes(c1.id))))return{txt:man.txt,sug:man.sug}}
   // 4) La intención
   const ent=C?C.entidad(q,nombres,apodos()):"";
   let id=null,qq=q,det=false,via="",cand=null,entU=ent;
@@ -2645,6 +2659,8 @@ async function responder(t,opc){
   /* Frases sin palabras con contenido ("¿por qué no?", "y eso") no se adivinan por parecido */
   const vaga=C&&C.contenido(q)===0;
   if(!id&&C){if(!cand)cand=C.clasificar(q,{n:4});if(cand[0]&&cand[0].p>=(vaga?.85:IA_ALTO)){id=cand[0].id;via="parecido"}}
+  /* Si no hay intención clara pero el manual coincide bien, contesta el manual antes de dudar o de pasarla a los socios */
+  if(!id&&man&&man.fuerte&&!ent&&!/\b(cuanto|cuanta|cuantos|cuantas|quien|quienes|mis numeros|los numeros)\b/.test(qc)&&!(cand&&cand[0]&&cand[0].p>=IA_MEDIO&&cand[0].id!=="consulta"))return{txt:man.txt,sug:man.sug};
   if(!id&&!vaga&&cand&&cand[0]&&cand[0].p>=IA_MEDIO&&cand[0].id!=="consulta"){
     const ops=cand.filter(c=>c.p>=IA_MEDIO*.8&&c.id!=="consulta").slice(0,3).map(c=>c.id);
     return{txt:"No sé si te entendí bien. ¿Quisiste decir…?",opciones:ops,frase:q,ent}}
