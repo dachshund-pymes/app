@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.7">
+<meta name="netto-version" content="2026-12-22.8">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -50,7 +50,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-se
 h1,h2,h3,.num{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 .pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1100px;margin:0 auto}
+/* Contenido a todo el ancho de la pantalla (antes tenía un tope de 1100px y quedaba centrado en las compus) */.wrap{max-width:none;margin:0 auto}
 .top{color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:22px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif}
