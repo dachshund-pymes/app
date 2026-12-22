@@ -377,7 +377,7 @@ async function cargarExtra(c,forzar){
   EXTRA[c.ID]={estado:"cargando",sid};
   const opt=(r,s2)=>get(r,s2||sid).catch(e=>e&&(e.code==="rango")?null:Promise.reject(e));
   try{
-    const [tr,cj,ag,pr,me2,cg]=await Promise.all([opt("Trabajos!A1:M"),opt("Caja!A1:I"),opt("Agente!A1:E"),opt("Preguntas!A1:D"),opt("Memoria!A1:F"),opt("'Chat general'!A1:E",SID)]);
+    const [tr,cj,ag,pr,me2,cg]=await Promise.all([opt("Trabajos!A1:M"),opt("Caja!A1:I"),opt("Agente!A1:E"),opt("Preguntas!A1:K"),opt("Memoria!A1:F"),opt("'Chat general'!A1:E",SID)]);
     const k={};
     if(tr){const H=tr[0]||[],ix=n=>H.indexOf(n),rows=tr.slice(1).filter(r=>r.length);
       const cerrado=r=>/entregad|cancel|anulad/i.test(r[ix("Estado")]||"");
@@ -389,11 +389,11 @@ async function cargarExtra(c,forzar){
     }
     if(cj){const H=cj[0]||[],m=new Date();let ing=0,egr=0;cj.slice(1).forEach(r=>{const f=fecha(r[H.indexOf("Fecha")]);if(!f||f.getMonth()!==m.getMonth()||f.getFullYear()!==m.getFullYear())return;const v=plata(r[H.indexOf("Importe")]);if(/ingreso/i.test(r[H.indexOf("Tipo")]||""))ing+=v;else egr+=v});k.ing=ing;k.egr=egr}
     const agente=ag?ag.slice(1).map((r,i)=>({_fila:i+2,Tema:r[0]||"",Claves:r[1]||"",Resp:r[2]||"",Cargo:r[3]||"",Fecha:r[4]||""})).filter(x=>x.Tema||x.Resp):null;
-    const preguntas=pr?pr.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Gmail:r[1]||"",Preg:r[2]||"",Estado:r[3]||""})).filter(x=>x.Preg):null;
+    /* Preguntas: A Fecha | B Gmail | C Pregunta | D Estado | E Comercio | F Avisado | G Respuesta | H Respondió | I Fecha respuesta | J Leído | K En respuesta a.
     /* Frases que el chat aprendió del dueño (pestaña Memoria). Solo las frases: los apodos y notas del cliente no se muestran. */
     const memoria=me2?me2.slice(1).map((r,i)=>({_fila:i+2,Fecha:r[0]||"",Tipo:r[1]||"",Frase:r[2]||"",Sig:String(r[3]||"").split(" ")[0],Quien:r[4]||"",Estado:r[5]||""})).filter(x=>x.Tipo==="Ejemplo"&&x.Frase&&!/^borrad/i.test(x.Estado)):null;
     GENERAL=cg?new Set(cg.slice(1).filter(r=>!/^borrad/i.test(r[4]||"")).map(r=>norm(r[0]||"").trim()+"|"+String(r[1]||"").trim())):null;
-    EXTRA[c.ID]={estado:"ok",sid,kpi:k,agente,preguntas,memoria};
+    EXTRA[c.ID]={estado:"ok",sid,kpi:k,agente,preguntas,memoria,cabPreg};
   }catch(e){EXTRA[c.ID]={estado:e&&e.code==="sinacceso"?"sinacceso":"error",sid}}
 }
 function nuevoID(){let m=0;CLI.forEach(c=>{const n=parseInt(String(c.ID).replace(/\D/g,""),10);if(n>m)m=n});return"C"+String(m+1).padStart(3,"0")}
@@ -580,9 +580,9 @@ function vAgente(c,x){
   const pend=(x.preguntas||[]).filter(p=>!/respondida/i.test(p.Estado));
   const ed=puede("agente");
   return `<p class="mute" style="margin-top:0">El agente se presenta como Netto, asesor del comercio, y responde solo con lo que está acá, con el perfil y con los números de su app.</p>
-  ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3>${pend.map(p=>`<div class="note"><div class="h">${esc(p.Fecha)} · ${esc(p.Gmail)}</div>${esc(p.Preg)}${ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="responder" data-f="${p._fila}">Responder</button></div>`:""}</div>`).join("")}`:""}
+  ${pend.length?`<h3 style="color:var(--amb)">Preguntas que no supo responder (${pend.length})</h3>${pend.map(p=>`<div class="note"><div class="h">${esc(p.Fecha)} · ${esc(p.Gmail)}</div>${p.Sobre?`<div class="h" style="font-style:italic">Responde sobre: «${esc(p.Sobre)}»</div>`:""}${esc(p.Preg)}${ed?` <div class="row" style="margin-top:6px"><button class="chico" data-act="responder" data-f="${p._fila}">Responder</button></div>`:""}</div>`).join("")}`:""}
   ${ed?`<div class="grid" style="margin-top:10px"><label>Tema<input id="aTema" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="aClaves" placeholder="horario, abren, cierran"></label></div>
-  <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button>
+  <p><textarea id="aResp" placeholder="Lo que el agente tiene que responder"></textarea></p><input type="hidden" id="aPreg" value=""><button data-act="agente">Enseñarle al agente</button> <button class="sec" data-act="solocliente" title="Le responde al cliente en Mensajes sin cargarlo como respuesta del agente">Responder solo al cliente</button>
   ${vSubida(c,x)}`:""}
   ${vAprendido(x,ed)}
   <h3 style="margin-top:16px">Lo que sabe (${x.agente.length})</h3>
@@ -808,10 +808,29 @@ async function enseniar(btn){
   btn.disabled=true;
   try{
     await add("Agente!A:E",[[tema,cl,resp,me,hoy()]],x.sid);
-    if(pf){const p=(x.preguntas||[]).find(q=>q._fila===pf);const r=await get("Preguntas!C"+pf+":C"+pf,x.sid);if(p&&((r[0]||[])[0]||"")===p.Preg)await put("Preguntas!D"+pf,[["Respondida"]],x.sid)}
+    if(pf)await responderPreg(x,pf,resp);
     await cargarExtra(c,true);pintar();toast("El agente ya lo sabe.");
   }catch(e){falla(e)}finally{btn.disabled=false}
 }
+/* Marca la pregunta como respondida y guarda la respuesta al lado (G Respuesta | H Respondió | I Fecha respuesta):
+   el cliente la ve en "Mensajes" de su app. Antes de escribir, relee la pregunta por si la planilla cambió. */
+async function responderPreg(x,pf,resp){
+  const p=(x.preguntas||[]).find(q=>q._fila===pf);if(!p)return;
+  const r=await get("Preguntas!C"+pf+":C"+pf,x.sid);if(((r[0]||[])[0]||"")!==p.Preg)throw{code:"cambio"};
+  if(!String((x.cabPreg||[])[6]||"").trim())await put("Preguntas!G1:K1",[["Respuesta","Respondió","Fecha respuesta","Leído","En respuesta a"]],x.sid);
+  const quien=(YO&&YO.Nombre)||me;
+  await put("Preguntas!D"+pf,[["Respondida"]],x.sid);
+  await put("Preguntas!G"+pf+":J"+pf,[[resp,quien,hoy(),""]],x.sid)}
+async function soloCliente(btn){
+  if(!puede("agente"))return;
+  const c=CLI.find(x=>x.ID===abierto),x=EXTRA[c.ID];
+  const resp=$("aResp").value.trim(),pf=+$("aPreg").value||0;
+  if(!pf){toast("Primero tocá «Responder» en la pregunta que querés contestar.");return}
+  if(!resp){toast("Escribí la respuesta.");return}
+  btn.disabled=true;
+  try{await responderPreg(x,pf,resp);$("aPreg").value="";$("aResp").value="";await cargarExtra(c,true);pintar();toast("Listo: el cliente ve tu respuesta en Mensajes.")}
+  catch(e){if(e&&e.code==="cambio")toast("La planilla cambió mientras tanto. Recargá la ficha y probá de nuevo.");else falla(e)}
+  finally{btn.disabled=false}}
 async function guardarUsu(btn){
   if(!esAdmin())return;
   const u=editUsu?USU.find(x=>x._fila===editUsu):null;
@@ -940,7 +959,7 @@ if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
   if(a==="nota"){guardarNota(t);return}
   if(a==="agente"){enseniar(t);return}
   if(a==="cgaprobar"){aprobarGeneral(t);return}
-  if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente'.")}return}
+  if(a==="responder"){const x=EXTRA[abierto],p=(x.preguntas||[]).find(q=>q._fila===+t.dataset.f);if(p){$("aPreg").value=p._fila;$("aTema").value="";$("aClaves").value="";$("aResp").value="";$("aTema").placeholder="Tema de: "+p.Preg.slice(0,60);$("aTema").focus();toast("Escribí la respuesta abajo y tocá 'Enseñarle al agente' o 'Responder solo al cliente'.")}return}
   if(a==="csv"){csv();return}
   if(a==="mod"&&BUR){const k=t.dataset.mod;BUR.mods=BUR.mods.includes(k)?BUR.mods.filter(x=>x!==k):MODS.map(m=>m[0]).filter(x=>x===k||BUR.mods.includes(x));BUR.cambio=true;pintar();return}
   if(a==="burguardar"){guardarBurbuja(t);return}
