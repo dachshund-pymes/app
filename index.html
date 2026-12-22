@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.6">
+<meta name="netto-version" content="2026-12-22.7">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -422,11 +422,13 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
 /* Barra de abajo con 7 secciones: en pantallas angostas, letras e íconos un poco más chicos */
 @media(max-width:430px){.nav .in{gap:0}.nav a{font-size:10.5px;padding:6px 0}.nav a svg{width:20px;height:20px}.nav a.plus span.p{width:40px;height:40px}}
 /* ==== FIN TABLERO ==== */
-/* ==== MENÚ LATERAL (celular) ====
-   En pantallas de hasta 600px: la barra de abajo se oculta y sus secciones pasan a un menú que se despliega desde la izquierda
-   con el botón ☰. Orden: logo, perfil, secciones (Tablero al final), Instalar app y Cerrar sesión. "Actualizar saldos" queda arriba. */
-.mnb,.mnu,.mnu-ov{display:none}
-@media(max-width:600px){
+/* ==== MENÚ LATERAL (celular y compu) ====
+   En todas las pantallas: la barra de abajo se oculta y sus secciones pasan a un menú que se despliega desde la izquierda
+   con el botón ☰. Orden: logo, perfil, secciones (Tablero al final), Instalar app, Cerrar sesión y la versión. "Actualizar saldos" queda arriba. */
+.mnu-ver{color:var(--mute);font-size:12px;padding:6px 12px 0}
+.nc-win{bottom:calc(18px + env(safe-area-inset-bottom,0px));height:min(820px,calc(100dvh - 36px - env(safe-area-inset-bottom,0px)))}
+@media(max-width:600px){.nc-win{inset:0;height:100dvh}}
+@media all{
   .nav{display:none!important}
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .nc-btn{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
@@ -460,7 +462,7 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
   .mnu-sep{border:0;border-top:1px solid var(--line);margin:10px 6px}
   .mnu-it.out{color:var(--red)}.mnu-it.out svg{color:var(--red)}
 }
-@media(max-width:600px) and (prefers-reduced-motion:reduce){.mnu,.mnu-ov{transition:none}}
+@media(prefers-reduced-motion:reduce){.mnu,.mnu-ov{transition:none}}
 /* ==== FIN MENÚ LATERAL ==== */
 </style>
 
@@ -961,7 +963,7 @@ clientes(M){
     return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
 }};
 const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]&&modOn(h)?h:(NAVS.find(k=>modOn(k))||"inicio")};
-function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google. · Versión '+esc(window.NETTO_VER)+'</p>';
+function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
   $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])});
   if(!modOn("nuevo"))$("view").querySelectorAll('a[href="#nuevo"]').forEach(a=>a.hidden=true)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
@@ -1327,7 +1329,7 @@ function formFoto(){
 }
 /* ==== FIN CARGA RÁPIDA ==== */
 
-/* ==== MENÚ LATERAL (celular) ====
+/* ==== MENÚ LATERAL (celular y compu) ====
    Se arma cada vez que se abre, copiando la barra de abajo: así respeta los módulos de cada burbuja (hidden) y sus nombres.
    Perfil, Instalar app y Cerrar sesión tocan los botones de siempre (#ttl, #inst, #salir), que siguen en el encabezado. */
 (function(){
@@ -1352,6 +1354,7 @@ function formFoto(){
     if(hayInst||hayOut)h+='<hr class="mnu-sep">';
     if(hayInst)h+='<button type="button" class="mnu-it" data-m="inst">'+IC_INST+'<span>Instalar app</span></button>';
     if(hayOut)h+='<button type="button" class="mnu-it out" data-m="salir">'+IC_OUT+'<span>Cerrar sesión</span></button>';
+    if(window.NETTO_VER)h+='<div class="mnu-ver">Versión '+esc(window.NETTO_VER)+'</div>';
     mn.innerHTML=h;
   }
   function abrir(){armar();document.body.classList.add("mnu-on");btn.setAttribute("aria-expanded","true");const f=mn.querySelector(".mnu-it.on")||mn.querySelector(".mnu-x");if(f)f.focus({preventScroll:true})}
@@ -1367,7 +1370,6 @@ function formFoto(){
     else if(m==="salir")$("salir").click()});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&abierto())cerrar(true)});
   addEventListener("hashchange",()=>cerrar());
-  matchMedia("(max-width:600px)").addEventListener("change",q=>{if(!q.matches)cerrar()});
   /* deslizar hacia la izquierda para cerrar */
   let x0=null;mn.addEventListener("touchstart",e=>{x0=e.touches[0].clientX},{passive:true});
   mn.addEventListener("touchend",e=>{if(x0!==null&&x0-e.changedTouches[0].clientX>60)cerrar();x0=null},{passive:true});
