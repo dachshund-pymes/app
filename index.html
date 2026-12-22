@@ -1827,7 +1827,7 @@ async function responder(t){
       return{txt:"Este mes entró "+fmt(M.ent)+" y salió "+fmt(M.sal)+": "+(r>=0?"te quedan ":"estás en ")+fmt(r)+".\n"+(r<0?"Salió más de lo que entró. ¿Querés un consejo?":"Vas bien."),sug:r<0?["Dame un consejo","¿Cuánto me deben?"]:["¿Cuánto me deben?","Dame un consejo"]}}
   }
   // Si el manual tiene algo parecido, lo da antes de pasarle la pregunta a los socios
-  if(man)return{txt:man.txt,sug:man.sug};
+  if(man&&man.fuerte)return{txt:man.txt,sug:man.sug};
   // No sabe: lo anota para los socios
   const reg={fecha:new Date().toISOString(),gmail:chatP.mail,pregunta:t};
   try{const l=JSON.parse(localStorage.getItem("netto.preguntas")||"[]");l.push(reg);localStorage.setItem("netto.preguntas",JSON.stringify(l.slice(-200)))}catch(e){}

@@ -24,7 +24,7 @@ const MANUAL=[
  r:"Para darte de alta:\n1. Entrá con Google con el Gmail de tu comercio.\n2. Tocá «Finalizar registro» (arriba).\n3. Completá el nombre del comercio, tu nombre y apellido, el teléfono, a qué se dedica el comercio y qué te gustaría resolver primero.\n4. Tocá «Finalizar registro».\nUn socio de Netto revisa tu alta y prepara tu espacio. Cuando te avisen, volvé a entrar con el mismo Gmail."},
 {t:"Alta en revisión",c:"alta en revision, en revision, cuando me habilitan, espacio se esta preparando, falta que un socio, sin burbuja, todavia no puedo usar",
  r:"Si ves «Alta en revisión» o «Tu espacio se está preparando», los socios de Netto todavía están armando tu espacio (tu planilla). No tenés que hacer nada: cuando esté listo te avisan, y volvés a entrar con el mismo Gmail tocando «Ya me avisaron: volver a entrar» o «Probar de nuevo»."},
-{t:"Sesión vencida",c:"sesion vencida, se vencio, me saca, me deslogueo, dura una hora, volver a entrar, needs reauth, se cerro la sesion",
+{t:"Sesión vencida o se cerró sola",c:"sesion vencida, se vencio, me saca, me deslogueo, dura una hora, volver a entrar, needs reauth, se cerro la sesion",
  r:"Por seguridad, el ingreso con Google dura 1 hora. Cuando vence, la app te pide «Entrar con Google» de nuevo: tocalo, elegí tu Gmail y seguís donde estabas. Si estabas guardando algo, volvé a tocar «Guardar»."},
 {t:"Cerrar sesión o cambiar de Gmail",c:"cerrar sesion, salir, desloguear, otro gmail, cambiar de cuenta, usar otro gmail, otra cuenta",
  r:"Para salir tocá «Cerrar sesión» (arriba a la derecha). Para entrar con otro Gmail, cerrá sesión y volvé a tocar «Entrar con Google» eligiendo la otra cuenta. En la pantalla de registro también está el botón «Usar otro Gmail»."},
@@ -75,7 +75,7 @@ const MANUAL=[
  r:"Para cargar plata que entró:\n1. Tocá Nuevo → «Cobro» (o en Movimientos, «＋ Entró plata»).\n2. Elegí el motivo: Seña, Cobro de trabajo u Otro ingreso.\n3. Poné el importe y el medio de pago.\n4. Si es de un trabajo, elegilo en «Trabajo»: así baja lo que te debe ese cliente.\n5. Revisá la fecha y tocá «Guardar».\nO contámelo acá: «cobré 50.000 a Juan por transferencia».",
  s:["¿Cómo cobro un trabajo?","¿Cómo cargo un gasto?"]},
 {t:"Cargar un gasto",c:"cargar gasto, gasto, egreso, salio plata, pague, compre, registrar gasto, compra, proveedor, cargar pago",
- r:"Para cargar plata que salió:\n1. Tocá Nuevo → «Gasto o movimiento» (o en Movimientos, «＋ Salió plata»).\n2. Elegí el motivo: Papel e insumos, Tercerizados, Alquiler, Servicios, Impuestos, Sueldos, Mantenimiento, Retiro del dueño u Otros gastos.\n3. Poné el importe, el medio de pago y a quién le pagaste.\n4. Revisá la fecha y tocá «Guardar».\nO contámelo acá: «pagué 30 mil de luz».",
+ r:"Para cargar plata que salió:\n1. Tocá Nuevo → «Gasto o movimiento» (o en Movimientos, «＋ Salió plata»).\n2. Elegí el motivo: Papel e insumos, Tercerizados, Alquiler, Servicios, Impuestos, Sueldos, Mantenimiento, Retiro del dueño u Otros gastos.\n3. Poné el importe, el medio de pago y a quién le pagaste.\n4. Revisá la fecha y tocá «Guardar».\nO contámelo acá: «pagué 30 mil de luz».\nSi es un pago que vence más adelante (impuesto, cuota, cheque), cargalo como «Pago a vencer».",
  s:["¿Cómo cargo un pago a vencer?","¿Qué es el retiro del dueño?"]},
 {t:"Medios de pago",c:"medio de pago, medios de pago, efectivo, transferencia, mercado pago, tarjeta, cuenta corriente, echeq, cheque, forma de pago",
  r:"Al cargar un movimiento elegís el medio de pago: Efectivo, Transferencia, Mercado Pago, Tarjeta, Cuenta corriente, Echeq o Cheque. Después, en el Tablero, «Cómo me pagaron» te muestra cuánto entró por cada medio."},
@@ -160,7 +160,9 @@ const MANUAL=[
 ];
 
 const N=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ñ/g,"n");
-const VACIAS=new Set("que como para con por los las del una uno unos unas este esta esto ese esa eso hay tengo tiene tenes puedo podes puede hago hace hacer donde cuando cual cuales mis mas sin sobre ahi aca algo todo todos muy pero porque cuanto cuanta quiero necesito favor hola netto app".split(" "));
+const VACIAS=new Set("que como para con por los las del una uno unos unas este esta esto ese esa eso hay tengo tiene tenes puedo podes puede hago hace hacer donde cuando cual cuales mis mas sin sobre ahi aca algo todo todos muy pero porque cuanto cuanta quiero necesito favor hola netto app veo ver mes ano dia hoy".split(" "));
+/* Preguntas por los números del comercio ("¿cómo vengo?", "¿cuánto me deben?"): esas las contestan los números, no el manual */
+const NUMEROS=/\b(como (vengo|vine|me fue|me va|estoy|ando|cerre)|cuanto|cuanta|cuantos|cuantas|quien me debe|quienes me deben|que vence|que vendi)\b/;
 /* Palabras que dicen "quiero saber cómo se usa": con estas, el manual gana a los números */
 const INTENCION=/\b(como|donde|se puede|puedo|hago|hacer|para que|que es|que significa|sirve|no puedo|no me deja|no veo|no aparece|no encuentro|error|ayuda|explica|paso a paso|funciona|manual|tutorial|ensen)/;
 /* Sinónimos: cada palabra de la pregunta suma también la de su grupo */
@@ -185,8 +187,10 @@ function buscar(t){
   const Q=expandir(pals(t));if(!Q.length)return null;
   let mejor=null,pts=0;IDX.forEach(x=>{const s=puntaje(Q,x);if(s>pts){pts=s;mejor=x.e}});
   if(!mejor||pts<3)return null;
-  const intencion=INTENCION.test(q);
-  return{txt:mejor.r,sug:mejor.s,tema:mejor.t,pts,directa:intencion||pts>=6}}
+  /* directa: la pregunta es claramente "cómo se usa" y coincide bien → el manual contesta antes que los números.
+     Si no es directa, el chat la usa solo si nada más sirvió y el puntaje es alto (fuerte). */
+  const intencion=INTENCION.test(q)&&!NUMEROS.test(q);
+  return{txt:mejor.r,sug:mejor.s,tema:mejor.t,pts,directa:(intencion&&pts>=4)||pts>=9,fuerte:pts>=5}}
 const API={MANUAL,buscar,version:"2026-12-21"};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;
 if(raiz)raiz.nettoManual=API;
