@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.4">
+<meta name="netto-version" content="2026-12-22.5">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -2002,19 +2002,30 @@ function abrir(si){
 function burbuja(txt,quien,extra){const m=document.createElement("div");m.className="nc-m "+quien+(extra?" "+extra:"");m.textContent=txt;const c=$("ncMsgs");c.appendChild(m);c.scrollTop=c.scrollHeight;return m}
 function sugerir(l){botones(l.map(x=>[x,()=>preguntar(x)]))}
 function botones(L){const s=$("ncSug");s.innerHTML=L.map(x=>'<button type="button">'+esc(x[0])+'</button>').join("");s.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{s.innerHTML="";L[i][1]()})}
-function decir(txt,extra){const m=burbuja(txt,"a",extra);charlaGuardar("a",txt);return m}
+/* Efecto de tipeo: el texto aparece de a poco, como si lo escribiera. Se saltea con «reducir movimiento» y en las pruebas. */
+const sinTipeo=()=>window.__sinTipeo||/jsdom/i.test(navigator.userAgent||"")||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+function decir(txt,extra){const m=burbuja(txt,"a",extra);charlaGuardar("a",txt);
+  if(!sinTipeo()&&txt.length>12&&txt.length<900){const pal=txt.split(/(\s+)/),paso=Math.max(1,Math.ceil(pal.length/45));let i=0;m.textContent="";
+    const c=$("ncMsgs"),f=()=>{i=Math.min(pal.length,i+paso);m.textContent=pal.slice(0,i).join("");c.scrollTop=c.scrollHeight;if(i<pal.length)setTimeout(f,22)};f()}
+  return m}
+const momento=()=>{const h=new Date().getHours();return h>=5&&h<13?"¡Buen día":h>=13&&h<20?"¡Buenas tardes":"¡Buenas noches"};
 function saludo(){
-  const nom=(chatP.dueno||"").split(" ")[0];
-  burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+". ¿En qué te ayudo?","a")}
+  const nom=nombre1(),dia=lineaDelDia();
+  burbuja(momento()+(nom?", "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+"."+(dia?" "+dia+" ¿Querés que lo veamos?":" ¿En qué te ayudo?"),"a");
+  if(dia){MEM.oferta="¿Qué tengo para hoy?";sugerir(["¿Qué tengo para hoy?","¿Cómo vengo este mes?"])}}
 /* Al abrir: si hay charla de los últimos 7 días en este teléfono, se muestra; si no, el saludo */
 function abrirCharla(){const h=charlaLeer();if(!h.length){saludo();return}
   h.forEach(x=>burbuja(x.t,x.q==="u"?"u":"a","viejo"));
   const s=document.createElement("div");s.className="nc-sep";s.textContent="Hoy";$("ncMsgs").appendChild(s);
-  const nom=(chatP.dueno||"").split(" ")[0];burbuja("¡Hola de nuevo"+(nom?" "+nom:"")+"! ¿Seguimos?","a")}
+  const nom=nombre1(),dia=lineaDelDia();burbuja("¡Hola de nuevo"+(nom?", "+nom:"")+"!"+(dia?" "+dia:" ¿Seguimos?"),"a");if(dia){MEM.oferta="¿Qué tengo para hoy?";sugerir(["¿Qué tengo para hoy?"])}}
 async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
 async function preguntar(t,opc){
   opc=opc||{};burbuja(t,"u");charlaGuardar("u",t);$("ncSug").innerHTML="";const esp=burbuja("Escribiendo…","a","esc");
   await new Promise(r=>setTimeout(r,250));if(!baseLeida)await cargarBase();if(!MEM.leida)await memCargar();
+  MEM.previa=MEM.actual;MEM.actual=t;const of=MEM.oferta;MEM.oferta=null;if(!opc.forzar&&of&&!("oferta" in opc))opc.oferta=of;
+  /* Dos preguntas en un mensaje: si entiende cada una, contesta las dos */
+  const partes=!opc.forzar&&partirPreguntas(N(t).replace(/[¿?¡!]+/g," ").replace(/\s+/g," ").trim());
+  if(partes){try{const rs=[];for(const p of partes)rs.push(await responder(p,{sinSocios:true}));if(rs.every(x=>x&&x.id&&x.txt&&!x.card&&!x.opciones)){esp.remove();rs.forEach((x,i)=>{if(i<rs.length-1){x=Object.assign({},x,{sug:null,via:""})}pintar(x)});return}}catch(e){}}
   let r;try{r=await responder(t,opc)}catch(e){console.error(e);r={txt:"Tuve un problema para leer tus datos. Probá de nuevo en un rato."}}
   esp.remove();pintar(r)}
 const chipDe=id=>{const I=window.NettoCerebro&&window.NettoCerebro.ID[id];return I?I.chip:id};
@@ -2023,6 +2034,7 @@ function pintar(r){
   if(r.card){r.card.fraseOrig=r.card.fraseOrig||"";tarjeta(r.card);return}
   if(r.memoria){vistaMemoria();return}
   if(r.txt)decir(r.txt);
+  MEM.oferta=r.oferta!==undefined?r.oferta:(r.sug&&r.sug.length&&/\?\s*$/.test(r.txt||"")?r.sug[0]:null);
   if(r.opciones){const L=r.opciones.map(id=>[chipDe(id),async()=>{burbuja(chipDe(id),"u");charlaGuardar("u",chipDe(id));
       const ok=await memAprender("Ejemplo",r.frase,id);const rr=await responder(r.frase,{forzar:id,q:r.frase,ent:r.ent});pintar(rr);
       if(ok===true)decir("Anotado: la próxima vez que me digas «"+r.frase+"» ya sé que es eso.","nota")}]);
@@ -2323,7 +2335,7 @@ function respIntent(id,q,o){
   const noMod=parte=>({txt:"Tu usuario no tiene habilitada la parte de "+parte+". Si la necesitás, pedíselo al dueño del comercio."});
   const P=periodoDe(q),ID=window.NettoCerebro?window.NettoCerebro.ID:{};
   switch(id){
-  case"saludo":return{txt:"¡Hola! ¿En qué te ayudo?",sug:["¿Cómo vengo este mes?","¿Cuánto me deben?","¿Qué tengo para hoy?"]};
+  case"saludo":{const nom=nombre1(),dia=lineaDelDia();return{txt:unoDe(["¡Hola","¡Hola, hola","¡Buenas"])+(nom?", "+nom:"")+"! "+(dia?dia+" ¿Lo vemos?":unoDe(["¿En qué te ayudo?","¿Qué necesitás?","Contame, ¿qué querés saber?"])),sug:["¿Qué tengo para hoy?","¿Cómo vengo este mes?","¿Cuánto me deben?"],oferta:dia?"¿Qué tengo para hoy?":null}}
   case"gracias":return{txt:["¡De nada! Acá estoy cuando me necesites.","¡Un gusto! Cualquier cosa, escribime.","¡De nada! 🙌"][Math.floor(Math.random()*3)]};
   case"chau":return{txt:"¡Chau! Cuando quieras seguimos."};
   case"quien":return{txt:"Soy Netto, el asistente de "+(chatP?chatP.comercio:"tu comercio")+". Leo tu planilla para responderte con tus números reales y anoto lo que me contás (siempre con tu confirmación). No soy una persona: lo que no sé se lo paso a un socio de Netto."};
@@ -2444,15 +2456,162 @@ async function consultarIA(t){
   if(r.intencion&&C.ID[r.intencion]&&r.intencion!=="consulta")return{intencion:r.intencion,periodo:String(r.periodo||"").slice(0,40),entidad:String(r.entidad||"").slice(0,80)};
   return null}
 
+/* ===== Charla natural: que se sienta como hablar con alguien =====
+   Respuestas variadas, charla casual, cuentas (porcentajes, IVA, sumas), fecha y hora, empatía,
+   «sí»/«no» a lo que el chat acaba de ofrecer, y dos preguntas en un mismo mensaje. Nada de esto usa IA paga
+   ni ejecuta lo que escribe el cliente: las cuentas se hacen con un lector propio que solo acepta números y + - × ÷ ( ). */
+const unoDe=l=>l[Math.floor(Math.random()*l.length)];
+const nombre1=()=>{const n=String((chatP&&chatP.dueno)||"").trim().split(/\s+/)[0]||"";return n?n.charAt(0).toUpperCase()+n.slice(1).toLowerCase():""};
+/* Lo importante del día, en una línea (para el saludo) */
+function lineaDelDia(){
+  try{const X=window.nettoDatos&&window.nettoDatos();if(!X||!X.listo)return"";const M=X.M,TB=window.nettoTablero,mod=k=>!TB||TB.mod(k),sinNum=TB&&TB.sinNumeros(),L=[];
+    if(mod("pagos")&&!sinNum){const v=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&X.days(v.d)<=1);const venc=v.filter(x=>X.days(x.d)<0).length,hoy=v.length-venc;
+      if(venc)L.push(venc+(venc===1?" pago vencido":" pagos vencidos"));if(hoy)L.push(hoy+(hoy===1?" pago que vence hoy o mañana":" pagos que vencen hoy o mañana"))}
+    if(mod("trabajos")){const e=M.jobs.filter(j=>j.ent&&!["Entregado","Cancelado"].includes(j.est)&&X.days(j.ent)>=0&&X.days(j.ent)<=1).length;if(e)L.push(e+(e===1?" entrega para hoy o mañana":" entregas para hoy o mañana"));
+      const a=M.jobs.filter(j=>j.atr).length;if(a)L.push(a+(a===1?" trabajo atrasado":" trabajos atrasados"))}
+    return L.length?"Te cuento rápido: tenés "+(L.length>1?L.slice(0,-1).join(", ")+" y "+L[L.length-1]:L[0])+".":""}catch(e){return""}}
+/* Lector de cuentas: números, + - * / ( ). Sin eval. */
+function cuenta(expr){
+  const tk=expr.match(/\d+(?:\.\d+)?|[-+*/()]/g);if(!tk||tk.join("")!==expr.replace(/\s+/g,""))return null;let i=0;
+  const prim=()=>{const t=tk[i++];if(t==="("){const v=suma();if(tk[i++]!==")")throw 0;return v}if(t==="-")return-prim();if(t==="+")return prim();const n=parseFloat(t);if(isNaN(n))throw 0;return n};
+  const prod=()=>{let v=prim();while(tk[i]==="*"||tk[i]==="/"){const o=tk[i++],w=prim();if(o==="/"&&w===0)throw 0;v=o==="*"?v*w:v/w}return v};
+  const suma=()=>{let v=prod();while(tk[i]==="+"||tk[i]==="-"){const o=tk[i++],w=prod();v=o==="+"?v+w:v-w}return v};
+  try{const v=suma();return i===tk.length&&isFinite(v)?v:null}catch(e){return null}}
+/* "1.500,50" → 1500.5 ; "50 mil" → 50000 */
+const numAR=s=>{s=String(s).trim();let m=1;const u=s.match(/\s*(millones|millon|mil|k|lucas?)$/);if(u){m=/^millon/.test(u[1])?1e6:1e3;s=s.slice(0,u.index)}
+  s=s.replace(/\$/g,"").trim();if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(",",".");const n=parseFloat(s);return isNaN(n)?null:n*m};
+const fmtN=n=>(Math.round(n*100)/100).toLocaleString("es-AR",{maximumFractionDigits:2});
+const NUMRX="\\$?\\s*\\d[\\d.,]*(?:\\s*(?:millones|millon|mil|k|lucas?))?";
+function cuentasRapidas(q){
+  let m;
+  /* IVA: "el iva de 100 mil", "100 mil más iva", "sacale el iva a 121000", "neto de 121000" */
+  const tasa=/\b10[,.]5\b/.test(q)?10.5:/\b27\b/.test(q)?27:21;
+  if((m=q.match(new RegExp("\\b(?:sacale|sacar|quitale|quitar|descontale|sin)\\s+(?:el\\s+)?iva\\s+(?:a|de)?\\s*("+NUMRX+")"))||q.match(new RegExp("\\bneto\\s+(?:de|sin iva de)\\s*("+NUMRX+")")))){const x=numAR(m[1]);if(x!=null){const n=x/(1+tasa/100);return{txt:"Sin IVA ("+fmtN(tasa)+"%), "+pesos2(x)+" son "+pesos2(n)+" netos; el IVA es "+pesos2(x-n)+"."}}}
+  if((m=q.match(new RegExp("\\biva\\s+(?:de|a|sobre)\\s*("+NUMRX+")"))||q.match(new RegExp("("+NUMRX+")\\s*(?:mas|\\+|con)\\s*(?:el\\s+)?iva\\b")))){const x=numAR(m[1]);if(x!=null){const i=x*tasa/100;return{txt:"El IVA ("+fmtN(tasa)+"%) de "+pesos2(x)+" es "+pesos2(i)+". Con IVA queda en "+pesos2(x+i)+"."}}}
+  /* Porcentaje: "15% de 200 mil", "el 10 por ciento de 50000" */
+  if((m=q.match(new RegExp("(\\d+(?:[.,]\\d+)?)\\s*(?:%|por ciento)\\s*(?:de|sobre)\\s*("+NUMRX+")")))){const p=parseFloat(m[1].replace(",",".")),x=numAR(m[2]);if(x!=null)return{txt:"El "+fmtN(p)+"% de "+pesos2(x)+" es "+pesos2(x*p/100)+"."}}
+  /* "aumentale 10% a 5000", "descontale 15% a 8000" */
+  if((m=q.match(new RegExp("\\b(aumenta|aumentale|subile|sumale|descontale|descuenta|bajale|restale)\\s+(?:un\\s+)?(\\d+(?:[.,]\\d+)?)\\s*%\\s*(?:a|al)?\\s*("+NUMRX+")")))){const p=parseFloat(m[2].replace(",",".")),x=numAR(m[3]),mas=/aument|subi|suma/.test(m[1]);if(x!=null){const r=x*(1+(mas?p:-p)/100);return{txt:(mas?"Con un aumento":"Con un descuento")+" del "+fmtN(p)+"%, "+pesos2(x)+" queda en "+pesos2(r)+" ("+(mas?"+":"-")+pesos2(Math.abs(r-x))+")."}}}
+  /* Cuenta: "cuanto es 1500 x 3 + 200", "calculame 120000 / 4" */
+  if((m=q.match(/^(?:cuanto (?:es|da|son)|calcula(?:me)?|hace(?:me)? la cuenta|sumame|suma)\s+(.+)$/))){
+    let e=" "+m[1]+" ";e=e.replace(new RegExp(NUMRX,"g"),x=>{const n=numAR(x);return n==null?x:" "+n+" "}).replace(/\bmas\b/g,"+").replace(/\bmenos\b/g,"-").replace(/\b(?:por|x|multiplicado por)\b/g,"*").replace(/\bdividido(?: (?:en|por))?\b/g,"/").replace(/\by\b/g,"+").replace(/\bpesos\b/g," ");
+    e=e.replace(/\s+/g," ").trim();if(/[a-z]/.test(e))return null;const v=cuenta(e);if(v!=null)return{txt:e.replace(/\*/g,"×").replace(/\//g,"÷")+" = "+fmtN(v)}}
+  return null}
+const pesos2=n=>"$"+(Math.round(n*100)/100).toLocaleString("es-AR",{minimumFractionDigits:Math.round(n*100)%100?2:0,maximumFractionDigits:2});
+/* Fecha y hora */
+function fechaHora(q){const d=new Date(),dia=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][d.getDay()],mes=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][d.getMonth()];
+  if(/^(que hora es|que hora tenes|me decis la hora|hora)$/.test(q))return{txt:"Son las "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+"."};
+  if(/^(que (dia|fecha) es( hoy)?|que dia estamos|a que (dia|fecha) estamos|que fecha tenemos|hoy que dia es|en que mes estamos)$/.test(q))return{txt:"Hoy es "+dia+" "+d.getDate()+" de "+mes+" de "+d.getFullYear()+"."};
+  if(/^cuantos dias (faltan|quedan) (para|hasta) (el )?fin de mes$/.test(q)){const f=new Date(d.getFullYear(),d.getMonth()+1,0);const n=f.getDate()-d.getDate();return{txt:n?"Faltan "+n+(n===1?" día":" días")+" para fin de mes (el "+f.getDate()+" de "+mes+").":"Hoy es fin de mes."}}
+  return null}
+/* Charla casual y emociones */
+function charla(q){
+  if(/\b(me quiero (matar|morir)|no quiero vivir|quitarme la vida|suicid)/.test(q))return{txt:"Lamento mucho que estés pasando por algo así, y no tenés que atravesarlo en soledad. Podés hablar ya mismo con alguien que te escucha: el Centro de Asistencia al Suicida atiende las 24 horas al 135 (gratis desde CABA y Gran Buenos Aires) o al 0800 345 1435 desde todo el país. Si estás en peligro ahora, llamá al 911. Acá sigo, si querés contarme cómo estás."};
+  if(/\b(estoy|ando|me siento|estamos)\s+(muy\s+|re\s+|bastante\s+|medio\s+|un poco\s+)?(preocupad|mal\b|cansad|estresad|angustiad|triste|podrid|desbordad|ahogad|quemad|desesperad|perdid)|\bno me alcanza\b(?!.*\bpagar)|\bno se que hacer\b|\bme va (muy )?mal\b|\btengo miedo\b|\bno doy mas\b|\bestoy en rojo\b|\bme estoy fundiendo\b/.test(q))
+    return{txt:unoDe(["Te entiendo, son momentos pesados y es normal sentirse así.","Uf, te entiendo. Llevar un negocio cansa, y más cuando los números no acompañan."])+" Si querés, lo miramos juntos con tus números: qué entró, qué salió y qué te deben, y vemos por dónde arrancar. Vamos de a un paso.",sug:["¿Cómo vengo este mes?","¿Cuánto me deben?","Dame un consejo"],oferta:"¿Cómo vengo este mes?"};
+  if(/^(y )?(como (estas|andas|te va|te trata la vida)|todo bien|que tal)( netto| che| vos)?$/.test(q))return{oferta:"¿Qué tengo para hoy?",txt:unoDe(["¡Todo bien por acá, gracias por preguntar!","¡Bien! Listo para darte una mano.","¡Muy bien! Acá con tus números al día."])+" ¿Vos cómo venís? Si querés te cuento cómo viene el día.",sug:["¿Qué tengo para hoy?","¿Cómo vengo este mes?"]};
+  if(/^(estas ahi|hay alguien|me escuchas|me lees|seguis ahi|netto|netto\?|estas)$/.test(q))return{txt:unoDe(["Acá estoy 👋 ¿Qué necesitás?","¡Presente! Contame."])};
+  if(/^(ok|oka|okey|okis|dale|listo|bueno|buenisimo|perfecto|entendido|ya esta|de una|va|vale|👍|ok dale|bueno dale|genial|si|sii|si dale|claro)$/.test(q))return{txt:unoDe(["👍","Dale. ¿Algo más?","Listo. Cualquier cosa, acá estoy."])};
+  if(/\b(sos (un |una )?(genio|capo|crack|groso|lo mas|idolo|maquina|bueno|buena|re util|un sol)|te (amo|quiero|adoro)|que bueno que sos|me encantas|buenisimo netto)\b/.test(q))return{txt:unoDe(["¡Gracias! Me alegra serte útil. 😊","¡Qué lindo leer eso! Seguimos.","¡Gracias! Para eso estoy."])};
+  if(/\b(inutil|no servis|sos (un |una )?(tarado|boludo|pelotudo|idiota|tonto|bot de mierda|desastre)|bot de mierda|no entendes nada|sos malisimo|no servis para nada|no sirve para nada este chat)\b/.test(q))return{txt:"Perdón, todavía estoy aprendiendo y se ve que esta vez no te entendí. Decime qué necesitabas con otras palabras, o «no, eso no» si te contesté algo equivocado, y lo corrijo."};
+  if(/^(contame|decime|tirame) un chiste|^(un )?chiste$/.test(q))return{txt:unoDe(["¿Por qué el contador no juega a las escondidas? Porque siempre lo encuentran en el balance. 🥁","Le pregunto al cliente: «¿Me pagás hoy?». Me dice: «Sí, sí, mañana». 😅","Mi planilla y yo tenemos una relación seria: ella guarda todo y yo le cuento todo."])};
+  if(/^(quien te (hizo|creo|programo|invento)|quien es tu (creador|dueno)|de donde salis)$/.test(q))return{txt:"Me hicieron los socios de Netto, un equipo de contadores, para ayudarte con los números de tu comercio. Leo tu planilla, te respondo con tus datos y anoto lo que me contás."};
+  if(/^(que haces|que estas haciendo|en que andas)$/.test(q))return{txt:"Acá, mirando tus números por si necesitás algo. ¿Te cuento cómo viene el día?",sug:["¿Qué tengo para hoy?"],oferta:"¿Qué tengo para hoy?"};
+  if(/^(perdon|disculpa|perdona|sorry|uy perdon)$/.test(q))return{txt:"¡No pasa nada! Seguimos."};
+  if(/^(jaja|jajaja+|jeje|jaj|xd|lol|😂|🤣)+$/.test(q.replace(/\s/g,"")))return{txt:unoDe(["😄","¡Ja! ¿Seguimos con algo?"])};
+  if(/^(sos (una |un )?(ia|inteligencia artificial|chatgpt|chat gpt|humano|persona|robot|bot|maquina)|sos real|hay alguien real|estoy hablando con (una persona|un robot|una maquina|alguien))\b/.test(q))return Object.assign(respIntent("quien",q,{}),{id:"quien"});
+  return null}
+/* Dos preguntas en un mensaje: «¿cuánto me deben y qué vence esta semana?» */
+function partirPreguntas(q){
+  const p=q.split(/\s*(?:,|;|\by tambien\b|\by ademas\b|\by\b)\s+(?=(?:que|cuanto|cuanta|cuantos|cuantas|como|quien|quienes|cuando|cual|cuales|donde)\b)/);
+  return p.length>=2&&p.length<=3&&p.every(x=>x.split(" ").length>=2)?p:null}
+/* Conceptos de negocio e impuestos explicados en general (sin cifras que cambian). Para el caso puntual, un socio. */
+const SABER=[
+ [/\bmonotribut/,"El monotributo es un régimen simplificado para pequeños contribuyentes: pagás una cuota fija por mes que incluye el impuesto, la jubilación y la obra social, según la categoría que te toca por lo que facturás en el año, la superficie del local y otros topes. Facturás con factura C y no cobrás IVA aparte.",true],
+ [/\bresponsable inscript|\binscripto en iva\b|\bregimen general\b/,"Responsable inscripto es quien está en el régimen general: cobra IVA en sus ventas (factura A o B), descuenta el IVA de sus compras y paga la diferencia todos los meses. También paga ganancias por su resultado del año.",true],
+ [/\bdebito fiscal\b|\bcredito fiscal\b/,"El débito fiscal es el IVA que cobrás en tus ventas; el crédito fiscal, el IVA que pagaste en tus compras. Si sos responsable inscripto, cada mes pagás débito menos crédito; si el crédito es mayor, te queda saldo a favor para el mes siguiente.",true],
+ [/\biva\b/,"El IVA es el impuesto al valor agregado: en general es el 21% (10,5% en algunos productos). El responsable inscripto lo cobra en sus ventas, descuenta el que pagó en sus compras y paga la diferencia cada mes. El monotributista no lo cobra aparte. Si querés, te calculo el IVA de un importe: «el IVA de 100 mil».",true],
+ [/\bingresos brutos\b|\biibb\b/,"Ingresos brutos es un impuesto provincial que se paga sobre lo que facturás (no sobre la ganancia). La alícuota depende de la provincia y la actividad; si vendés en varias provincias, se reparte por convenio multilateral.",true],
+ [/\bconvenio multilateral\b/,"El convenio multilateral es la forma de pagar ingresos brutos cuando vendés en más de una provincia: lo que facturás se reparte entre ellas según dónde vendés y dónde tenés gastos.",true],
+ [/\bfactura (a|b|c|m|e)\b|\btipos? de factura\b/,"La factura A la emite un responsable inscripto a otro responsable inscripto (el IVA va discriminado). La B, un responsable inscripto a un consumidor final o a un monotributista. La C la emiten los monotributistas. La E es para exportaciones.",true],
+ [/\bnota de credito\b/,"La nota de crédito anula total o parcialmente una factura ya hecha: por una devolución, un descuento o un error. La nota de débito, al revés, suma un importe a una factura.",true],
+ [/\bcuit\b|\bcuil\b/,"El CUIT es tu número de identificación tributaria (para facturar y pagar impuestos); el CUIL es el de los trabajadores. Los dos tienen 11 dígitos.",false],
+ [/\barca\b|\bafip\b/,"ARCA es el organismo nacional que cobra los impuestos (antes se llamaba AFIP). Ahí se factura, se presentan declaraciones y se paga el monotributo, el IVA o ganancias.",true],
+ [/\bcae\b/,"El CAE es el código que da ARCA a cada factura electrónica: si una factura no tiene CAE, no es válida.",false],
+ [/\bpercepcion|\bretencion/,"Una retención o percepción es un adelanto de impuesto que te descuenta (o te cobra) otra empresa o un banco cuando le vendés o le comprás. Después se descuenta de lo que tenés que pagar de ese impuesto, así que conviene no perder los comprobantes.",true],
+ [/\bganancias\b/,"El impuesto a las ganancias se paga por el resultado del año (lo que ganaste después de gastos), no por lo que facturás. Lo pagan los responsables inscriptos y las sociedades; el monotributo ya lo incluye en la cuota.",true],
+ [/\bautonomos?\b/,"Autónomos es el aporte jubilatorio mensual de quien trabaja por su cuenta y es responsable inscripto. El monotributista no lo paga aparte porque ya viene en la cuota.",true],
+ [/\bflujo de (caja|fondos)\b|\bcash ?flow\b/,"El flujo de caja es la plata que entra y sale en cada momento. Sirve para saber si vas a tener efectivo para pagar a tiempo, aunque en el papel estés ganando. Te puedo decir cómo viene: «¿cómo vengo este mes?».",false],
+ [/\bmargen\b|\bmarkup\b|\bmark ?up\b/,"El margen es cuánto te queda de cada venta después de pagar lo que te costó, en porcentaje del precio. El markup es lo que le sumás al costo para llegar al precio: un 50% de markup da un 33% de margen. Te digo tu margen del mes con «¿cuánto gané este mes?».",false],
+ [/\bpunto de equilibrio\b/,"El punto de equilibrio es lo que tenés que vender para cubrir todos los gastos fijos, sin ganar ni perder. Se calcula como gastos fijos dividido el margen de cada venta (en porcentaje): con $500.000 de fijos y 40% de margen, necesitás vender $1.250.000.",false],
+ [/\bcostos? fijos?\b|\bcostos? variables?\b|\bgastos? fijos?\b/,"Los costos fijos los pagás vendas o no (alquiler, sueldos, internet). Los variables suben con cada venta (materiales, comisiones, envíos). Separarlos te deja calcular el punto de equilibrio y fijar precios.",false],
+ [/\bcapital de trabajo\b/,"El capital de trabajo es la plata que necesitás para funcionar mientras esperás cobrar: comprar materiales, pagar sueldos y gastos antes de que entren las ventas.",false],
+ [/\bticket promedio\b/,"El ticket promedio es lo que cobrás en promedio por venta o trabajo: total vendido dividido la cantidad de ventas. Te digo el tuyo con «¿cuánto me deja cada trabajo?».",false],
+ [/\bamortizacion\b/,"La amortización reparte el costo de algo que dura varios años (una máquina, una compu) entre esos años, para que el gasto no caiga todo en un mes.",true],
+ [/\bliquidez\b/,"La liquidez es la capacidad de pagar lo que vence pronto con la plata que tenés o vas a cobrar enseguida.",false],
+ [/\becheq\b|\bcheque diferido\b|\bcheque de pago diferido\b/,"El cheque de pago diferido (o echeq, el electrónico) se puede cobrar recién desde la fecha que dice. Sirve para dar o recibir plazo, pero si lo descontás antes en el banco te cobran intereses.",false],
+ [/\bconciliacion\b/,"Conciliar es comparar lo que anotaste con lo que dice el banco o Mercado Pago, para encontrar movimientos que faltan o están mal.",false],
+ [/\bpresupuesto\b/,"Un presupuesto es lo que esperás vender y gastar en un período. Comparar lo real contra el presupuesto te avisa a tiempo si algo se desvía.",false],
+ [/\bstock\b|\binventario\b/,"El stock o inventario es la mercadería y los materiales que tenés guardados. Tenerlo controlado evita quedarte sin lo que más vendés o tener plata inmovilizada en lo que no sale.",false],
+ [/\binflacion\b/,"Con inflación, los precios que cobrás pierden valor si no los actualizás. Conviene revisar costos y precios seguido y no dar plazos largos sin ajuste.",false]];
+function saber(q){
+  const pide=/\b(que es|que son|que significa|que quiere decir|explica(me)?|me explicas|como funciona|en que consiste|diferencia entre|que diferencia|para que sirve|como se calcula|como calculo|que es eso de|definicion|hablame de|contame de|contame sobre)\b/.test(q)||q.split(" ").length<=4;
+  if(!pide)return null;
+  /* Lo de su caso ("¿qué categoría me corresponde?", "¿cuánto pago de…?") va al socio */
+  if(/\b(me corresponde|tengo que pagar|cuanto pago|me conviene|deberia|mi categoria|en mi caso|yo|me queda|mi|mis|cual fue|cuanto|cuanta|tengo|tuve|este mes|esta semana|como saco|como hago|cuando|vence|vencimiento|pago|pagar|social)\b/.test(q))return null;
+  for(const [rx,txt,imp] of SABER)if(rx.test(q))return{txt:txt+(imp?"\n\nEsto es en general: para tu caso puntual, consultalo con un socio de Netto.":""),sug:imp?["Consultar a un socio","¿Qué podés hacer?"]:["¿Cómo vengo este mes?"],oferta:null};
+  return null}
+/* Preguntas de análisis: «¿me alcanza para pagar lo que debo?», «si me pagan todo, ¿cuánto tendría?» */
+function analisis(q){
+  const X=window.nettoDatos&&window.nettoDatos();if(!X||!X.listo)return null;const M=X.M,fmt=X.fmt,TB=window.nettoTablero,mod=k=>!TB||TB.mod(k);if(TB&&TB.sinNumeros())return null;
+  const caja=M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:c.tipo==="Egreso"?-c.imp:0),0),deb=M.ven.filter(v=>v.est==="Pendiente").reduce((a,v)=>a+v.monto,0),meDeben=M.jobs.reduce((a,j)=>a+(j.saldo>0?j.saldo:0),0);
+  if(/\b(me alcanza|alcanza|llego|me da|puedo)\b.*\b(pagar|cubrir|deudas?|debo|vencimientos?|pagos?)\b/.test(q)&&mod("plata")&&mod("pagos")){
+    if(!deb)return{txt:"No tenés pagos pendientes cargados, así que por ahora no hay nada que cubrir. En caja tenés "+fmt(caja)+" según lo anotado."};
+    const f=caja-deb;
+    return{txt:f>=0?"Sí: según lo anotado tenés "+fmt(caja)+" en caja y debés "+fmt(deb)+", así que te quedarían "+fmt(f)+" después de pagar todo.":"Con lo que hay en caja no alcanza: tenés "+fmt(caja)+" y debés "+fmt(deb)+" (faltan "+fmt(-f)+")."+(meDeben?" Si cobrás lo que te deben ("+fmt(meDeben)+"), "+(f+meDeben>=0?"te alcanza y sobran "+fmt(f+meDeben)+".":"todavía faltarían "+fmt(-(f+meDeben))+"."):""),sug:["¿Qué vence esta semana?","¿Cuánto me deben?"]}}
+  if(/\bsi (me pagan|cobro|me pagaran|me pagasen)\b.*\b(todo|lo que me deben)\b|\bcuanto tendria\b/.test(q)&&mod("plata")&&mod("trabajos"))
+    return{txt:"Si cobrás todo lo que te deben ("+fmt(meDeben)+"), tendrías "+fmt(caja+meDeben)+" en caja"+(deb?", y después de pagar lo que debés ("+fmt(deb)+") te quedarían "+fmt(caja+meDeben-deb)+".":"."),sug:["¿Cuánto me deben?","¿Cuánto debo?"]};
+  if(/\bcuanto me queda(ria)? si pago (todo|lo que debo)\b|\bsi pago todo\b/.test(q)&&mod("plata")&&mod("pagos"))
+    return{txt:"Si pagás todo lo pendiente ("+fmt(deb)+"), te quedarían "+fmt(caja-deb)+" en caja según lo anotado.",sug:["¿Qué vence esta semana?"]};
+  return null}
+/* Preguntas que no tienen que ver con el comercio */
+const NEGOCIO=/\b(plata|guita|pag|cobr|client|vend|vent|gast|compr|factur|impuest|trabaj|pedid|negoci|comerci|local|preci|stock|caja|deud|deb|venc|ganan|perd|proveed|sueld|emplead|banc|mercado ?pago|transfer|efectiv|tarjet|cuenta|netto|app\b|planilla|tablero|excel|anot|seccion|boton|alquiler|luz\b|agua\b|gas\b|internet|iva\b|monotribut|arca\b|afip|recibo|presupuest|cheque|plazo|cuota|interes|precio|margen|costo)/;
+const TEMAS_FUERA=/\b(clima|lluvia|llueve|pronostico|temperatura|futbol|partido|gano|campeonato|mundial|boca|river|receta|cocinar|pelicula|serie|musica|cancion|capital de|presidente|elecciones|horoscopo|signo|noticias|chiste verde|novia|novio|amor|dios|religion|politica)\b/;
+function fueraDeTema(q,C,nombres){if(TEMAS_FUERA.test(q)&&!/\b(plata|pag|cobr|vend|venta|gast|caja|client|precio)/.test(q))return true;if(NEGOCIO.test(q))return false;if(C&&C.cobertura(q,nombres)>.34)return false;return q.split(" ").length>=2&&C&&C.contenido(q)>0}
+const FUERA=[{txt:"De eso no sé: yo me ocupo de los números y los pendientes de tu comercio. ¿Querés que te cuente cómo viene el mes?",oferta:"¿Cómo vengo este mes?"},
+ {txt:"Ahí no te puedo ayudar, lo mío son las cuentas de tu comercio. ¿Te digo qué tenés para hoy?",oferta:"¿Qué tengo para hoy?"},
+ {txt:"Eso se me escapa 😅. Lo que sí sé es todo lo de tu negocio: ventas, gastos, deudas y pendientes. ¿Miramos cómo viene el mes?",oferta:"¿Cómo vengo este mes?"}];
+
+/* Preguntas de «¿cómo hago para…?»: un consejo práctico y, si se puede, con sus propios números */
+function conDatos(id,q){try{const r=respIntent(id,q||"",{});if(!r||!r.txt||/Todavía no pude leer|no tiene habilitada|no tiene permiso/.test(r.txt))return"";return"\n\nCon tus números: "+r.txt.split("\n").slice(0,4).join("\n")}catch(e){return""}}
+const CONSEJOS=[
+ [/\b(vender mas|aumentar (las )?ventas|mas ventas|conseguir (mas )?clientes|mas clientes|atraer clientes|crecer|hacer crecer|que hago para vender|no vendo|vendo poco|bajaron las ventas|ganar mas( plata)?|facturar mas)\b/,q=>({txt:"Para vender más, lo que suele funcionar primero:\n• Volver a escribirles a los clientes que ya te compraron (es lo más barato).\n• Pedirles a tus mejores clientes que te recomienden.\n• Mostrar tus trabajos terminados en WhatsApp o redes con el precio o un «consultame».\n• Responder rápido: el que contesta primero suele vender."+conDatos("mejores",q),sug:["¿Quiénes son mis mejores clientes?","¿Qué vendí más?"]})],
+ [/\b(como (le )?cobro|como (hago para )?cobrar(le)?|no me paga|no me pagan|me deben hace|moroso|cliente que no paga|que hago si no me paga|reclamar(le)? (un )?pago|como reclamo)\b/,q=>({txt:"Para cobrar sin pelearte:\n• Mandale un mensaje amable con el importe y el trabajo, y una fecha concreta («¿me lo podés pasar el viernes?»).\n• Ofrecele pagar en partes si le cuesta.\n• Si no responde, repetí a los pocos días y, para trabajos nuevos, pedí una seña antes de empezar.\nDesde Trabajos le podés mandar el recordatorio por WhatsApp con un toque."+conDatos("deben",q),sug:["¿Cuánto me deben?","¿Qué trabajos tengo en curso?"]})],
+ [/\b(subo (los )?precios|subir (los )?precios|aumentar (los )?precios|aumento (los )?precios|cuanto (aumento|subo|cobro)|como (pongo|calculo|armo|defino) (el |los |un )?precios?|que precio (le )?pongo|estoy cobrando poco|cobro barato|actualizar precios)\b/,q=>({txt:"Para poner precio: sumá lo que te cuesta cada trabajo (materiales, tu tiempo y una parte de los gastos fijos) y agregale el margen que querés ganar. Si tus costos subieron y no actualizaste, conviene subir, avisando con anticipación a los clientes de siempre."+conDatos("ganancia",q),sug:["¿Cuánto gané este mes?","¿Cuánto me deja cada trabajo?"]})],
+ [/\b(ahorrar|ahorro|bajar (los )?gastos|gastar menos|reducir (los )?gastos|recortar|achicar gastos|en que gasto de mas|gasto mucho|no perder plata|que me sobre plata|me sobre plata)\b/,q=>({txt:"Para gastar menos, mirá primero los dos o tres rubros más grandes: ahí está la mayor parte. Revisá suscripciones y servicios que no usás, comprá materiales por cantidad si te rinde, y separá un monto fijo apenas cobrás."+conDatos("gastos",q),sug:["¿En qué gasté este mes?","Dame un consejo"]})],
+ [/\b(necesito plata|necesito dinero|necesito efectivo|me falta plata|estoy sin plata|no tengo plata|plata urgente|me quede sin plata|como consigo plata)\b/,q=>({txt:"Te entiendo, es una situación incómoda. Lo más rápido suele ser cobrar lo que ya te deben y pedir una seña en los trabajos nuevos. Antes de endeudarte, compará bien la tasa: un préstamo caro puede empeorar el problema."+conDatos("deben",q),sug:["¿Cuánto me deben?","¿Me alcanza para pagar lo que debo?"]})],
+ [/\b(me robaron|robo|me asaltaron|perdi plata|se me perdio (la )?plata|me estafaron|estafa)\b/,q=>({txt:"Uh, lo lamento mucho. Si fue un robo o una estafa, hacé la denuncia (te la pueden pedir el banco o el seguro). Para que tus números queden bien, contame el importe y lo anoto como gasto: por ejemplo «me robaron 20 mil de la caja».",sug:["¿Cuánto tengo en caja?"]})],
+ [/\b(contratar|tomar (a )?(un |una )?(empleado|empleada|chico|chica|alguien)|poner (un |una )?empleado|blanquear|despedir|indemnizacion|aguinaldo|vacaciones de|sueldo de (mi|un) empleado|recibo de sueldo|monotributo social)\b/,q=>({txt:"Lo laboral (contratar, sueldos, aguinaldo, despidos) depende de tu caso y del convenio, así que es mejor que lo vea un socio de Netto. Si querés, le paso tu consulta ahora.",sug:["Consultar a un socio"]})],
+ [/\b(conviene|me conviene|es mejor)\b.*\b(monotribut|responsable inscripto|sociedad|sas|srl|factura|facturar|en blanco|inscribirme)\b/,q=>({txt:"Eso depende de tu situación (cuánto facturás, tus gastos, a quién le vendés), así que conviene que lo vea un socio de Netto. Si querés, le paso tu consulta.",sug:["Consultar a un socio"]})]];
+function consejoPractico(q){if(/\d/.test(q))return null;for(const [rx,f] of CONSEJOS)if(rx.test(q))return f(q);return null}
+
 /* ---- El que responde ---- */
 async function responder(t,opc){
   opc=opc||{};const C=window.NettoCerebro;
   const X=window.nettoDatos?window.nettoDatos():null,M=X&&X.listo?X.M:null;
   const nombres=nombresConocidos(M);
   const P=C?C.preparar(t,{nombres}):{q:N(t),t,tAnotar:t},q=P.q;
-  const ctxPrev=ctxLeer();
+  const ctxPrev=ctxLeer(),qc=(C?C.N(t):N(t)).replace(/[¿?¡!]+/g," ").replace(/\s+/g," ").trim();
+  // 0) «Sí» o «no» a lo que el chat acaba de ofrecer
+  if(!opc.forzar&&opc.oferta){if(/^(si|sii|si dale|dale|bueno|ok|okey|de una|si porfa|si por favor|obvio|claro|si claro|va|listo|mostrame|a ver)$/.test(q))return await responder(opc.oferta,{});
+    if(/^(no|no gracias|nah|no por ahora|despues|mas tarde|no hace falta|deja|nono|no no)$/.test(q))return{txt:unoDe(["Dale, cuando quieras.","Listo. Acá estoy si necesitás algo.","Perfecto, quedo atento."])}}
   // 1) Órdenes para la memoria y correcciones
   if(!opc.forzar&&C){const mt=C.meta(q);if(mt)return await responderMeta(mt,t,P,ctxPrev)}
+  // 1a) «Consultar a un socio» después de una pregunta: se le pasa esa pregunta, no el botón
+  if(!opc.forzar&&/^(consultar a un socio|consultalo con un socio|que lo vea un socio|pasale (esto |eso )?a un socio|preguntale a (un socio|los socios)|quiero hablar con un socio)$/.test(q)){const pv=MEM.previa&&!/socio/.test(N(MEM.previa))?MEM.previa:"";
+    if(pv)return await aLosSocios(pv,true);return{txt:"Dale. ¿Qué le querés consultar? Escribímelo y se lo paso a un socio de Netto."}}
+  // 1b) Charla natural: emergencias y emociones, charla casual, fecha y hora, cuentas, conceptos y análisis rápidos
+  if(!opc.forzar){const nat=charla(q)||(TEMAS_FUERA.test(q)&&!NEGOCIO.test(q)?Object.assign({},unoDe(FUERA)):null)||fechaHora(qc)||cuentasRapidas(qc)||saber(q)||analisis(q)||consejoPractico(q);if(nat)return nat}
   // 2) Lo que el cliente le cuenta para registrar (ingreso, gasto, pago a vencer, cobro, trabajo, cliente): se propone y él confirma
   if(!opc.forzar){const it=interpretar(conNombres(conApodos(P.tAnotar),nombres));
     if(it){if(!window.nettoRegistrar.listo())return{txt:"Para anotarlo necesito entrar a tu planilla. Tocá «Actualizar saldos» arriba (si hace falta, volvé a entrar con Google) y contámelo de nuevo."};
@@ -2491,23 +2650,34 @@ async function responder(t,opc){
     return{txt:"No sé si te entendí bien. ¿Quisiste decir…?",opciones:ops,frase:q,ent}}
   // 5) No entiende: IA paga (si está activa) y, si no, a los socios
   if(!id||id==="consulta"){
-    if(id!=="consulta"){const ia=await consultarIA(t);
+    if(id!=="consulta"&&!opc.sinSocios){const ia=await consultarIA(t);
       if(ia&&ia.intencion){id=ia.intencion;qq=(q+" "+(ia.periodo?N(ia.periodo):"")).trim();entU=ia.entidad?(C.entidad(N(ia.entidad),nombres,apodos())||entU):entU;via="ia";await memAprender("Ejemplo",q,id+" (IA)")}
       else if(ia&&ia.general){return{txt:ia.general+"\n\n(Respuesta general de la IA: no usa tus números. Para tu caso, consultalo con un socio de Netto.)",sug:["Consultar a un socio"]}}}
-    if(!id||id==="consulta")return await aLosSocios(t,id==="consulta")}
+    if(id!=="consulta"&&!id){const y=noEntendi(q,t,cand,ent,vaga,nombres,opc);if(y)return y}
+    if(!id||id==="consulta")return opc.sinSocios?null:await aLosSocios(t,id==="consulta")}
+  /* «¿qué onda con Tanza?»: no es un saludo, pregunta por un cliente */
+  if(id==="saludo"&&entU&&!opc.forzar){const y=noEntendi(q,t,null,entU,false,nombres,opc);if(y)return y}
   id=conEntidad(id,qq,entU);
   const r=respIntent(id,qq,{ent:entU,detalle:det,t});
-  if(r&&r.consulta)return await aLosSocios(t,true);
+  if(r&&r.consulta)return opc.sinSocios?null:await aLosSocios(t,true);
   if(r){ctxGuardar({id,q:sinDetalle(qq),entidad:entU||"",ts:Date.now()});MEM.ultimo={id,q};r.id=id;r.via=via;r.frase=q;return r}
-  return await aLosSocios(t)}
+  return opc.sinSocios?null:await aLosSocios(t)}
 const sinDetalle=q=>q.replace(/\b(cuales|quienes|detalle|mas detalle|mostrame todo|todos|todas)\b/g," ").replace(/\s+/g," ").trim();
+/* Cuando no entiende: no se queda con un «no sé». Si es de otro tema, lo dice; si nombra a un cliente, ofrece lo que puede decir de ese cliente;
+   si se parece algo a lo que sabe, ofrece las opciones más cercanas; y si no, pide que lo diga de otra forma (y le avisa a los socios). */
+function noEntendi(q,t,cand,ent,vaga,nombres,opc){const C=window.NettoCerebro;if(!C||vaga)return null;
+  if(fueraDeTema(q,C,nombres))return Object.assign({},unoDe(FUERA));
+  if(ent)return{txt:"No sé si te entendí bien. ¿Qué querés saber de "+ent+"?",opciones:["deben_cliente","vendido_cliente","contacto"],frase:q,ent};
+  const c=(cand||C.clasificar(q,{n:4})).filter(x=>x.id!=="consulta"&&x.p>=.25).slice(0,3);
+  if(c.length&&C.contenido(q)>0)return{txt:unoDe(["Creo que no te entendí del todo. ¿Era alguna de estas?","Mmm, no estoy seguro de qué me preguntás. ¿Es alguna de estas?"]),opciones:c.map(x=>x.id),frase:q,ent};
+  return null}
 async function aLosSocios(t,esConsulta){
   MEM.ultimo={nose:true,q:t};
   const reg={fecha:new Date().toISOString(),gmail:chatP.mail,pregunta:t};
   try{const l=JSON.parse(localStorage.getItem("netto.preguntas")||"[]");l.push(reg);localStorage.setItem("netto.preguntas",JSON.stringify(l.slice(-200)))}catch(e){}
   // Columna E = comercio. La columna F (Avisado) la completa el aviso por mail del backoffice (Apps Script).
   try{await window.nettoHoja.agregar("Preguntas!A:E",[[new Date().toLocaleString("es-AR"),chatP.mail,t,"Sin responder",chatP.comercio]])}catch(e){}
-  return{txt:esConsulta?"Esa es una consulta para un socio de Netto (contador): ya se la pasé y te responden por acá. Mientras, si querés, te digo tus números.":"Todavía no sé responder eso. Ya les avisé a los socios de Netto: apenas me enseñen la respuesta, te la puedo dar.",sug:["¿Qué podés hacer?"]}}
+  return{txt:esConsulta?"Esa es una consulta para un socio de Netto (contador): ya se la pasé y te responden por acá. Mientras, si querés, te digo tus números.":unoDe(["Esa todavía no la sé. Se la pasé a los socios de Netto para que me la enseñen, y apenas lo hagan te la puedo responder. Si me lo decís con otras palabras, capaz que lo entiendo.","Mmm, eso no lo sé responder todavía. Ya se lo pasé a los socios de Netto para aprenderlo. Mientras, probá decírmelo de otra forma o elegí algo de abajo."]),sug:["¿Qué podés hacer?","¿Cómo vengo este mes?"]}}
 
 /* ---- Frases con un importe que no dicen qué pasó: opciones tocables, y la elección se recuerda (Memoria, Tipo "Anotar") ---- */
 const plantillaPlata=q=>q.replace(/\$?\s*\d[\d.,]*\s*(millones|millon|mil|lucas?|k|pesos)?/g," # ").replace(/\b(pesos|mil|lucas?)\b/g," ").replace(/\s+/g," ").trim();
@@ -2526,6 +2696,7 @@ function plataAmbigua(t,P,M,nombres){
   const orden=prov?["debo","pague","caja","entro"]:cli?["entro","meDeben","caja","pague"]:/^(tengo|hay)\b/.test(q)?["caja","entro","pague","debo"]:["entro","pague","debo","caja"];
   /* Se parece a una que ya eligió: mismas palabras con contenido (sin importar "en este momento", "ahora", etc.) */
   const pal=x=>new Set(x.split(" ").filter(w=>w&&!/^(en|este|esta|momento|de|del|un|una|el|la|los|las|lo|ahora|hoy|ya|mas|recien|por|con|me|al|a|y|que|che)$/.test(w)));
+  if(/\b(me robaron|robo|robaron|perdi|se me perdio|me estafaron|estafa)\b/.test(q))return{txt:"Lo lamento mucho.",cardDespues:Object.assign(O.pague.card,{fraseOrig:t})};
   const plant=plantillaPlata(q),A=pal(plant),ya=memDe("Anotar").find(x=>{if(!O[x.sig])return false;const B=pal(x.frase);let c=0;A.forEach(w=>{if(B.has(w))c++});return c/Math.max(A.size,B.size,1)>=.75});
   if(ya){const o=O[ya.sig];return o.card?{txt:"Como la otra vez, lo tomo como «"+o.l+"». Si no es así, cancelá la tarjeta.",cardDespues:Object.assign(o.card,{fraseOrig:t})}:respCajaReal(o.caja)}
   return{txt:"Entendí "+pesos(imp)+(prov?" y un proveedor":quien?" y "+quien:"")+", pero no me queda claro qué pasó. ¿Qué querés anotar?",
