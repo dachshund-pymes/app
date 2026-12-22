@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.9">
+<meta name="netto-version" content="2026-12-21.10">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -1588,6 +1588,8 @@ function portada(){
    Fuentes, en este orden:
      1) Lo que cargan los socios en la pestaña "Agente" de la planilla de la pyme
         (columnas: Tema | Palabras clave | Respuesta | Cargó | Fecha). Es como cada socio "alimenta" al agente.
+     1b) El manual de uso de la app (manual.js): cómo se usa cada función. Si la pregunta es "cómo/dónde/qué es",
+        el manual va antes que los números. Toda función nueva o cambiada se documenta en manual.js en el mismo pull request.
      2) El perfil (comercio, dueño, Gmail, teléfono).
      3) Los números que ya calcula la app (me deben, plata del mes, vencimientos, trabajos).
    Lo que no sabe responder lo anota en la pestaña "Preguntas" (Fecha | Gmail | Pregunta | Estado | Comercio | Avisado); un Apps Script del backoffice
@@ -1636,6 +1638,10 @@ function sugerir(l){$("ncSug").innerHTML=l.map(x=>'<button type="button">'+esc(x
 function saludo(){
   const nom=(chatP.dueno||"").split(" ")[0];
   burbuja("¡Hola"+(nom?" "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+". ¿En qué te ayudo?","a")}
+/* Manual de uso (manual.js, archivo de la propia app): se carga la primera vez que se pregunta algo */
+let MAN=null;
+function cargarManual(){if(window.nettoManual)return Promise.resolve(window.nettoManual);if(MAN)return MAN;
+  MAN=new Promise(ok=>{const sc=document.createElement("script");sc.src="manual.js?v="+encodeURIComponent(window.NETTO_VER||"");sc.onload=()=>ok(window.nettoManual||null);sc.onerror=()=>{MAN=null;ok(null)};document.head.appendChild(sc)});return MAN}
 async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
 async function preguntar(t){
   burbuja(t,"u");$("ncSug").innerHTML="";const esp=burbuja("Escribiendo…","a","esc");
@@ -1789,9 +1795,12 @@ async function responder(t){
       let s=0;claves.forEach(k=>{if(k.length>2&&q.includes(k))s+=k.split(" ").length*2;else k.split(" ").forEach(w=>{if(w.length>3&&pal.includes(w))s++})});
       if(s>pts&&String(f["Respuesta"]||"").trim()){pts=s;mejor=f}});
     if(mejor&&pts>=2)return{txt:String(mejor["Respuesta"]).trim()}}
+  // 1b) El manual de uso: si preguntan cómo se usa algo, contesta el manual antes que los números
+  let man=null;try{const MN=await cargarManual();man=MN?MN.buscar(t):null}catch(e){man=null}
+  if(man&&man.directa)return{txt:man.txt,sug:man.sug};
   const has=(...w)=>w.some(x=>q.includes(x));
   if(has("hola","buen dia","buenas","buenos")&&q.length<25)return{txt:"¡Hola! ¿En qué te ayudo?",sug:["¿Cómo vengo este mes?","¿Cuánto me deben?"]};
-  if(has("ayuda","que podes","que sabes","que haces"))return{txt:"Por ahora te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «este año», «del 1/11 al 15/11», «los últimos 30 días»), comparado con el anterior\n• En qué gastaste, qué vendiste más, tus mejores clientes y cómo te pagaron\n• Te armo el Excel del período («pasame el Excel de noviembre»)\n• Cuánto te deben y quiénes\n• Qué pagos vencen pronto\n• Qué trabajos están atrasados o en curso\n• Los datos de tu perfil\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí hoy 150.000 a Tanza por transferencia» → ingreso\n• «Pagué 30 mil de luz» → gasto\n• «El 20/12 vence el IVA, 80.000» → pago a vencer, y lo agendo en tu Google Calendar\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga 50.000 el viernes» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n• «Nuevo cliente: Tanza» → cliente\nLo que no sé, se lo paso a un socio de Netto.",sug:["Vendí hoy 150.000","Conectar Google Calendar"]};
+  if(has("ayuda","que podes","que sabes","que haces"))return{txt:"Por ahora te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «este año», «del 1/11 al 15/11», «los últimos 30 días»), comparado con el anterior\n• En qué gastaste, qué vendiste más, tus mejores clientes y cómo te pagaron\n• Te armo el Excel del período («pasame el Excel de noviembre»)\n• Cuánto te deben y quiénes\n• Qué pagos vencen pronto\n• Qué trabajos están atrasados o en curso\n• Los datos de tu perfil\n• Cómo usar cualquier parte de la app («¿cómo cargo un pago a vencer?», «¿cómo instalo la app?»). Escribí «manual» y te muestro todos los temas\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí hoy 150.000 a Tanza por transferencia» → ingreso\n• «Pagué 30 mil de luz» → gasto\n• «El 20/12 vence el IVA, 80.000» → pago a vencer, y lo agendo en tu Google Calendar\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga 50.000 el viernes» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n• «Nuevo cliente: Tanza» → cliente\nLo que no sé, se lo paso a un socio de Netto.",sug:["Vendí hoy 150.000","Conectar Google Calendar"]};
   if(has("dueno","perfil","mis datos","telefono","gmail","correo","mail"))return{txt:"Tu perfil:\n• Comercio: "+chatP.comercio+"\n• Dueño: "+chatP.dueno+"\n• Gmail: "+chatP.mail+"\n• Teléfono: "+(chatP.telefono||"—")+(chatP.telefonoValidado?"":" (sin validar)")+"\nEl comercio y el dueño los cambiás tocando el nombre arriba; el Gmail y el teléfono, con «Solicitar edición»."};
   const X=window.nettoDatos?window.nettoDatos():null;
   const pideNum=has("deb","deuda","cobrar","cobro","mes","vengo","vendi","venta","gan","resultado","plata","caja","entro","salio","gasto","gaste","vence","venc","pagar","pago","impuesto","atras","demor","curso","trabajo","pedido","consejo","recomend","excel","descarg","exportar","margen","promedio","resumen","tablero","como me fue","mejor cliente","factur","ingres")||/\b(ano|semana)\b/.test(q);
@@ -1817,6 +1826,8 @@ async function responder(t){
     if(has("mes","vengo","vendi","venta","gan","resultado","plata","caja","entro","salio","gasto")){const r=M.ent-M.sal;
       return{txt:"Este mes entró "+fmt(M.ent)+" y salió "+fmt(M.sal)+": "+(r>=0?"te quedan ":"estás en ")+fmt(r)+".\n"+(r<0?"Salió más de lo que entró. ¿Querés un consejo?":"Vas bien."),sug:r<0?["Dame un consejo","¿Cuánto me deben?"]:["¿Cuánto me deben?","Dame un consejo"]}}
   }
+  // Si el manual tiene algo parecido, lo da antes de pasarle la pregunta a los socios
+  if(man)return{txt:man.txt,sug:man.sug};
   // No sabe: lo anota para los socios
   const reg={fecha:new Date().toISOString(),gmail:chatP.mail,pregunta:t};
   try{const l=JSON.parse(localStorage.getItem("netto.preguntas")||"[]");l.push(reg);localStorage.setItem("netto.preguntas",JSON.stringify(l.slice(-200)))}catch(e){}
