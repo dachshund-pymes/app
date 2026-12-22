@@ -27,15 +27,15 @@ const MANUAL=[
 {t:"Sesión vencida o se cerró sola",c:"sesion vencida, se vencio, me saca, me deslogueo, dura una hora, volver a entrar, needs reauth, se cerro la sesion",
  r:"Por seguridad, el ingreso con Google dura 1 hora. Cuando vence, la app te pide «Entrar con Google» de nuevo: tocalo, elegí tu Gmail y seguís donde estabas. Si estabas guardando algo, volvé a tocar «Guardar»."},
 {t:"Cerrar sesión o cambiar de Gmail",c:"cerrar sesion, salir, desloguear, otro gmail, cambiar de cuenta, usar otro gmail, otra cuenta",
- r:"Para salir tocá «Cerrar sesión»: en la compu está arriba a la derecha; en el celular, abrí el menú (☰, arriba a la izquierda) y está al final. Para entrar con otro Gmail, cerrá sesión y volvé a tocar «Entrar con Google» eligiendo la otra cuenta. En la pantalla de registro también está el botón «Usar otro Gmail»."},
+ r:"Para salir tocá «Cerrar sesión»: abrí el menú (☰, arriba a la izquierda) y está al final. Para entrar con otro Gmail, cerrá sesión y volvé a tocar «Entrar con Google» eligiendo la otra cuenta. En la pantalla de registro también está el botón «Usar otro Gmail»."},
 {t:"Qué es una burbuja",c:"burbuja, que es la burbuja, mi burbuja, entrando a tu burbuja, espacio",
  r:"La «burbuja» es tu espacio en Netto: tu planilla, tus secciones y tus permisos. Cada comercio tiene la suya y nadie más ve tus datos, salvo los socios de Netto que te asesoran."},
 
 /* --- La app en general --- */
 {t:"Instalar la app",c:"instalar, descargar la app, bajar la app, app en el celular, aplicacion, icono, acceso directo, pantalla de inicio, iphone, android",
- r:"Netto se instala como una app más:\n• Computadora: tocá «Instalar app» (arriba) y aceptá.\n• Android: abrí el menú (☰, arriba a la izquierda), tocá «Instalar app» y aceptá.\n• iPhone: abrí Netto en Safari, tocá Compartir (el cuadrado con la flecha) y después «Agregar a inicio».\nNo hace falta buscarla en ninguna tienda de aplicaciones."},
+ r:"Netto se instala como una app más:\n• Android o computadora: abrí el menú (☰, arriba a la izquierda), tocá «Instalar app» y aceptá.\n• iPhone: abrí Netto en Safari, tocá Compartir (el cuadrado con la flecha) y después «Agregar a inicio».\nNo hace falta buscarla en ninguna tienda de aplicaciones."},
 {t:"Actualizaciones de la app",c:"actualizar la app, version nueva, novedades, se recargo sola, version",
- r:"Netto se actualiza sola: cuando hay una versión nueva, al abrir la app se recarga (salvo que estés escribiendo algo). No tenés que descargar nada. La versión que usás figura al pie de cada pantalla."},
+ r:"Netto se actualiza sola: cuando hay una versión nueva, al abrir la app se recarga (salvo que estés escribiendo algo). No tenés que descargar nada. La versión que usás figura al final del menú (☰), debajo de «Cerrar sesión»."},
 {t:"Actualizar saldos",c:"actualizar saldos, actualizar, refrescar, recargar, no se ven los cambios, no aparece lo que cargue, datos viejos",
  r:"Los datos se actualizan solos cada pocos minutos. Si querés verlos al instante, tocá «Actualizar saldos» (arriba). Arriba de todo figura la hora de la última lectura de tu planilla."},
 {t:"No me deja guardar o da error",c:"no me deja guardar, no se guarda, no guarda, error al guardar, no se pudo guardar, la planilla cambio, google no respondio, rechazo el cambio, no se pudo leer, falla, anda mal",
@@ -43,14 +43,14 @@ const MANUAL=[
 {t:"Dónde se guardan mis datos",c:"donde se guardan, mis datos, planilla, google sheets, privacidad, seguridad, quien ve mis datos, confidencial, ley 25326",
  r:"Todo lo que cargás queda en la planilla de Google de tu comercio. Netto lee y escribe ahí con tu ingreso de Google. Tus datos son solo tuyos y de los socios de Netto que te asesoran (Ley 25.326). Las fotos de facturas se leen en tu teléfono y no se guardan en ningún lado."},
 {t:"Secciones de la app",c:"secciones, menu, menu lateral, hamburguesa, pestañas, barra de abajo, donde estan las secciones, para que sirve cada seccion, partes de la app, como se usa la app",
- r:"En la compu las secciones están en la barra de abajo. En el celular, tocá el menú (☰, arriba a la izquierda): ahí están tu perfil, las secciones, «Instalar app» y «Cerrar sesión».\n• Inicio: lo que tenés para hacer hoy.\n• Trabajos: los pedidos de tus clientes, por estado.\n• Nuevo (＋): para cargar cualquier cosa.\n• Movimientos: la plata que entró y salió.\n• Obligaciones: impuestos, planes de pago, gastos fijos y cheques por vencer.\n• Clientes: tu lista de clientes y lo que te deben.\n• Tablero: cómo te fue en cualquier período, con Excel.\nSegún tu comercio, algunas secciones pueden tener otro nombre o no estar.",
+ r:"Las secciones están en el menú (☰, arriba a la izquierda): ahí están tu perfil, las secciones, «Instalar app» y «Cerrar sesión».\n• Inicio: lo que tenés para hacer hoy.\n• Trabajos: los pedidos de tus clientes, por estado.\n• Nuevo (＋): para cargar cualquier cosa.\n• Movimientos: la plata que entró y salió.\n• Obligaciones: impuestos, planes de pago, gastos fijos y cheques por vencer.\n• Clientes: tu lista de clientes y lo que te deben.\n• Tablero: cómo te fue en cualquier período, con Excel.\nSegún tu comercio, algunas secciones pueden tener otro nombre o no estar.",
  s:["¿Qué muestra el Inicio?","¿Cómo uso el Tablero?"]},
 {t:"No veo una sección",c:"no veo, no aparece la seccion, falta una seccion, desaparecio, no tengo movimientos, no tengo obligaciones, oculta",
  r:"Las secciones que ves dependen de lo que tiene activado tu comercio y de tus permisos. Si entrás como operador, el dueño elige qué podés ver. Si sos el dueño y te falta algo, pedíselo a los socios de Netto."},
 {t:"Indicadores de arriba",c:"indicadores, panel de arriba, saldo del mes, cuentas por cobrar, proximos vencimientos, numeros de arriba, kpi",
  r:"Arriba, cada sección muestra sus 3 indicadores:\n• Inicio: Saldo del mes, Cuentas por cobrar y Próximos vencimientos (de hoy a 7 días).\n• Trabajos: Por cobrar, En curso y Atrasados.\n• Movimientos: Entró, Salió y Saldo (con el margen) del período elegido.\n• Obligaciones: Pendientes, Próximos vencimientos y Vencidas.\n• Clientes: Te deben, Mayor deuda y Con trabajos este mes.\nTocá cualquiera y te lleva a su sección."},
 {t:"Apariencia y modo oscuro",c:"modo oscuro, tema oscuro, fondo blanco, colores, apariencia, cambiar el color, oscuro",
- r:"Tocá el nombre de tu comercio (arriba) y en «Apariencia» elegí Automático (como tu teléfono), Fondo blanco u Oscuro. Se aplica al instante y queda guardado en ese dispositivo."},
+ r:"Abrí el menú (☰, arriba a la izquierda), tocá el nombre de tu comercio y en «Apariencia» elegí Automático (como tu teléfono), Fondo blanco u Oscuro. Se aplica al instante y queda guardado en ese dispositivo."},
 
 /* --- Inicio y Tablero --- */
 {t:"Inicio y para hacer hoy",c:"inicio, para hacer hoy, pendientes del dia, que tengo que hacer, pantalla principal, tareas",
@@ -65,7 +65,7 @@ const MANUAL=[
 
 /* --- Nuevo --- */
 {t:"Botón Nuevo",c:"boton nuevo, boton mas, signo mas, menu nuevo, todo lo que puedo cargar",
- r:"Con «Nuevo» (＋, en el medio de la barra de abajo; en el celular, en el menú ☰) cargás:\n• Contar lo del día (escrito o dictado)\n• Foto de factura (lee el QR de ARCA)\n• Trabajo\n• Cobro\n• Gasto o movimiento\n• Pago a vencer\n• Cliente\nTambién me lo podés contar acá y lo anoto yo.",
+ r:"Con «Nuevo» (＋, en el menú ☰) cargás:\n• Contar lo del día (escrito o dictado)\n• Foto de factura (lee el QR de ARCA)\n• Trabajo\n• Cobro\n• Gasto o movimiento\n• Pago a vencer\n• Cliente\nTambién me lo podés contar acá y lo anoto yo.",
  s:["¿Cómo cargo un gasto?","¿Cómo cargo un cobro?"]},
 {t:"Contar lo del día",c:"contar lo del dia, dictar, dictado, voz, hablar, microfono, cargar varios, resumen del dia, cargar rapido",
  r:"Para cargar todo el día de una:\n1. Tocá Nuevo → «Contar lo del día».\n2. Escribí o dictá, por ejemplo: «Vendí 380 mil en efectivo, pagué 90 mil de harina por transferencia».\n3. Netto separa cada movimiento: revisalo y corregí lo que haga falta.\n4. Tocá «Guardar».\nNada se guarda sin que lo revises."},
@@ -139,13 +139,13 @@ const MANUAL=[
 
 /* --- Perfil y equipo --- */
 {t:"Mi perfil",c:"perfil, mis datos, datos del comercio, cambiar nombre, nombre del comercio, nombre del dueño, editar perfil",
- r:"Tocá el nombre de tu comercio (arriba a la izquierda). Ahí ves y cambiás el nombre del dueño. El nombre del comercio lo cambian los socios de Netto. También tenés la apariencia y, si sos el dueño, los operadores."},
+ r:"Abrí el menú (☰, arriba a la izquierda) y tocá el nombre de tu comercio. Ahí ves y cambiás el nombre del dueño. El nombre del comercio lo cambian los socios de Netto. También tenés la apariencia y, si sos el dueño, los operadores."},
 {t:"Cambiar Gmail o teléfono",c:"cambiar gmail, cambiar mail, cambiar correo, cambiar telefono, cambiar numero, solicitar edicion",
- r:"El Gmail y el teléfono identifican a tu comercio, por eso los cambia un socio de Netto:\n1. Tocá el nombre de tu comercio (arriba).\n2. Tocá «Solicitar edición del Gmail o del teléfono».\n3. Elegí qué cambiar, escribí el dato nuevo y tocá «Enviar pedido».\nSe abre tu correo con el pedido listo: tocá Enviar."},
+ r:"El Gmail y el teléfono identifican a tu comercio, por eso los cambia un socio de Netto:\n1. Abrí el menú (☰, arriba a la izquierda) y tocá el nombre de tu comercio.\n2. Tocá «Solicitar edición del Gmail o del teléfono».\n3. Elegí qué cambiar, escribí el dato nuevo y tocá «Enviar pedido».\nSe abre tu correo con el pedido listo: tocá Enviar."},
 {t:"Teléfono sin validar",c:"telefono sin validar, validar telefono, validar numero, whatsapp de netto",
  r:"Tu teléfono queda «sin validar» hasta que escribas por primera vez al WhatsApp de Netto desde ese número. Ahí te pedimos tu Gmail y lo confirmamos."},
 {t:"Operadores y empleados",c:"operador, operadores, empleado, empleados, equipo, sumar a alguien, dar acceso, otro usuario, permisos, compartir la app, mi socio",
- r:"Si sos el dueño, podés sumar a tu equipo:\n1. Tocá el nombre de tu comercio (arriba) → «Ver y agregar operadores».\n2. Tocá «＋ Agregar operador».\n3. Poné su nombre y su Gmail, y tildá qué puede ver y usar (los montos y saldos solo si se lo das).\n4. Tocá «Agregar operador».\nEntra con su propio Gmail. Cuando quieras, lo editás o le quitás el acceso.",
+ r:"Si sos el dueño, podés sumar a tu equipo:\n1. Abrí el menú (☰, arriba a la izquierda), tocá el nombre de tu comercio → «Ver y agregar operadores».\n2. Tocá «＋ Agregar operador».\n3. Poné su nombre y su Gmail, y tildá qué puede ver y usar (los montos y saldos solo si se lo das).\n4. Tocá «Agregar operador».\nEntra con su propio Gmail. Cuando quieras, lo editás o le quitás el acceso.",
  s:["¿Cómo le quito el acceso a un operador?"]},
 {t:"Quitar acceso a un operador",c:"quitar acceso, sacar operador, borrar operador, eliminar empleado, dar de baja operador",
  r:"Tocá el nombre de tu comercio → «Ver y agregar operadores», buscá a la persona y tocá «Quitar acceso» (y de nuevo para confirmar). Deja de poder entrar al instante. Si después querés, tocá «Volver a darle acceso»."},
