@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.1i">
+<meta name="netto-version" content="2026-12-22.2i">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -1949,6 +1949,8 @@ function pintar(r){
       const ok=await memAprender("Ejemplo",r.frase,id);const rr=await responder(r.frase,{forzar:id,q:r.frase,ent:r.ent});pintar(rr);
       if(ok===true)decir("Anotado: la próxima vez que me digas «"+r.frase+"» ya sé que es eso.","nota")}]);
     L.push(["Ninguna de estas",async()=>{burbuja("Ninguna de estas","u");charlaGuardar("u","Ninguna de estas");pintar(await aLosSocios(r.frase))}]);botones(L);return}
+  if(r.cardDespues){r.cardDespues.fraseOrig=r.cardDespues.fraseOrig||"";const X=window.nettoDatos&&window.nettoDatos();aprenderDeLoAnotado(r.cardDespues,X&&X.listo?X.M:null);tarjeta(r.cardDespues);return}
+  if(r.acciones){botones(r.acciones);return}
   if(r.borrar){botones([["Sí, borralo",async()=>{let mal=0;for(const x of r.borrar){try{await memBorrar(x)}catch(e){mal++}}decir(mal?"Lo borré de este teléfono, pero no pude borrarlo de tu planilla. Probá de nuevo con conexión.":"Listo, lo olvidé.")}],["No",()=>decir("Dale, no borro nada.")]]);return}
   const L=[];
   if(r.excel&&window.nettoTablero)L.push(["Descargar Excel",()=>window.nettoTablero.excel(r.excel)]);
@@ -2355,6 +2357,8 @@ async function responder(t,opc){
     if(it){if(!window.nettoRegistrar.listo())return{txt:"Para anotarlo necesito entrar a tu planilla. Tocá «Actualizar saldos» arriba (si hace falta, volvé a entrar con Google) y contámelo de nuevo."};
       if(it.tipo==="permisoCal")return{txt:"Con tu permiso agendo en tu Google Calendar los vencimientos, deudas y cobros que me cuentes, en la fecha que elijas, con aviso. Solo creo eventos: no leo tu agenda.",permisoCal:true};
       it.fraseOrig=t;aprenderDeLoAnotado(it,M);return{card:it}}}
+  // 2b) Cuenta algo con plata pero no queda claro qué pasó ("tengo 100 mil pesos de un proveedor"): pregunta con opciones y aprende
+  if(!opc.forzar){const amb=plataAmbigua(t,P,M,nombres);if(amb)return amb}
   // 3) Lo que cargaron los socios
   if(!opc.forzar&&base&&base.length){const pal=q.split(/[^a-z0-9ñ]+/).filter(w=>w.length>2);let mejor=null,pts=0;
     base.forEach(f=>{const claves=N((f["Palabras clave"]||"")+","+(f["Tema"]||"")).split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
@@ -2400,6 +2404,33 @@ async function aLosSocios(t,esConsulta){
   // Columna E = comercio. La columna F (Avisado) la completa el aviso por mail del backoffice (Apps Script).
   try{await window.nettoHoja.agregar("Preguntas!A:E",[[new Date().toLocaleString("es-AR"),chatP.mail,t,"Sin responder",chatP.comercio]])}catch(e){}
   return{txt:esConsulta?"Esa es una consulta para un socio de Netto (contador): ya se la pasé y te responden por acá. Mientras, si querés, te digo tus números.":"Todavía no sé responder eso. Ya les avisé a los socios de Netto: apenas me enseñen la respuesta, te la puedo dar.",sug:["¿Qué podés hacer?"]}}
+
+/* ---- Frases con un importe que no dicen qué pasó: opciones tocables, y la elección se recuerda (Memoria, Tipo "Anotar") ---- */
+const plantillaPlata=q=>q.replace(/\$?\s*\d[\d.,]*\s*(millones|millon|mil|lucas?|k|pesos)?/g," # ").replace(/\b(pesos|mil|lucas?)\b/g," ").replace(/\s+/g," ").trim();
+function plataAmbigua(t,P,M,nombres){
+  const q=P.q;if(/\?/.test(t)||/^(cuanto|cuanta|cuantos|que|quien|quienes|como|cual|cuales|donde|cuando|por que)\b/.test(q))return null;
+  const L=window.nettoRegistrar&&window.nettoRegistrar.listas;if(!L||typeof sacarMonto!=="function")return null;
+  const imp=sacarMonto(q);if(!imp||imp<100)return null;
+  const quien=sacarQuien(conNombres(conApodos(P.t),nombres),M?M.cli.map(c=>c.n):[])||"",prov=/\bproveedor/.test(q),cli=/\bcliente/.test(q)||!!quien&&M&&M.cli.some(c=>N(c.n)===N(quien));
+  const hoy=hoy0(),otro=prov?"un proveedor":quien||"alguien";
+  const O={
+    debo:{l:"Le debo "+pesos(imp)+(prov?" a un proveedor":quien?" a "+quien:""),card:{tipo:"ven",d:{con:prov?"Deuda con proveedor":quien?"Deuda con "+quien:"Deuda",org:enLista("Otro",L.ORG),monto:imp,fecha:null}}},
+    pague:{l:"Pagué "+pesos(imp)+(prov?" a un proveedor":quien?" a "+quien:""),card:{tipo:"caja",d:{tipo:"Egreso",imp,cat:prov?enLista("Papel e insumos",L.CAT_OUT):L.CAT_OUT[L.CAT_OUT.length-1],quien:prov?"":quien,med:"",fecha:hoy}}},
+    entro:{l:"Me entraron "+pesos(imp)+(quien?" de "+quien:""),card:{tipo:"caja",d:{tipo:"Ingreso",imp,cat:catIngreso(q,L),quien,med:"",fecha:hoy}}},
+    meDeben:{l:(quien?quien+" me debe ":"Me deben ")+pesos(imp),card:{tipo:"cobrar",d:{quien,imp,fecha:null}}},
+    caja:{l:"Tengo "+pesos(imp)+" en caja",caja:imp}};
+  const orden=prov?["debo","pague","caja","entro"]:cli?["entro","meDeben","caja","pague"]:/^(tengo|hay)\b/.test(q)?["caja","entro","pague","debo"]:["entro","pague","debo","caja"];
+  /* Se parece a una que ya eligió: mismas palabras con contenido (sin importar "en este momento", "ahora", etc.) */
+  const pal=x=>new Set(x.split(" ").filter(w=>w&&!/^(en|este|esta|momento|de|del|un|una|el|la|los|las|lo|ahora|hoy|ya|mas|recien|por|con|me|al|a|y|que|che)$/.test(w)));
+  const plant=plantillaPlata(q),A=pal(plant),ya=memDe("Anotar").find(x=>{if(!O[x.sig])return false;const B=pal(x.frase);let c=0;A.forEach(w=>{if(B.has(w))c++});return c/Math.max(A.size,B.size,1)>=.75});
+  if(ya){const o=O[ya.sig];return o.card?{txt:"Como la otra vez, lo tomo como «"+o.l+"». Si no es así, cancelá la tarjeta.",cardDespues:Object.assign(o.card,{fraseOrig:t})}:respCajaReal(o.caja)}
+  return{txt:"Entendí "+pesos(imp)+(prov?" y un proveedor":quien?" y "+quien:"")+", pero no me queda claro qué pasó. ¿Qué querés anotar?",
+    acciones:orden.map(k=>[O[k].l,async()=>{burbuja(O[k].l,"u");charlaGuardar("u",O[k].l);await memAprender("Anotar",plant,k);
+      if(O[k].card){O[k].card.fraseOrig=t;aprenderDeLoAnotado(O[k].card,M);tarjeta(O[k].card)}else pintar(respCajaReal(O[k].caja))}]).concat([["Otra cosa",()=>{burbuja("Otra cosa","u");decir("Contámelo de otra forma, por ejemplo «le debo 100 mil al proveedor de papel» o «le pagué 100 mil al proveedor».")}]])}}
+/* "Tengo X en caja": lo compara con lo anotado */
+function respCajaReal(x){const X=window.nettoDatos&&window.nettoDatos(),M=X&&X.listo?X.M:null;if(!M)return{txt:"Todavía no pude leer tu planilla para compararlo."};
+  const tot=M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:c.tipo==="Egreso"?-c.imp:0),0),d=x-tot,f=X.fmt;
+  return{txt:"Según lo anotado deberías tener "+f(tot)+". "+(Math.abs(d)<1?"Coincide. 👍":d>0?"Tenés "+f(d)+" más: puede faltar anotar algún ingreso.":"Tenés "+f(-d)+" menos: puede faltar anotar algún gasto o retiro.")+(Math.abs(d)>=1?" Si querés, contame qué fue y lo anoto.":""),sug:Math.abs(d)>=1?["Últimos movimientos"]:undefined}}
 
 /* ---- Aprende de lo que anota: apodos ya conocidos, el motivo que el dueño suele elegir y su medio de pago habitual ---- */
 function aprenderDeLoAnotado(it,M){
