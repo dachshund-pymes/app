@@ -166,6 +166,13 @@ header button.home:hover .logo{transform:rotate(-8deg) scale(1.06)}.logo{transit
 .av-it .go{font-size:13px;color:var(--vi);font-weight:700;white-space:nowrap}
 .av-it:hover{border-color:var(--vi)}
 @media (prefers-reduced-motion:reduce){.bb.sale{animation:none}}
+/* Eliminar cliente: basurero al lado del nombre y ventana de confirmación */
+.tacho{background:transparent;color:var(--red);padding:4px 6px;margin-left:6px;vertical-align:middle;border-radius:8px;line-height:0}
+.tacho:hover{background:light-dark(#fde8e8,#3a1414)}
+.tacho svg{width:17px;height:17px;display:block}
+.ovb{position:fixed;inset:0;background:rgba(15,11,26,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.ovb .card{max-width:470px;width:100%}
+.ovb input{width:100%}
 </style>
 </head>
 <body>
@@ -541,7 +548,7 @@ function vClientes(){
   <div class="kpis" style="margin-bottom:12px"><div class="kpi"><b>${CLI.filter(c=>c.Estado==="Activo").length}</b><span>Burbujas activas</span></div><div class="kpi${altasPend().length?" mal":""}"><b>${altasPend().length}</b><span>Altas pendientes</span></div><div class="kpi"><b>${ACC.filter(a=>a.Estado!=="Inactivo").length}</b><span>Accesos a la app</span></div></div>
   <p class="count">${lista.length} de ${CLI.length} clientes</p>
   <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Comercio</th><th>ID</th><th>CUIT</th><th class="hide-m">Dueño</th><th class="hide-m">Etapa</th><th class="hide-m">Referente</th><th class="hide-m" title="Cuánto de la ficha fiscal y de contacto está completo">Ficha</th><th>Estado</th></tr></thead><tbody>
-  ${lista.map(c=>`<tr data-id="${esc(c.ID)}"><td><b>${esc(c.Nombre)}</b><div class="mute" style="font-size:12px">${esc(c["Razón social"]||c.Rubro)}</div></td><td>${esc(c.ID)}</td><td>${esc(c.CUIT)||'<span class="mute">—</span>'}</td><td class="hide-m">${esc(c["Dueño"])}</td><td class="hide-m">${esc(c.Etapa)}</td><td class="hide-m">${esc(c.Referente)}</td><td class="hide-m">${perfil(c)}%</td><td><span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></td></tr>`).join("")||`<tr><td colspan="8" class="mute">No hay clientes que coincidan.</td></tr>`}
+  ${lista.map(c=>`<tr data-id="${esc(c.ID)}"><td><b>${esc(c.Nombre)}</b>${esAdmin()?`<button type="button" class="tacho" data-act="borrarcli" data-c="${esc(c.ID)}" title="Eliminar cliente" aria-label="Eliminar ${esc(c.Nombre)}">${TACHO}</button>`:""}<div class="mute" style="font-size:12px">${esc(c["Razón social"]||c.Rubro)}</div></td><td>${esc(c.ID)}</td><td>${esc(c.CUIT)||'<span class="mute">—</span>'}</td><td class="hide-m">${esc(c["Dueño"])}</td><td class="hide-m">${esc(c.Etapa)}</td><td class="hide-m">${esc(c.Referente)}</td><td class="hide-m">${perfil(c)}%</td><td><span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></td></tr>`).join("")||`<tr><td colspan="8" class="mute">No hay clientes que coincidan.</td></tr>`}
   </tbody></table></div>`;
 }
 function dd(c,k){let v=c[k];if(k==="Planilla (link)"&&/^https:\/\//.test(v))return`<a href="${esc(v)}" target="_blank" rel="noopener">Abrir planilla</a>`;if(k==="Gmail"&&v)return`<a href="mailto:${esc(v)}">${esc(v)}</a>`;if(k==="CUIT"&&v&&!cuitOk(v))return esc(v)+' <span class="warn">(CUIT no válido)</span>';return esc(v)||'<span class="mute">—</span>'}
@@ -602,7 +609,7 @@ function vFicha(){
   const x=EXTRA[c.ID];if(!x){cargarExtra(c).then(()=>{if(vista==="ficha"&&abierto===c.ID)pintar()})}
   const notas=NOT.filter(n=>n.ID===c.ID).sort((a,b)=>b._fila-a._fila);
   return `<div class="card"><div class="row"><button class="sec" data-act="volver">← Volver</button><span style="flex:1"></span>${entrable(c)?`<button data-entrar="${esc(c.ID)}">Entrar a la burbuja</button>`:""}${puede("editar")?'<button class="sec" data-act="editar">Editar</button>':""}</div>
-  <h2 style="margin-top:12px">${esc(c.Nombre)} <span class="mute" style="font-weight:500">· ${esc(c.ID)}</span> <span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></h2>
+  <h2 style="margin-top:12px">${esc(c.Nombre)} <span class="mute" style="font-weight:500">· ${esc(c.ID)}</span>${esAdmin()?` <button type="button" class="tacho" data-act="borrarcli" data-c="${esc(c.ID)}" title="Eliminar cliente" aria-label="Eliminar ${esc(c.Nombre)}">${TACHO}</button>`:""} <span class="pill ${esc(c.Estado)}">${esc(c.Estado||"—")}</span></h2>
   <div class="mute" style="font-size:13px">${esc(c.Rubro||"")}${c.Rubro?" · ":""}${esc(c.Origen||"")} · cargó ${esc(c["Cargó"]||"—")} · actualizado ${esc(c.Actualizado||"—")}</div></div>
   <div class="card"><h3>Resumen</h3>${vResumen(c,x)}</div>
   ${vBurbuja(c)}
@@ -852,6 +859,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.v){vista=t.dataset.v;filtro.q="";pintar();return}
   if(t.dataset.entrar){if(!t.disabled)entrar(t.dataset.entrar,t);return}
   const a=t.dataset.act;
+if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
   if(a==="recargar"){if(vista==="burbujas"){AVIS=null;AVERR="";try{sessionStorage.removeItem(AVKEY)}catch(e){}}const c=abierto&&CLI.find(x=>x.ID===abierto);cargar().then(()=>c&&vista==="ficha"?cargarExtra(c,true):null).then(()=>{if(!YO)return sinAcceso();pintar()},falla);return}
   if(a==="nuevo"){abierto=null;confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
   if(a==="editar"){confirmar.cuit=confirmar.dup=false;vista="form";pintar();return}
@@ -892,6 +900,45 @@ document.addEventListener("change",e=>{
   const id=e.target.id;if(id==="bRub"){BRUB=e.target.value;marcarBurbujas();return}
   const m={fEstado:"estado",fEtapa:"etapa",fRef:"ref",fOrigen:"origen",fRub:"rub"};if(!m[id])return;filtro[m[id]]=e.target.value;pintar();
 });
+
+/* ---------- eliminar un cliente de Netto (solo administradores) ----------
+   Borra su fila en Clientes, sus accesos a la app ("Accesos app") y sus notas. No se puede deshacer.
+   La planilla de Google del cliente no se toca: queda en Drive (para borrarla, se manda a la papelera desde Drive). */
+const TACHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+function borrarCliente(id){
+  if(!esAdmin()){toast("Solo un administrador puede eliminar clientes.");return}
+  const c=CLI.find(x=>x.ID===id);if(!c)return;
+  const nAcc=(ACC||[]).filter(a=>String(a.Cliente).trim().toUpperCase()===id.toUpperCase()).length,nNot=(NOT||[]).filter(n=>String(n.ID).trim().toUpperCase()===id.toUpperCase()).length;
+  const ov=document.createElement("div");ov.className="ovb";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-labelledby","bcT");
+  ov.innerHTML=`<div class="card"><h2 id="bcT" style="color:var(--red)">Eliminar ${esc(c.Nombre||id)}</h2>
+    <p>Se borra de Netto para siempre: su ficha (${esc(id)}), ${nAcc} ${nAcc===1?"acceso":"accesos"} a la app y ${nNot} ${nNot===1?"nota":"notas"}. Nadie de ese comercio va a poder entrar. <b>No se puede deshacer.</b></p>
+    <p class="mute" style="font-size:13px">Su planilla de Google no se borra: queda en Drive por si la necesitás. Si solo querés pausarlo, cambiale el Estado a "Baja".</p>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px">Para confirmar, escribí ${esc(id)}<input id="bcConf" autocomplete="off" spellcheck="false"></label>
+    <div class="row" style="margin-top:12px"><button type="button" id="bcSi" style="background:var(--red)" disabled>Eliminar definitivamente</button><button type="button" class="sec" id="bcNo">Cancelar</button></div>
+    <p id="bcErr" class="warn" role="alert"></p></div>`;
+  document.body.appendChild(ov);const cerrar=()=>ov.remove();
+  ov.addEventListener("click",e=>{if(e.target===ov)cerrar()});ov.addEventListener("keydown",e=>{if(e.key==="Escape")cerrar()});$("bcNo").onclick=cerrar;
+  const inp=$("bcConf"),si=$("bcSi");inp.focus();inp.oninput=()=>{si.disabled=inp.value.trim().toUpperCase()!==id.toUpperCase()};
+  si.onclick=async()=>{si.disabled=true;si.textContent="Eliminando…";$("bcErr").textContent="";
+    try{await eliminarFilas(id);cerrar();toast((c.Nombre||id)+" se eliminó de Netto.");if(abierto===id)abierto=null;if(vista==="ficha"||vista==="form")vista=desde||"clientes";await cargar();pintar()}
+    catch(e){si.disabled=false;si.textContent="Eliminar definitivamente";$("bcErr").textContent=e&&e.message?e.message:"No se pudo eliminar. Probá de nuevo."}}}
+async function eliminarFilas(id){
+  if(!tok||Date.now()>exp)throw{message:"Tu sesión venció. Tocá Salir y volvé a entrar."};
+  const H={Authorization:"Bearer "+tok,"Content-Type":"application/json"},BASE="https://sheets.googleapis.com/v4/spreadsheets/"+SID;
+  let meta;try{meta=await fetch(BASE+"?fields=sheets.properties(sheetId,title)",{headers:H})}catch(e){throw{message:"Sin conexión. Probá de nuevo."}}
+  if(!meta.ok)throw{message:"No se pudo leer el backoffice. Probá de nuevo."};
+  const hojas={};(await meta.json()).sheets.forEach(s=>hojas[s.properties.title]=s.properties.sheetId);
+  /* Se vuelve a leer justo antes de borrar, por si alguien agregó o movió filas mientras tanto */
+  const hay=n=>hojas[n]!==undefined;
+  const [cl,ac,no]=await Promise.all([get("Clientes!A1:A"),hay("Accesos app")?get("'Accesos app'!B1:B"):[],hay("Notas")?get("Notas!B1:B"):[]]);
+  const igual=x=>String(x||"").trim().toUpperCase()===id.toUpperCase();
+  const filas=v=>v.map((r,i)=>i>0&&igual((r||[])[0])?i:-1).filter(i=>i>0);
+  const fc=filas(cl);
+  if(fc.length!==1)throw{message:fc.length?"Hay más de una fila con el ID "+id+" en Clientes: revisalo en la planilla.":"No encontré a "+id+" en Clientes. Tocá Recargar."};
+  const req=[],del=(hoja,idx)=>idx.sort((a,b)=>b-a).forEach(i=>req.push({deleteDimension:{range:{sheetId:hojas[hoja],dimension:"ROWS",startIndex:i,endIndex:i+1}}}));
+  del("Clientes",fc);if(hay("Accesos app"))del("Accesos app",filas(ac));if(hay("Notas"))del("Notas",filas(no));
+  let r;try{r=await fetch(BASE+":batchUpdate",{method:"POST",headers:H,body:JSON.stringify({requests:req})})}catch(e){throw{message:"Sin conexión. Probá de nuevo."}}
+  if(!r.ok)throw{message:r.status===403?"Tu usuario no puede editar el backoffice.":"No se pudo eliminar. Probá de nuevo."}}
 
 /* ---------- arranque ---------- */
 function mostrarLogin(msg){
