@@ -593,7 +593,9 @@ function msjCard(m,enFicha){
     ${m.sobre?`<div class="mute" style="font-size:13px;font-style:italic;margin-top:8px">Responde sobre: «${esc(m.sobre)}»</div>`:""}
     <p class="mc-q">${esc(m.preg)}</p>
     ${ed?`<label class="mute" style="font-size:12px" for="mr-${esc(m.cid)}-${m.fila}">Tu respuesta para el cliente</label><textarea id="mr-${esc(m.cid)}-${m.fila}" placeholder="Escribí acá lo que le respondés"></textarea>
-    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button data-act="mresp" data-c="${esc(m.cid)}" data-f="${m.fila}" title="Le llega al cliente en Mensajes. No se le enseña al agente.">Responder al cliente</button><button class="sec" data-act="mense" data-c="${esc(m.cid)}" data-f="${m.fila}" title="Lleva esta pregunta al formulario del agente para que la aprenda (y el cliente también recibe la respuesta)">Enseñarle al agente…</button></div>`:`<p class="mute" style="font-size:13px">Para responder necesitás el permiso «agente».</p>`}</div>`}
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button data-act="mresp" data-c="${esc(m.cid)}" data-f="${m.fila}" title="Le llega al cliente en Mensajes. No se le enseña al agente.">Responder al cliente</button><button class="sec" data-act="mense" data-c="${esc(m.cid)}" data-f="${m.fila}" title="El agente aprende esta respuesta y el cliente también la recibe en Mensajes">Enseñarle al agente…</button></div>
+    <div id="me-${esc(m.cid)}-${m.fila}" hidden style="margin-top:10px;border-top:1px solid var(--line,#e5e7eb);padding-top:10px"><div class="mute" style="font-size:13px;margin-bottom:6px">El agente va a contestar con tu respuesta cuando le pregunten algo con estas palabras. El cliente también la recibe en Mensajes.</div><div class="grid"><label>Tema<input id="mt-${esc(m.cid)}-${m.fila}" placeholder="Horarios, precios, entregas…"></label><label>Palabras clave (separadas por coma)<input id="mk-${esc(m.cid)}-${m.fila}" placeholder="horario, abren, cierran"></label></div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button data-act="menviar" data-c="${esc(m.cid)}" data-f="${m.fila}">Enviar y enseñarle al agente</button><button class="sec" data-act="mcanc" data-c="${esc(m.cid)}" data-f="${m.fila}">Cancelar</button></div></div>`:`<p class="mute" style="font-size:13px">Para responder necesitás el permiso «agente».</p>`}</div>`}
 /* Busca la pregunta: primero en la lectura de todas las burbujas; si no está (o todavía no se leyó), en la ficha abierta. */
 function msjBuscar(cid,fila){
   const m=((AVIS&&AVIS.msj)||[]).find(x=>x.cid===cid&&x.fila===fila);if(m)return m;
@@ -608,10 +610,34 @@ async function msjResponder(btn){
   try{await responderPreg({sid:m.sid,preguntas:[{_fila:m.fila,Preg:m.preg}],cabPreg:m.cab?[0,0,0,0,0,0,"Respuesta"]:[]},m.fila,resp);
     delete EXTRA[m.cid];pintar();toast("Listo: "+cliNom(m.cid)+" ve tu respuesta en Mensajes.")}
   catch(e){btn.disabled=false;btn.textContent="Responder al cliente";if(e&&e.code==="cambio")toast("La planilla cambió mientras tanto. Tocá Releer y probá de nuevo.");else falla(e)}}
+/* «Enseñarle al agente…» abre, dentro de la misma tarjeta, tema y palabras clave (sugeridas desde la pregunta) y el botón para enviar */
+const NO_CLAVE="para,como,cómo,cuando,cuándo,donde,dónde,porque,quiero,tengo,tienen,tiene,puedo,pueden,hacer,sobre,este,esta,esto,estos,estas,ese,esa,eso,cual,cuál,cuales,cuáles,quien,quién,hola,buenas,gracias,favor,saber,algo,alguna,algún,mucho,muchas,todo,todos,ustedes,ahora,desde,hasta,entre,también,están,estoy,sería,seria".split(",");
+function clavesDe(t){return [...new Set(String(t||"").toLowerCase().split(/[^a-záéíóúüñ0-9]+/).filter(w=>w.length>3&&!NO_CLAVE.includes(w)))].slice(0,6).join(", ")}
 function msjEnseniar(btn){
+  if(!puede("agente")){toast("Para enseñarle al agente necesitás el permiso «agente».");return}
   const m=msjBuscar(btn.dataset.c,+btn.dataset.f);if(!m){toast("No encontré esa pregunta. Tocá Actualizar y probá de nuevo.");return}
-  const ta=$("mr-"+m.cid+"-"+m.fila);
-  PRESEL={cid:m.cid,fila:m.fila,resp:ta?ta.value.trim():""};if(vista!=="ficha")desde="mensajes";abierto=m.cid;vista="ficha";pintar();window.scrollTo(0,0)}
+  const k=m.cid+"-"+m.fila,box=$("me-"+k);if(!box)return;
+  box.hidden=false;
+  const t=$("mt-"+k),cl=$("mk-"+k);
+  if(t&&!t.value)t.value=m.preg.replace(/[¿?¡!]/g,"").trim().split(/\s+/).slice(0,6).join(" ");
+  if(cl&&!cl.value)cl.value=clavesDe(m.preg);
+  const ta=$("mr-"+k);(ta&&!ta.value.trim()?ta:t).focus()}
+function msjCancelar(btn){const box=$("me-"+btn.dataset.c+"-"+btn.dataset.f);if(box)box.hidden=true}
+async function msjEnviarEns(btn){
+  if(!puede("agente")){toast("Para enseñarle al agente necesitás el permiso «agente».");return}
+  const m=msjBuscar(btn.dataset.c,+btn.dataset.f);if(!m){toast("No encontré esa pregunta. Tocá Actualizar y probá de nuevo.");return}
+  const k=m.cid+"-"+m.fila,ta=$("mr-"+k),resp=ta?ta.value.trim():"",tema=($("mt-"+k)||{}).value||"",cl=($("mk-"+k)||{}).value||"";
+  if(!resp){toast("Escribí la respuesta en el recuadro de arriba.");if(ta)ta.focus();return}
+  if(!tema.trim()){toast("Poné un tema.");$("mt-"+k).focus();return}
+  btn.disabled=true;btn.textContent="Enviando…";
+  try{
+    await add("Agente!A:E",[[tema.trim(),cl.trim(),resp,me,hoy()]],m.sid);
+    let alCliente=true;
+    try{await responderPreg({sid:m.sid,preguntas:[{_fila:m.fila,Preg:m.preg}],cabPreg:m.cab?[0,0,0,0,0,0,"Respuesta"]:[]},m.fila,resp)}
+    catch(e){if(e&&(e.code==="auth"||e.code==="red"))throw e;alCliente=false}
+    delete EXTRA[m.cid];pintar();
+    toast(alCliente?"Listo: el agente ya lo sabe y "+cliNom(m.cid)+" ve tu respuesta en Mensajes.":"El agente ya lo sabe, pero no se pudo marcar la pregunta como respondida. Tocá Releer y usá «Responder al cliente».")}
+  catch(e){btn.disabled=false;btn.textContent="Enviar y enseñarle al agente";falla(e)}}
 function preseleccionar(){
   const x=EXTRA[abierto];if(!x||x.estado==="cargando")return;
   const s=PRESEL;PRESEL=null;if(x.estado!=="ok"||!$("aPreg"))return;
@@ -978,11 +1004,26 @@ async function enseniar(btn){
 async function responderPreg(x,pf,resp){
   const p=(x.preguntas||[]).find(q=>q._fila===pf);if(!p)return;
   const r=await get("Preguntas!C"+pf+":C"+pf,x.sid);if(String((r[0]||[])[0]||"").trim()!==String(p.Preg||"").trim())throw{code:"cambio"};
+  await asegurarCols(x.sid,"Preguntas",11);
   if(!String((x.cabPreg||[])[6]||"").trim())await put("Preguntas!G1:K1",[["Respuesta","Respondió","Fecha respuesta","Leído","En respuesta a"]],x.sid);
   const quien=(YO&&YO.Nombre)||me;
   await put("Preguntas!D"+pf,[["Respondida"]],x.sid);
   await put("Preguntas!G"+pf+":J"+pf,[[resp,quien,hoy(),""]],x.sid);
   msjMarcar(x.sid,pf,resp,quien)}
+/* Algunas planillas tienen la pestaña Preguntas con solo 6 columnas (A:F): Google rechaza escribir la respuesta en G:K.
+   Antes de responder se agregan las columnas que falten (una vez por planilla). */
+const COLOK=new Set();
+async function asegurarCols(sid,hoja,n){
+  const k=sid+"|"+hoja;if(COLOK.has(k))return;
+  if(!tok||Date.now()>exp){tok=null;throw{code:"auth"}}
+  const H={Authorization:"Bearer "+tok},U="https://sheets.googleapis.com/v4/spreadsheets/"+sid;
+  let r;try{r=await fetch(U+"?fields="+encodeURIComponent("sheets.properties(sheetId,title,gridProperties.columnCount)"),{headers:H})}catch(e){throw{code:"red"}}
+  if(r.status===401){tok=null;throw{code:"auth"}}if(!r.ok)throw{code:"error"};
+  const h=((await r.json()).sheets||[]).map(s=>s.properties).find(p=>p.title===hoja);if(!h)throw{code:"error"};
+  const falta=n-((h.gridProperties||{}).columnCount||0);
+  if(falta>0){let w;try{w=await fetch(U+":batchUpdate",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({requests:[{appendDimension:{sheetId:h.sheetId,dimension:"COLUMNS",length:falta}}]})})}catch(e){throw{code:"red"}}
+    if(w.status===401){tok=null;throw{code:"auth"}}if(!w.ok)throw{code:"error"}}
+  COLOK.add(k)}
 async function soloCliente(btn){
   if(!puede("agente"))return;
   const c=CLI.find(x=>x.ID===abierto),x=EXTRA[c.ID];
@@ -1124,6 +1165,8 @@ if(a==="borrarcli"){borrarCliente(t.dataset.c);return}
   if(a==="solocliente"){soloCliente(t);return}
   if(a==="mresp"){msjResponder(t);return}
   if(a==="mense"){msjEnseniar(t);return}
+  if(a==="menviar"){msjEnviarEns(t);return}
+  if(a==="mcanc"){msjCancelar(t);return}
   if(a==="mref"){cargarAvisos(true);return}
   if(a==="mfil"){MFIL=t.dataset.c||"";pintar();return}
   if(a==="cgaprobar"){aprobarGeneral(t);return}
