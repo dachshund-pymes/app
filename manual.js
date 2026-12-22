@@ -38,6 +38,8 @@ const MANUAL=[
  r:"Netto se actualiza sola: cuando hay una versión nueva, al abrir la app se recarga (salvo que estés escribiendo algo). No tenés que descargar nada. La versión que usás figura al pie de cada pantalla."},
 {t:"Actualizar saldos",c:"actualizar saldos, actualizar, refrescar, recargar, no se ven los cambios, no aparece lo que cargue, datos viejos",
  r:"Los datos se actualizan solos cada pocos minutos. Si querés verlos al instante, tocá «Actualizar saldos» (arriba). Arriba de todo figura la hora de la última lectura de tu planilla."},
+{t:"No me deja guardar o da error",c:"no me deja guardar, no se guarda, no guarda, error al guardar, no se pudo guardar, la planilla cambio, google no respondio, rechazo el cambio, no se pudo leer, falla, anda mal",
+ r:"Si algo no se guarda o no carga:\n• «Tu sesión de Google venció»: tocá «Entrar con Google» y volvé a «Guardar».\n• «La planilla cambió mientras tanto»: tocá «Actualizar saldos» y probá de nuevo.\n• «Google no respondió»: puede que se haya guardado igual. Tocá «Actualizar saldos» antes de reintentar, así no queda repetido.\n• Si sigue, contame qué mensaje te aparece y se lo paso a los socios de Netto."},
 {t:"Dónde se guardan mis datos",c:"donde se guardan, mis datos, planilla, google sheets, privacidad, seguridad, quien ve mis datos, confidencial, ley 25326",
  r:"Todo lo que cargás queda en la planilla de Google de tu comercio. Netto lee y escribe ahí con tu ingreso de Google. Tus datos son solo tuyos y de los socios de Netto que te asesoran (Ley 25.326). Las fotos de facturas se leen en tu teléfono y no se guardan en ningún lado."},
 {t:"Secciones de la app",c:"secciones, menu, pestañas, barra de abajo, para que sirve cada seccion, partes de la app, como se usa la app",
