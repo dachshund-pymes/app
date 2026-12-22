@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-21.9">
+<meta name="netto-version" content="2026-12-21.10">
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
   var o=t==="oscuro"||(t!=="claro"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);if(o)document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#3b1a7a"})})();</script>
@@ -1469,7 +1469,7 @@ async function pedirAlta(p){
   enAlta=true;estado(null);enRevision(p);return""}
 function enRevision(p){
   const t=$("ttl");t.textContent="Alta en revisión";
-  caja('<div class="stp">Alta en revisión</div><h3>¡Gracias'+(p&&p.dueno?", "+esc(p.dueno.split(" ")[0]):"")+'!</h3><p>Recibimos los datos de '+(p&&p.comercio?"<b>"+esc(p.comercio)+"</b>":"tu comercio")+'. Un socio de Netto prepara tu espacio y te avisa. Cuando esté listo, volvé a entrar con este mismo Gmail.</p>'
+  caja('<div class="stp">Alta en revisión</div><h3>¡Gracias'+(p&&p.dueno?", "+esc(p.dueno.split(" ")[0]):"")+'!</h3><p>Recibimos los datos de '+(p&&p.comercio?"<b>"+esc(p.comercio)+"</b>":"tu comercio")+'. Un socio de Netto prepara tu espacio y te avisa. Cuando esté listo, volvé a entrar con este mismo Gmail.</p><p style="font-size:13px">Cuando te demos de alta te llega un mail de bienvenida desde <b>nettopymes@gmail.com</b>. Si no lo ves en tu bandeja, buscalo en <b>Spam</b> o <b>Promociones</b> y marcalo como “No es spam”.</p>'
     +'<div class="acts"><button class="btn" type="submit">Ya me avisaron: volver a entrar</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
     async()=>{location.reload();return""});
   $("lgOut").onclick=salir}
@@ -2016,7 +2016,7 @@ estado(null);
   mail=String(j.email).toLowerCase();
   const B=await(window.nettoBurbujaP||Promise.resolve(null));BUR2=B||null;
   if(!B){estado(leer(mail));agendarPendientes();return}
-  if(B.ok&&B.status==="ACTIVO"){estado(perfilDe());agendarPendientes();return}
+  if(B.ok&&B.status==="ACTIVO"){estado(perfilDe());agendarPendientes();avisoBienvenida();return}
   if(B.status==="PENDIENTE_ALTA"){enAlta=true;estado(null);enRevision(leer(mail));return}
   if(B.error==="BURBUJA_SIN_PLANILLA"){estado(null);$("ttl").textContent="Preparando tu espacio";sinPlanilla();return}
   if(B.status==="NO_REGISTRADO"){const p=leer(mail);estado(null);
@@ -2024,6 +2024,13 @@ estado(null);
     if(p){await pedirAlta(p);return}
     return}
   estado(leer(mail))})();
+/* Primera vez que el dueño entra a su espacio ya aprobado: le avisa que la bienvenida sale de nettopymes@gmail.com
+   y que, si no la ve, la busque en Spam. Se muestra una sola vez por comercio en este dispositivo. */
+function avisoBienvenida(){const p=perfilDe();if(!p||!p.burbuja||p.rol!=="DUENO"||document.querySelector(".lg"))return;
+  const k="netto.avisoMail."+p.cliente_id;try{if(localStorage.getItem(k))return;localStorage.setItem(k,new Date().toISOString())}catch(e){return}
+  caja('<div class="stp">Tu espacio está listo</div><h3>¡Bienvenido'+(p.dueno?", "+esc(p.dueno.split(" ")[0]):"")+'!</h3><p>Te mandamos un mail de bienvenida desde <b>nettopymes@gmail.com</b>.</p><p>Si no lo ves en tu bandeja, buscalo en <b>Spam</b> o <b>Promociones</b> y marcalo como “No es spam”: así te llegan bien nuestros próximos avisos.</p>'
+    +'<div class="acts"><button class="btn" type="submit">Entendido</button></div>',
+    async()=>{const l=document.querySelector(".lg");if(l)l.remove();return""},true)}
 /* Perfil = lo del navegador + lo que dice la burbuja (el comercio lo manda el backoffice). */
 function perfilDe(){const p=leer(mail);const B=BUR2;
   if(!(B&&B.ok&&B.status==="ACTIVO"))return p;
