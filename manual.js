@@ -25,7 +25,7 @@ const MANUAL=[
 {t:"Alta en revisión",c:"alta en revision, en revision, cuando me habilitan, espacio se esta preparando, falta que un socio, sin burbuja, todavia no puedo usar",
  r:"Si ves «Alta en revisión» o «Tu espacio se está preparando», los socios de Netto todavía están armando tu espacio (tu planilla). No tenés que hacer nada: cuando esté listo te avisan, y volvés a entrar con el mismo Gmail tocando «Ya me avisaron: volver a entrar» o «Probar de nuevo»."},
 {t:"Sesión vencida o se cerró sola",c:"sesion vencida, se vencio, me saca, me deslogueo, dura una hora, volver a entrar, needs reauth, se cerro la sesion",
- r:"Por seguridad, el ingreso con Google dura 1 hora. Cuando vence, la app te pide «Entrar con Google» de nuevo: tocalo, elegí tu Gmail y seguís donde estabas. Si estabas guardando algo, volvé a tocar «Guardar»."},
+ r:"Por seguridad, el ingreso con Google dura 1 hora. Cuando volvés a abrir la app, entra sola de nuevo con tu Gmail. Si Google te pide elegir la cuenta, la app te muestra «Entrar con Google»: tocalo, elegí tu Gmail y seguís donde estabas. Si estabas guardando algo, volvé a tocar «Guardar»."},
 {t:"Cerrar sesión o cambiar de Gmail",c:"cerrar sesion, salir, desloguear, otro gmail, cambiar de cuenta, usar otro gmail, otra cuenta",
  r:"Para salir tocá «Cerrar sesión»: abrí el menú (☰, arriba a la izquierda) y está al final. Para entrar con otro Gmail, cerrá sesión y volvé a tocar «Entrar con Google» eligiendo la otra cuenta. En la pantalla de registro también está el botón «Usar otro Gmail»."},
 {t:"Qué es una burbuja",c:"burbuja, que es la burbuja, mi burbuja, entrando a tu burbuja, espacio",

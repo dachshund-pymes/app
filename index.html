@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-28.2">
+<meta name="netto-version" content="2026-12-28.3">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -697,7 +697,7 @@ function header(M){
     const t=filTxt(f),mesAct=!f.r&&f.y===today.getFullYear()&&f.m===today.getMonth();
     heroVer(true);$("hl").textContent=mesAct?"Plata del mes":t==="todo"?"Plata · todas las fechas":"Plata · "+t;$("hn").textContent=D.C?fmt(e-s):"—";$("hh").textContent=D.C?"Entró "+fmt(e)+" · salió "+fmt(s):"Leyendo…"}
   else if(view==="pagos"){const p=M.ven.filter(v=>v.est==="Pendiente");heroVer(true);$("hl").textContent="Obligaciones pendientes";$("hn").textContent=D.V?fmt(p.reduce((a,v)=>a+v.monto,0)):"—";$("hh").textContent=D.V?p.length+(p.length===1?" pago":" pagos")+" por hacer":"Leyendo…"}
-  else{heroVer(false);$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):"Leyendo la planilla…"}
+  else{heroVer(false);$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):(mcp&&mcp.signedIn()&&!ERR.x?"Leyendo la planilla…":"—")}
   /* El bloque grande de arriba: se muestra en Movimientos y Obligaciones; "Me deben" se saca porque repite Cuentas por cobrar */
   function heroVer(v){const h=$("hl").parentElement;h.style.display=v?"":"none";h.parentElement.classList.toggle("sinHero",!v)}
   /* Panel de arriba: 3 indicadores que llevan a su sección
@@ -1550,14 +1550,17 @@ function googleSheets(){
     const h=new URLSearchParams(location.hash.replace(/^#/,""));
     if(h.get("access_token")||h.get("error")){
       let st=null;try{st=sessionStorage.getItem("netto_state");sessionStorage.removeItem("netto_state")}catch(e){}
-      if(h.get("access_token")&&st&&h.get("state")===st){tok=h.get("access_token");exp=Date.now()+((+h.get("expires_in")||3600)-120)*1000;try{localStorage.setItem(KEY,JSON.stringify({tok,exp}))}catch(e){}}
+      if(h.get("access_token")&&st&&h.get("state")===st){tok=h.get("access_token");exp=Date.now()+((+h.get("expires_in")||3600)-120)*1000;try{localStorage.setItem(KEY,JSON.stringify({tok,exp}));localStorage.setItem("netto_ya_entro","1")}catch(e){}}
       else{backErr=h.get("error")||"state";/* si no dio un permiso extra (por ejemplo Calendar), sigue con el ingreso que ya tenía */try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
       history.replaceState(null,"",REDIR+"#inicio");
     }else{try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
     return Promise.resolve()}
-  function login(extra){
+  /* silencio: el ingreso de Google dura 1 hora. Si ya había entrado en este dispositivo, al volver se pide uno nuevo sin pantallas
+     (prompt=none). Si Google necesita que elija la cuenta o confirme, vuelve con un error y se muestra el botón de siempre. */
+  function login(extra,silencio){
     const st=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem("netto_state",st)}catch(e){}
     const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE+(typeof extra==="string"&&extra?" "+extra:""),include_granted_scopes:"true",state:st});
+    if(silencio)q.set("prompt","none");
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString());
     return new Promise(()=>{})}
   async function hoja(op,range,valores){
@@ -1594,7 +1597,10 @@ function googleSheets(){
     const vis=()=>{if(on&&!document.hidden&&Date.now()-ult>=cada)run()};
     run();const t=setInterval(()=>{if(!document.hidden)run()},cada);document.addEventListener("visibilitychange",vis);
     return()=>{on=false;clearInterval(t);document.removeEventListener("visibilitychange",vis)}}
-  return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
+  /* Una sola vez por pestaña, para no entrar en un ciclo si Google no da el ingreso sin preguntar */
+  function silencioso(){let ya=false,ok=false;try{ya=!!sessionStorage.getItem("netto_silencio");ok=localStorage.getItem("netto_ya_entro")==="1"}catch(e){}
+    if(tok||ya||!ok||(backErr&&backErr!=="state"))return false;try{sessionStorage.setItem("netto_silencio","1")}catch(e){}login("",true);return true}
+  return{init,login,callTool,watchTool,silencioso,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
 }
 (async()=>{
   const lb=$("login");
@@ -1606,8 +1612,11 @@ function googleSheets(){
   if(g.signedIn()){lb.hidden=true;$("hh").textContent="Buscando tu burbuja…";render();
     if(await resolverBurbuja(g.token())){if(socioAlCentro()){$("hh").textContent="Abriendo el backoffice…";irAlBackoffice(true);return}$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
     return}
+  if(g.silencioso()){$("hh").textContent="Volviendo a entrar…";render();return}
+  /* El reingreso sin pantallas no se pudo: no es un error para el cliente, solo hace falta tocar el botón */
+  const callado=/^(interaction_required|login_required|consent_required|account_selection_required)$/.test(g.backErr()||"");
   lb.hidden=false;
-  ERR.x=g.backErr()==="access_denied"?"No se completó el ingreso con Google. Tocá 'Entrar con Google' y elegí tu Gmail.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail con el que te diste de alta en Netto.";
+  ERR.x=callado?"Tu ingreso de Google venció. Tocá 'Entrar con Google' (arriba) para seguir.":g.backErr()==="access_denied"?"No se completó el ingreso con Google. Tocá 'Entrar con Google' y elegí tu Gmail.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail con el que te diste de alta en Netto.";
   $("hh").textContent="Falta entrar con Google";render();
 })().finally(()=>{resolverP(window.nettoBurbuja||null);cerrarEntrada()});
 }
@@ -2022,7 +2031,7 @@ function estado(p){
   t.title=p?"Tu perfil":"Completá los datos de tu comercio";
   document.body.classList.toggle("reg",pend);BLOQ().forEach(el=>el.inert=pend);
   document.title=p?"Netto · "+p.comercio:"Netto";$("salir").hidden=!mail;chatPara(p)}
-function salir(){try{localStorage.removeItem(TOK);localStorage.removeItem("netto.burbuja");Object.keys(localStorage).filter(k=>/^netto\.charla\./.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem("netto.ctx")}catch(e){}location.replace(location.origin+location.pathname)}
+function salir(){try{localStorage.removeItem(TOK);localStorage.removeItem("netto_ya_entro");localStorage.removeItem("netto.burbuja");Object.keys(localStorage).filter(k=>/^netto\.charla\./.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem("netto.ctx")}catch(e){}location.replace(location.origin+location.pathname)}
 
 function caja(html,onSubmit,suave){
   let ov=document.querySelector(".lg");if(!ov){ov=document.createElement("div");ov.className="lg";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");document.body.appendChild(ov)}
