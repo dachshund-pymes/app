@@ -153,7 +153,7 @@ const MANUAL=[
 {t:"Quitar acceso a un operador",c:"quitar acceso, sacar operador, borrar operador, eliminar empleado, dar de baja operador",
  r:"Tocá el nombre de tu comercio → «Ver y agregar operadores», buscá a la persona y tocá «Quitar acceso» (y de nuevo para confirmar). Deja de poder entrar al instante. Si después querés, tocá «Volver a darle acceso»."},
 {t:"No veo los números",c:"no veo los numeros, no veo saldos, no tengo permiso, montos ocultos, sin permiso, no me muestra la plata",
- r:"Si entrás como operador, el dueño decide si ves los montos y saldos. Pedile que te tilde «Ver montos y saldos» en Operadores."},
+ r:"Si entrás como operador, el dueño decide si ves los montos y saldos. Sin ese permiso no ves el Tablero ni los montos de Inicio, y en Nuevo solo aparece lo que podés cargar (Movimientos y Obligaciones, si el dueño te los prendió). Pedile que te tilde «Ver montos y saldos» en Operadores."},
 
 /* --- El chat --- */
 {t:"Anotar cosas desde el chat",c:"anotar desde el chat, cargar por chat, contarte, registrar por chat, decirte",

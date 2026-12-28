@@ -2530,6 +2530,21 @@ function conApodos(t){let o=t;apodos().forEach(a=>{const rx=new RegExp("(^|[\\s,
 
 /* ---- Respuestas por intención ---- */
 const lista=(L,n,fx)=>L.slice(0,n).map(fx).join("\n")+(L.length>n?"\n…y "+(L.length-n)+" más.":"");
+/* «¿Cuándo vence el alquiler?», «¿cuánto pago de monotributo?»: si la pregunta nombra un pago, se contesta solo ese.
+   Devuelve null si no nombra ninguno (sigue la respuesta general). */
+const IMPUESTOS=[[/monotribut/,"monotributo"],[/\biva\b/,"IVA"],[/ganancia/,"Ganancias"],[/ingresos brutos|\biibb\b/,"Ingresos Brutos"],[/autonomo/,"autónomos"],[/bienes personales/,"Bienes Personales"],[/\bf ?931\b|cargas sociales/,"cargas sociales"]];
+function venNombrado(q,M,fmt,dmy,days){
+  const qn=N(q),ST=/^(vence|vencen|vencimiento|vencimientos|pago|pagos|pagar|pague|cuando|cuanto|cuanta|tengo|debo|este|esta|proximo|proxima|semana|mes|meses|dias|todavia|falta|cuota|cuotas|monto|hasta|tiene|tienen|algo|ahora|ellos|para|sale|cuesta)$/;
+  const pal=qn.split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!ST.test(w));
+  const imp=IMPUESTOS.find(([r])=>r.test(qn));
+  const L=M.ven.filter(v=>{const c=N((v.con||"")+" "+(v.org||""));return imp&&imp[0].test(c)||pal.some(w=>c.split(/[^a-z0-9]+/).some(x=>x.length>=4&&(x.startsWith(w.slice(0,5))||w.startsWith(x.slice(0,5)))))});
+  if(!L.length){if(!imp)return null;
+    return{txt:"No tenés cargado ningún pago de "+imp[1]+". Si me decís cuánto es y cuándo vence (por ejemplo «tengo que pagar el "+imp[1]+" el 20, 35 mil»), lo anoto y te aviso."+(/cuanto|cuanta/.test(qn)?" Si no sabés el monto, un socio de Netto te lo puede calcular.":""),sug:["¿Qué tengo que pagar este mes?"]}}
+  const pen=L.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15)),pag=L.filter(v=>v.est==="Pagado").sort((a,b)=>(b.d||0)-(a.d||0));
+  const cuando=v=>v.d?(days(v.d)<0?"venció el "+dmy(v.d):days(v.d)===0?"vence HOY":"vence el "+dmy(v.d)):"sin fecha";
+  if(!pen.length)return{txt:"No tenés pendiente "+(L[0].con||"ese pago")+"."+(pag[0]?" El último lo marcaste pagado"+(pag[0].d?" (vencía el "+dmy(pag[0].d)+")":"")+(pag[0].monto?" por "+fmt(pag[0].monto):"")+".":"")};
+  const v=pen[0];
+  return{txt:"«"+v.con+"» "+cuando(v)+(v.monto?" y es de "+fmt(v.monto):"")+(v.cuota?" (cuota "+v.cuota+")":"")+"."+(pen.length>1?"\nDespués:\n"+lista(pen.slice(1),4,x=>"• "+x.con+(x.monto?": "+fmt(x.monto):"")+" — "+cuando(x)):""),sug:["¿Qué tengo que pagar esta semana?"]}}
 function respIntent(id,q,o){
   o=o||{};const X=window.nettoDatos?window.nettoDatos():null,TB=window.nettoTablero,listo=X&&X.listo,M=listo?X.M:null,fmt=X?X.fmt:pesos,dmy=X?X.dmy:aDMY,days=X?X.days:(()=>0);
   const mod=k=>!TB||TB.mod(k),sinNum=TB&&TB.sinNumeros(),det=!!o.detalle,ent=o.ent||"",n=det?15:3;
@@ -2561,10 +2576,10 @@ function respIntent(id,q,o){
     if(!J.length)return{txt:"No encontré trabajos de "+ent+"."};
     if(!d.length)return{txt:ent+" no te debe nada. 👍"+(J.length?" Tiene "+J.length+(J.length===1?" trabajo":" trabajos")+" cargados.":"")};
     return{txt:ent+" te debe "+fmt(tot)+":\n"+lista(d,8,j=>"• Trabajo #"+j.nro+" ("+j.serv+"): "+fmt(j.saldo)+(j.cob?" (ya pagó "+fmt(j.cob)+")":""))+(d[0].wa?"\nPodés avisarle por WhatsApp desde Trabajos.":""),wa:d[0].wa?{n:d[0].wa.length===10?"549"+d[0].wa:d[0].wa,txt:"¡Hola! Te escribo de "+chatP.comercio+" por el saldo de "+fmt(tot)+"."}:null}}
-  case"debo":{if(!mod("pagos"))return noMod("obligaciones");const p=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));const tot=p.reduce((a,v)=>a+v.monto,0),venc=p.filter(v=>v.d&&days(v.d)<0);
+  case"debo":{if(!mod("pagos"))return noMod("obligaciones");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const p=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));const tot=p.reduce((a,v)=>a+v.monto,0),venc=p.filter(v=>v.d&&days(v.d)<0);
     if(!p.length)return{txt:"No tenés pagos pendientes cargados. 👍"};
     return{txt:"Tenés "+p.length+(p.length===1?" pago pendiente":" pagos pendientes")+(tot?" por "+fmt(tot):"")+(venc.length?", "+venc.length+(venc.length===1?" ya vencido":" ya vencidos"):"")+":\n"+lista(p,det?15:5,v=>"• "+v.con+(v.monto?": "+fmt(v.monto):"")+(v.d?" — "+(days(v.d)<0?"VENCIDO el "+dmy(v.d):days(v.d)===0?"vence HOY":"vence el "+dmy(v.d)):"")),sug:["¿Qué vence esta semana?"]}}
-  case"vence":{if(!mod("pagos"))return noMod("obligaciones");const H=hoy0();
+  case"vence":{if(!mod("pagos"))return noMod("obligaciones");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const H=hoy0();
     const enRango=P.dijo?(v=>enPer(v.d,P.f)):(v=>days(v.d)<=7);
     const p=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&enRango(v)).sort((a,b)=>a.d-b.d);const venc=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&v.d<H);
     const cuando=P.dijo?P.txt:"en los próximos 7 días";
@@ -3027,7 +3042,7 @@ function sacarQuien(t,lista){const q=N(t);
   const k=(lista||[]).filter(c=>c&&c.length>2&&q.includes(N(c))).sort((a,b)=>b.length-a.length)[0];if(k)return k;
   const rx=/\b(?:a|al|a la|para|de|del|me pag[oó]|me pagaron|le pagu[eé] a)\s+([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.&'-]*(?:\s+(?:[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.&'-]*|de|del|y))*)/g;let m;
   while((m=rx.exec(t))){const n=m[1].replace(/\s+(de|del|y)$/,"").trim();if(!NO_NOMBRE.has(N(n)))return n}
-  const m2=t.match(/^\s*([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)*)\s+me\s+(?:debe|paga|pag[oó]|va a pagar)/);
+  const m2=t.match(/^\s*([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)*)\s+me\s+(?:debe|paga|pag[oó]|va a pagar|encarg[oó]|encargaron|pidi[oó]|pidieron)/);
   return m2&&!NO_NOMBRE.has(N(m2[1]))?m2[1]:""}
 function enLista(v,l,def){return l.includes(v)?v:(def!==undefined?def:l[l.length-1])}
 function catIngreso(q,L){return enLista(/\bsena\b|anticipo|adelanto/.test(q)?"Seña":/cobr|vend|venta|trabajo|factur|me pag/.test(q)?"Cobro de trabajo":"Otro ingreso",L.CAT_IN)}
@@ -3058,7 +3073,7 @@ function interpretar(t){
   const fut=/(vence|vencimiento|tengo que|hay que|debo|deuda|cuota|plan de pago|a pagar|pagar el|me paga|me va a pagar|me pagan|me debe|cobrar|para el|entrega|encarg|pedido|presupuest)/.test(q0);
   const {d,q}=sacarFecha(q0,fut);const imp=sacarMonto(q);const med=sacarMedio(q);
   // Trabajo nuevo
-  if(/(me encarg|encargaron|encargo|nuevo trabajo|trabajo nuevo|me pidi|pedido de|presupuest)/.test(q0)){
+  if(/(me encarg|encargaron|encargo|nuevo trabajo|trabajo nuevo|me pidi|pedido de|presupuest|(anot|carg|registr|agreg|sum)[a-z]*\s+(un |el |otro |este )?(trabajo|pedido)\b)/.test(q0)){
     const cant=(q.match(/\b(\d+(?:[.]\d{3})*)\s+(?!mil|k\b|lucas?|pesos|\$)[a-z]/)||[])[1];
     const pr=(q.match(/(?:por|a|\$|precio|cobro|cobrar)\s*\$?\s*(\d{1,3}(?:[.\s]\d{3})+|\d+)\s*(mil|k|lucas?)?/)||[]);
     let precio=pr[1]?parseFloat(pr[1].replace(/[.\s]/g,""))*(pr[2]?1000:1):imp;if(cant&&precio===Number(String(cant).replace(/\./g,"")))precio=null;
