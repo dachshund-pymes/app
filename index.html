@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-28.4">
+<meta name="netto-version" content="2026-12-28.5">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -1168,6 +1168,7 @@ window.nettoRegistrar={
   caja:async m=>{await call("append_values",{spreadsheetId:SID,range:"Caja!A1",values:[[m.fecha,m.tipo,m.cat,m.nro||"",m.quien||"",m.med,Number(m.imp),uid(),""]]});await refresh()},
   vencimiento:async v=>{await call("append_values",{spreadsheetId:SID,range:"Vencimientos!A1",values:[[uid(),v.con,v.org||"",v.fecha,v.monto===""||v.monto==null?"":Number(v.monto),v.cuota||"","Pendiente",v.notas||"",v.tipo||"",v.rep||""]]});await refresh()},
   pagarVencimiento:async v=>{await checkRow("Vencimientos",v._r,"B",v.con);await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r,values:[["Pagado"]]});const m=model().ven.find(x=>x._r===v._r);if(m)await siguienteFijo(m)},
+  estadoTrabajo:async(j,e)=>{await checkRow("Trabajos",j._r,"A",j.nro);await call("update_values",{spreadsheetId:SID,range:"Trabajos!H"+j._r,values:[[e]]});await refresh()},
   trabajo:async t=>{const fresh=await readAll();
     if(!fresh.L.some(c=>String(c["Cliente"]).trim().toLowerCase()===t.cli.toLowerCase()))await call("append_values",{spreadsheetId:SID,range:"Clientes!A1",values:[[t.cli,"","Particular"]]});
     const nro=Math.max(0,...fresh.T.map(x=>Number(String(x["Nro"]).trim())||0))+1;
@@ -2272,12 +2273,14 @@ async function preguntar(t,opc){
   MEM.previa=MEM.actual;MEM.actual=t;const of=MEM.oferta;MEM.oferta=null;if(!opc.forzar&&of&&!("oferta" in opc))opc.oferta=of;
   /* Dos preguntas en un mensaje: si entiende cada una, contesta las dos */
   const partes=!opc.forzar&&partirPreguntas(N(t).replace(/[¿?¡!]+/g," ").replace(/\s+/g," ").trim());
-  if(partes){try{const rs=[];for(const p of partes)rs.push(await responder(p,{sinSocios:true}));if(rs.every(x=>x&&x.id&&x.txt&&!x.card&&!x.opciones)){esp.remove();rs.forEach((x,i)=>{if(i<rs.length-1){x=Object.assign({},x,{sug:null,via:""})}pintar(x)});return}}catch(e){}}
+  if(partes){try{const rs=[];for(const p of partes)rs.push(await responder(p,{sinSocios:true}));if(rs.every(x=>x&&x.id&&x.txt&&!x.card&&!x.cards&&!x.cardDespues&&!x.acciones&&!x.opciones)){esp.remove();rs.forEach((x,i)=>{if(i<rs.length-1){x=Object.assign({},x,{sug:null,via:""})}pintar(x)});return}}catch(e){}}
   let r;try{r=await responder(t,opc)}catch(e){console.error(e);r={txt:"Tuve un problema para leer tus datos. Probá de nuevo en un rato."}}
   esp.remove();pintar(r)}
 const chipDe=id=>{const I=window.NettoCerebro&&window.NettoCerebro.ID[id];return I?I.chip:id};
 function pintar(r){
   if(!r)return;
+  if(!r.sigue)MEM.renglones=renglonesDe(r.txt);
+  if(r.cards){decir(r.txt);r.cards.forEach(tarjeta);return}
   if(r.card){r.card.fraseOrig=r.card.fraseOrig||"";tarjeta(r.card);return}
   if(r.memoria){vistaMemoria();return}
   if(r.txt)decir(r.txt);
@@ -2563,7 +2566,7 @@ function conEntidad(id,q,ent){if(!ent)return id;
   if(id==="perfil"&&/\b(whatsapp|telefono|celular|numero)\b/.test(q))return"contacto";
   return id}
 /* Nombres que conoce (para no "corregirlos" como si fueran errores de tipeo y para reconocerlos en las preguntas) */
-function nombresConocidos(M){const S=new Set();if(M){M.cli.forEach(c=>S.add(c.n));M.jobs.forEach(j=>{if(j.cli)S.add(j.cli)});M.caja.forEach(c=>{if(c.quien&&!/^CUIT/.test(c.quien))S.add(c.quien)})}
+function nombresConocidos(M){const S=new Set();if(M){M.cli.forEach(c=>S.add(c.n));M.jobs.forEach(j=>{if(j.cli)S.add(j.cli)});M.caja.forEach(c=>{if(c.quien&&!/^(CUIT|Saldo inicial|Préstamo|Aporte del dueño|Devolución)/.test(c.quien))S.add(c.quien)})}
   apodos().forEach(a=>S.add(a.nombre));return[...S].filter(x=>x&&x.length>1).slice(0,600)}
 /* Nombres de una palabra mal escritos o en minúscula ("tansa" → "Tanza"), para que la tarjeta ya traiga el cliente */
 function conNombres(t,nombres){const T=window.NettoCerebro&&window.NettoCerebro._test;if(!T)return t;
@@ -2861,7 +2864,7 @@ function consejoPractico(q){if(/\d/.test(q))return null;for(const [rx,f] of CONS
    Va antes que la charla general, el manual y las reglas de palabras sueltas. Cada respuesta sale de los datos cargados;
    si falta un dato, lo dice. No decide por el dueño: muestra la cuenta. Devuelve null si la frase no es de estas. */
 /* Clientes (no proveedores ni servicios): para «¿el bar me pagó?», «¿qué pidió Ana?» */
-function clientesConocidos(M){const S=new Set();if(M){M.cli.forEach(c=>S.add(c.n));M.jobs.forEach(j=>{if(j.cli)S.add(j.cli)});M.caja.forEach(c=>{if(c.tipo==="Ingreso"&&c.quien&&!/^CUIT/.test(c.quien))S.add(c.quien)})}
+function clientesConocidos(M){const S=new Set();if(M){M.cli.forEach(c=>S.add(c.n));M.jobs.forEach(j=>{if(j.cli)S.add(j.cli)});M.caja.forEach(c=>{if(c.tipo==="Ingreso"&&c.quien&&!/^(CUIT|Saldo inicial|Préstamo|Aporte del dueño|Devolución)/.test(c.quien))S.add(c.quien)})}
   apodos().forEach(a=>S.add(a.nombre));return[...S].filter(x=>x&&x.length>1).slice(0,600)}
 /* Lo que cargaron los socios en la pestaña Agente. Una palabra suelta («pago») no alcanza cuando preguntan por sus propios números o por un cliente. */
 const DE_SUS_NUMEROS=/\b(me (debe|deben|pago|pagaron|paga)|pague|pagamos|debo|debemos|tengo que pagar|cuando pago|vence|vencen|gaste|gastamos|vendi|vendimos|cobre|cobramos|(cuanto|cuanta|que).*\b(hay|tengo|queda) en|entro|salio)\b/;
@@ -2880,6 +2883,208 @@ function pagosNombrados(q,M){
   const NO=/^(vence|vencen|vencimiento|pago|pagos|pagar|pague|pagado|pagada|cuando|cuanto|cuanta|tengo|debo|este|esta|semana|mes|dias|todavia|falta|cuota|monto|primero|primera|conviene|antes|despues|deuda|pendiente|sale|viene|para|algo|todo)$/;
   const largo=w=>w.length>=4||/^(luz|gas|iva)$/.test(w),pal=q.split(/[^a-z0-9]+/).filter(w=>largo(w)&&!NO.test(w));
   return M.ven.filter(v=>{const c=N(v.con+" "+(/^otro$/i.test(v.org)?"":v.org)).split(/[^a-z0-9]+/).filter(largo);return pal.some(w=>c.some(x=>x===w||(w.length>=5&&x.length>=5&&x.slice(0,5)===w.slice(0,5))))})}
+/* ===== El día a día, segunda parte: cambiar el estado de un pedido, seguir el hilo, plata que se mueve y más preguntas =====
+   Va antes que diaADia. Devuelve null si la frase no es de estas; {re:"pregunta"} si es otra forma de decir algo que ya sabe contestar. */
+/* Errores de tipeo y abreviaturas que cambian el sentido (solo palabras que no quieren decir otra cosa) */
+const TIPEO={oy:"hoy",bendi:"vendi",bendimos:"vendimos",bendo:"vendo",bender:"vender",benta:"venta",bentas:"ventas",tngo:"tengo",tegno:"tengo",tenog:"tengo",kiero:"quiero",kien:"quien",kienes:"quienes",cuato:"cuanto",cunato:"cuanto",cuanot:"cuanto",caunto:"cuanto",kuanto:"cuanto",cto:"cuanto",gast:"gaste",gsate:"gaste",jaste:"gaste",pgue:"pague",page:"pague",cobr:"cobre",kobre:"cobre",xq:"por que",pq:"por que",porq:"por que",xfa:"por favor",aser:"hacer",ise:"hice",resien:"recien",clente:"cliente",cleinte:"cliente",cilente:"cliente",provedor:"proveedor",probeedor:"proveedor",alkiler:"alquiler",alquielr:"alquiler",monotribto:"monotributo",monotrivuto:"monotributo",transferensia:"transferencia",efetivo:"efectivo",efctivo:"efectivo",mersaderia:"mercaderia",mercadria:"mercaderia",enbio:"envio",dever:"deber",devo:"debo",nesesito:"necesito",sueldso:"sueldos",lus:"luz"};
+function corregirTipeo(t){return String(t).replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g,w=>{const k=N(w),r=Object.prototype.hasOwnProperty.call(TIPEO,k)?TIPEO[k]:"";return r?(w[0]!==w[0].toLowerCase()?r.charAt(0).toUpperCase()+r.slice(1):r):w})}
+/* Renglones con importe de la última respuesta, para «¿cuánto suma eso?» y «¿cuál es el más caro?» */
+function renglonesDe(txt){const A=renglones0(txt),k=String(txt||"").split("\n"),t=(k[0]||"").match(/\$\s?(\d[\d.]*)/);if(k.some(l=>/^…y \d+ más/.test(l)))A.tot=t?Number(t[1].replace(/\./g,"")):-1;return A}
+function renglones0(txt){return String(txt||"").split("\n").filter(l=>/^• /.test(l)&&!/\b(Entró|Salió|Vendiste)\b/.test(l)).map(l=>{const m=l.match(/(-?)\$\s?(\d[\d.]*)/);return m?{l:l.slice(2),n:(m[1]?-1:1)*Number(m[2].replace(/\./g,""))}:null}).filter(Boolean)}
+
+/* ---- Cambiar el estado de un pedido contándolo («entregué el pedido del bar»). Siempre pregunta antes de guardar ---- */
+function cambioDeEstado(t,q,qc,ent,M,f,dmy){
+  if(/\?/.test(t)||sacarMonto(q)||/^(y |che )*(que|cuanto|cuantos|cuantas|cuando|quien|quienes|como|cual|cuales|donde|hay|tengo|quiero|necesito|puedo|si|no|falta|cuando)\b/.test(qc)||/\b(todavia no|aun no|no (lo |la |le |me )?(entregue|retiro|acepto|cancelo|esta|termine)|manana|tengo que|hay que|voy a)\b/.test(qc))return null;
+  const ped=/\b(pedido|pedidos|trabajo|encargo|presupuesto|#\s?\d+)\b|#\d/.test(qc),nro=(qc.match(/\b(?:pedido|trabajo|encargo|presupuesto)\s+(?:n(?:ro|umero)?\.?\s*)?#?(\d{1,5})\b/)||qc.match(/#\s?(\d{1,5})\b/)||[])[1]||"";
+  if(!ped&&!ent)return null;
+  const E=/\b(cancela|cancele|cancelamos|cancelar|cancelame|anula|anular|anulame|cancelo|cancelaron|se cayo|dio de baja)\b/.test(qc)&&ped||/\bme (cancelo|dejo plantado)\b/.test(qc)&&ent?"Cancelado"
+    :/\b(acepto|aprobo|confirmo|aceptaron|dio el ok|dijo que si|me confirmo)\b/.test(qc)?"En producción"
+    :/\b(ya )?(entregue|entregamos|entregado|entregada|retiro|retiraron|se lo llevo|paso a buscar(lo)?|vino a buscar(lo)?|le lleve|le llevamos|busco)\b/.test(qc)?"Entregado"
+    :/\b(esta listo|esta lista|esta terminado|esta terminada|quedo listo|quedo lista|termine|terminamos|ya termine|listo para retirar)\b/.test(qc)?"Listo para retirar":"";
+  if(!E)return null;
+  if(!ped&&E==="Listo para retirar"&&!/\b(termine|terminamos) (el|lo|la) de\b|\blo de\b/.test(qc))return null;
+  const de={Cancelado:["Presupuestado","En producción","Listo para retirar"],"En producción":["Presupuestado"],Entregado:["Listo para retirar","En producción"],"Listo para retirar":["En producción"]}[E],verbo={Cancelado:"cancelado","En producción":"aceptado (pasa a En producción)",Entregado:"entregado","Listo para retirar":"listo para retirar"}[E];
+  const pj=j=>"#"+j.nro+" de "+(j.cli||"sin cliente")+" ("+(j.desc||j.serv)+")";
+  const mios=M.jobs.filter(j=>nro?j.nro===nro:ent?N(j.cli)===N(ent):true),J=mios.filter(j=>de.includes(j.est)).sort((a,b)=>de.indexOf(a.est)-de.indexOf(b.est)||(a.ent||9e15)-(b.ent||9e15));
+  const R=(txt,x)=>Object.assign({txt,id:"dia"},x||{});
+  if(!mios.length)return R(nro?"No encuentro el pedido #"+nro+".":"No tengo pedidos cargados de "+ent+".",{sug:["¿Qué tengo que entregar?"]});
+  if(!J.length){const u=mios.slice().sort((a,b)=>(b.fecha||0)-(a.fecha||0))[0];return R(nro||ent?"No hay nada para marcar como "+verbo+": el pedido "+pj(u)+" figura "+u.est.toLowerCase()+".":"No encuentro ningún pedido abierto para marcar.",{sug:["¿Qué tengo que entregar?"]})}
+  if(!window.nettoRegistrar.listo())return R("Para cambiarlo necesito entrar a tu planilla. Tocá «Actualizar saldos» arriba y contámelo de nuevo.");
+  const sinN=!!(window.nettoTablero&&window.nettoTablero.sinNumeros());
+  const marcar=j=>async()=>{burbuja("Sí, #"+j.nro+" "+E.toLowerCase(),"u");charlaGuardar("u","Sí, #"+j.nro+" "+E.toLowerCase());$("ncSug").innerHTML="";const esp=burbuja("Guardando…","a","esc");
+    try{await window.nettoRegistrar.estadoTrabajo(j,E);esp.remove();decir("Listo: el pedido #"+j.nro+" quedó «"+E+"»."+(E==="Entregado"&&j.saldo>0&&!sinN?" Falta cobrarle "+f(j.saldo)+".":E==="Listo para retirar"?" Para avisarle a "+(j.cli||"tu cliente")+", tocalo en Trabajos y después «Avisar al cliente».":E==="Cancelado"&&j.cob>0&&!sinN?" Ojo: ya te había pagado "+f(j.cob)+". Si se lo devolvés, contámelo y lo anoto.":""))}
+    catch(e){esp.remove();decir("No lo pude guardar: "+window.nettoRegistrar.error(e))}};
+  const uno=J.length===1;
+  return R(uno?"¿Marco el pedido "+pj(J[0])+" como "+verbo+"?":"¿Cuál marco como "+verbo+"?",{acciones:J.slice(0,5).map(j=>[uno?"Sí, marcalo":"#"+j.nro+" "+(ent?(j.desc||j.serv):(j.cli||"")+" · "+(j.desc||j.serv)),marcar(j)]).concat([["No, dejalo así",()=>{burbuja("No, dejalo así","u");$("ncSug").innerHTML="";decir("Dale, no cambio nada.")}]])})}
+
+/* ---- Varios movimientos en un mensaje: «vendí 50 mil y gasté 20 mil» → una tarjeta por cada uno ---- */
+const VERBO_MOV=/\b(vendi|vendimos|cobre|cobramos|pague|pagamos|gaste|gastamos|compre|compramos|retire|saque|abone|entraron|entro|me pago|me pagaron|me transfirio|transferi)\b/;
+function variosMovimientos(t,conv){
+  if(/\?/.test(t))return null;
+  const X=window.nettoDatos&&window.nettoDatos();if(X&&X.listo&&!sacarMonto(N(t))&&/^(ya |hoy |ayer )*(pague|pagamos)\b.* y /.test(N(t))){const M=X.M,vis=new Set(),its=[],fd=sacarFecha(N(t)).d;
+    for(const p of N(t).replace(/^(ya |hoy |ayer )*(pague|pagamos)\b/,"").split(/,| y /)){const v=pagosNombrados(p,M).filter(v=>v.est==="Pendiente"&&!vis.has(v._r)).sort((a,b)=>(a.d||9e15)-(b.d||9e15))[0];if(!v)return null;vis.add(v._r);its.push({tipo:"pagoVen",fraseOrig:t,d:{v,imp:v.monto||"",med:sacarMedio(N(t)),fecha:fd&&fd<=hoy0()?fd:hoy0()}})}
+    return its.length>1?its:null}
+  const partes=t.split(/\s*(?:[,;]|\s[yY]\s)\s*/).map(x=>x.trim()).filter(Boolean);if(partes.length<2||partes.length>5)return null;
+  if(!partes.every(p=>sacarMonto(sacarFecha(N(p)).q))||!VERBO_MOV.test(N(partes[0])))return null;
+  const dia=(N(partes[0]).match(/\b(ayer|anteayer|hoy)\b/)||[])[0]||"";let v="";const its=[];
+  for(let p of partes){const m=N(p).match(VERBO_MOV);if(m)v=m[0];else p=v+" "+p;if(dia&&!sacarFecha(N(p)).d)p=dia+" "+p;
+    const it=interpretar(conv(p));if(!it||!["caja","pagoVen"].includes(it.tipo))return null;it.fraseOrig=p;its.push(it)}
+  /* El mismo vencimiento no se paga dos veces en un mensaje */
+  const vs=its.filter(i=>i.tipo==="pagoVen").map(i=>i.d.v._r);return new Set(vs).size===vs.length?its:null}
+
+/* ---- Plata que se mueve pero no es una venta ni un gasto común ---- */
+function plataEspecial(t,q,qc,ent,L){
+  const imp=sacarMonto(q);if(!imp||/\?/.test(t)||/^(y |che )*(cuanto|cuanta|puedo|si|que|como|cuando|me alcanza|conviene)\b/.test(qc))return null;
+  const hoy=sacarFecha(q).d||hoy0(),R=(txt,x)=>Object.assign({txt,id:"dia"},x||{}),caja=(tipo,cat,quien,txt)=>R(txt,{cardDespues:{tipo:"caja",fraseOrig:t,d:{tipo,imp,cat,quien,med:sacarMedio(q)||(/\bcaja\b/.test(qc)?enLista("Efectivo",L.MED):""),fecha:hoy}}});
+  if(/\bdeposite\b.* a (?!mercado|la cuenta|mi cuenta|el banco|plazo)[a-z]{3,}/.test(qc)){const w=ent||((qc.match(/ a (?:la |el )?([a-z]{3,})/)||[])[1]||"").replace(/^./,c=>c.toUpperCase());return caja("Egreso",catGasto(qc,L),w,"Lo anoto como un pago tuyo a "+w+".")}
+  if(/\b(saque|sacamos|retire)\b.*\bpara (pagar|comprar)\b/.test(qc))return R("Sacar la plata todavía no es un gasto. Cuando lo pagues, contámelo («pagué el alquiler», «compré mercadería por 40 mil») y ahí lo anoto.");
+  if(/\b(me|nos) (devolvio|devolvieron|reintegraron|reintegro)\b/.test(qc)){const w=ent||((qc.match(/^([a-z]{3,}) (?:me|nos) devolvio\b/)||[])[1]||"").replace(/^./,c=>c.toUpperCase());return caja("Ingreso",enLista("Otro ingreso",L.CAT_IN),"Devolución"+(w?" de "+w:""),"Lo anoto como plata que volvió: suma a la caja, pero no es una venta.")}
+  if(/\b(le|les) (di|dimos|pase|deje)\b.*\ba mi (mujer|marido|esposa|esposo|senora|hijo|hija|hijos|mama|papa|vieja|viejo|familia|novia|novio)\b/.test(qc))return caja("Egreso",enLista("Retiro del dueño",L.CAT_OUT),"","Lo anoto como retiro tuyo: no es un gasto del negocio, pero sale de la caja.");
+  const pago=/\b(pague|pagar|compre|gaste|proveedor|cliente|mercaderia|alquiler|sueldo|me (deposito|depositaron|transfirio|pago|pagaron))\b/.test(qc)||!!ent;
+  if(!pago&&(/\b(deposite|depositamos|lleve|puse|meti)\b.*\b(en el banco|en la cuenta|al banco|en mercado pago|en mp)\b/.test(qc)||/\b(pase|pasamos|movi)\b.*\b(de|del|desde)\b.*\b(a|al)\b.*\b(banco|mercado pago|mp|efectivo|caja|cuenta)\b/.test(qc)||/\b(saque|sacamos|retire|extraje)\b.*\b(del cajero|del banco|de la cuenta|de mercado pago)\b/.test(qc)&&!/\bpara (mi|casa|la casa)\b/.test(qc)))
+    return R("Eso es pasar plata tuya de un lado a otro ("+pesos(imp)+"): no es una venta ni un gasto, y tu total no cambia. No lo anoto para no inflar los números. Si una parte la usaste para pagar algo o para vos, contámelo y eso sí va.",{sug:["¿Cuánto tengo en caja?","Últimos movimientos"]});
+  if(/\b(me|nos) (prestaron|presto|dieron un prestamo|dio un prestamo)\b|\b(saque|pedi|tome) un (prestamo|credito)\b/.test(qc)){const b=/\bbanco\b/.test(qc);
+    return caja("Ingreso",enLista("Otro ingreso",L.CAT_IN),(b?"Préstamo del banco":"Préstamo"+(ent?" de "+ent:"")),"Un préstamo entra a la caja, pero no es una venta: después lo tenés que devolver. Cuando sepas la fecha, decime «tengo que pagar "+pesos(imp)+" del préstamo el 10/1» y lo sigo en Obligaciones.")}
+  if(/\b(le|les) (preste|prestamos)\b/.test(qc)){const w=ent||sacarQuien(t,[])||((qc.match(/\ba (?:mi |la |el )?([a-z]{3,})$/)||[])[1]||"").replace(/^./,c=>c.toUpperCase());
+    return caja("Egreso",L.CAT_OUT[L.CAT_OUT.length-1],"Préstamo"+(w?" a "+w:""),"Lo anoto como plata que salió"+(w?", prestada a "+w:"")+". Cuando te la devuelvan, contámelo y la sumo a la caja.")}
+  if(/\b(puse|pusimos|meti|metimos|agregue|aporte|traje)\b.*\b(mi|mio|mios|mia|mias|de mi bolsillo|propia|propios|ahorros)\b/.test(qc))
+    return caja("Ingreso",enLista("Otro ingreso",L.CAT_IN),"Aporte del dueño","Lo anoto como plata que pusiste vos: suma a la caja, pero no es una venta.");
+  if(/\b(arranque|arrancamos|empece|empezamos|abri|abrimos|inicie|arranco)\b.*\b(caja|con)\b|\bsaldo inicial\b/.test(qc)&&!/\bvend/.test(qc))
+    return caja("Ingreso",enLista("Otro ingreso",L.CAT_IN),"Saldo inicial","Si es la plata que tenías al empezar a usar Netto, la anoto como saldo inicial (una sola vez) y así la caja te da bien. Si es el cambio de todos los días, no hace falta anotarlo: tocá «Cancelar».");
+  return null}
+
+/* ---- Fiado: queda como un pedido entregado y sin cobrar, así suma a lo que te deben ---- */
+function fiadoNuevo(t,q,qc,clientes,M,L){
+  const imp=sacarMonto(q);if(!imp||/\?/.test(t)||/^(y |che )*(cuanto|puedo|le puedo|conviene|si|damos|hasta)\b/.test(qc)||/\b(me pago|pago lo|cobre)\b/.test(qc))return null;
+  const llevo=/\bse (llevo|llevaron)\b/.test(qc)&&(/\b(fiado|fiada|a cuenta|no me pago|me debe|me queda debiendo|me paga|despues me paga|lo paga)\b/.test(qc));
+  if(!llevo&&!/\b(le|les) (fie|fiamos)\b|\bvendi\b.*\bfiado\b|\bfie\b/.test(qc))return null;
+  let cli=sacarQuien(t,clientes);if(!cli){const m=qc.match(/^(?:hoy |ayer |che )*(?:la |el |don |dona )?([a-z]{3,})\s+se llevo\b/)||qc.match(/\b(?:fie|fiado|fiamos)\b.* a (?:la |el |don |dona )?([a-z]{3,})\b/);if(m&&!/^(cuenta|cliente|clienta|mercaderia|alguien)$/.test(m[1]))cli=m[1].charAt(0).toUpperCase()+m[1].slice(1)}
+  const u=M&&cli?M.jobs.filter(j=>N(j.cli)===N(cli)&&L.SERV.includes(j.serv)).sort((a,b)=>(b.fecha||0)-(a.fecha||0))[0]:null;
+  const cosa=(t.match(/\b(?:llev[oó]|fi[eé])\s+(?:un |una |unos |unas )?(?!\$|\d[\d.,]*\s*(?:mil|k|lucas|pesos)?\s*(?:a|en|de|fiado|$))((?:\d+ )?[a-záéíóúñ]+(?: de [a-záéíóúñ]+)?)/i)||[])[1]||"";
+  const vale=cosa&&!/^(\d+ )?(fiado|a|por|en|mil|k|lucas?|pesos)\b/i.test(cosa),desc=vale?cosa.charAt(0).toUpperCase()+cosa.slice(1)+" (fiado)":"Fiado",cant=vale?(cosa.match(/^\d+/)||[""])[0]:"";
+  return{tipo:"trabajo",fiado:true,fraseOrig:t,d:{cli,serv:u?u.serv:"",servSug:!!u,desc,cant,pr:imp,ent:hoy0(),est:enLista("Entregado",L.EST)}}}
+
+/* ---- Preguntas ---- */
+function masDia(t,q,qc,ent,ctx){
+  const R=(txt,sug,x)=>Object.assign({txt,sug,id:"dia"},x||{}),es=r=>r.test(qc)||r.test(q),monto=sacarMonto(q),anota=/\b(anota|anotame|anotar|registra|carga|cargame|agenda|agendame|agrega|agregame|acordate)\b/.test(qc),d0=new Date();
+  /* charla */
+  if(/^(che |netto )*(podes|sabes) (hablar|escuchar|escucharme)( con voz)?$/.test(qc))return R("Por escrito, sí 😄. Si te resulta más cómodo, tocá el micrófono 🎤 de abajo, dictame y yo te contesto por acá.");
+  if(/^(che |netto |gracias )*sos (muy |re |tan |un )?(buen[oa]|util|copad[oa]|genial|crack|amable|rapid[oa]|inteligente|viv[oa]|piola)$/.test(qc))return R(unoDe(["¡Gracias! 😊 Para eso estoy.","¡Qué lindo leer eso! Seguimos."]));
+  if(/^(quiero|necesito|puedo|quisiera|me gustaria) hablar con (alguien|una persona|un humano|un contador|ustedes|maxi|agustin|guido)( de verdad| real)?$/.test(qc))return R("Dale. Contame acá qué necesitás y después tocá «Consultar a un socio»: se lo paso a un contador de Netto y te contesta en Mensajes (menú ☰). También podés escribir a nettopymes@gmail.com.");
+  if(/^(che |netto )*(sos|estas|andas) (muy |re |medio |un poco )?(lento|lenta|colgado)$|^(tardas|demoras) (mucho|un monton)$/.test(qc))return R("Perdón por la demora: antes de contestar leo tu planilla para darte los números de ahora. Si tarda siempre, fijate la señal de internet.");
+  if(/^(bueno |no |ok |dale )*(dejalo|dejala|deja|olvidalo|no importa|nada)( asi| nomas| gracias)*$/.test(qc))return R(unoDe(["Dale, lo dejamos ahí.","Listo, no hago nada."]));
+  if(/\b(me siento|estoy|estamos) (muy |re |tan )?sol[oa]s?\b/.test(qc))return R("Llevar un negocio puede ser muy solitario, y es normal sentirlo. Con los números te doy una mano yo, y para una decisión difícil podés hablarlo con un socio de Netto. También ayuda charlarlo con alguien de confianza. ¿Querés que miremos algo juntos?",["¿Qué tengo para hoy?","Consultar a un socio"]);
+  if(/\b(hoy )?(es mi cumple(anos)?|cumplo anos|cumplo \d+)\b/.test(qc))return R("¡Feliz cumpleaños! 🎉 Que tengas un lindo día. Los números pueden esperar un rato.");
+  if(/^(che |netto )*(me aburro|estoy aburrido|estoy aburrida|estoy al pedo)$/.test(qc))return R("Buen momento para adelantar algo. ¿Miramos quién te debe o qué vence?",["¿Cuánto me deben?","¿Qué vence esta semana?","Contame un chiste"]);
+  if(/\b(estoy|estamos|quede|quedamos) (re |muy )?(fundid[oa]s?|en la lona|sin un mango|sin un peso|seco|seca|en bancarrota|pat[oa])\b/.test(qc)&&!monto)return R("Uf, te entiendo. Vamos de a un paso: primero vemos quién te debe y después qué se puede pagar más adelante.",["¿A quién le cobro primero?","¿Qué pago primero?","¿Por qué estoy en rojo?"],{oferta:"¿A quién le cobro primero?"});
+  /* fechas */
+  const nd=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],lar=d=>nd[d.getDay()]+" "+d.getDate()+" de "+MESES[d.getMonth()];
+  {const m=qc.match(/^(?:y |che )*(?:que (?:dia|fecha) (?:es|era|fue|cae|va a ser)|(?:que dia )?cae) (?:el )?(pasado manana|manana|ayer|anteayer|\d{1,2}\/\d{1,2}|\d{1,2} de [a-z]+|\d{1,2})$/);
+    if(m){const num=/^\d/.test(m[1]),x=/^\d{1,2}$/.test(m[1])?"el "+m[1]:m[1],s=sacarFecha(x,!/ayer/.test(x)).d;if(s)return R(((num?"El ":"")+m[1]).replace("manana","mañana").replace(/^./,c=>c.toUpperCase())+(/ayer/.test(m[1])?" fue ":" es ")+lar(s)+".")}}
+  if(/^(y |che )*(cuanto|cuantos dias|cuanto tiempo) (falta|faltan|queda|quedan) (para|hasta) (el )?(fin de mes|fin del mes|terminar el mes|que termine el mes)$/.test(qc)){const n=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate()-d0.getDate();return R(n?"Faltan "+plural(n,"día","días")+" para fin de mes.":"Hoy es fin de mes.",["¿Llego a fin de mes?"])}
+  if(/\bferiados?\b/.test(qc)&&!monto&&!anota)return R("No tengo el calendario de feriados cargado, así que no te quiero decir uno mal. Lo podés ver en la página oficial de argentina.gob.ar. Si me decís «acordate que el lunes no abrimos», me lo acuerdo.");
+  if(!ent&&!monto&&!anota&&/^(y |che )*(abrimos|abro|abren|trabajamos|trabajo|trabajan|cerramos|cierro|cierran|atendemos|atiendo|atienden)\b.*\b(hoy|manana|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)\b/.test(qc)&&/\?|^(y |che )*(abrimos|trabajamos|atendemos)\b/.test(t+" "+qc)&&/\?/.test(t)){const h=buscarBase("horarios",""),s=sacarFecha(q,true).d;
+    return R((s?"Es "+lar(s)+". ":"")+(h?"Según tu horario: "+h:"No tengo cargado tu horario. Decime «acordate que abrimos de lunes a viernes de 8 a 20» y la próxima te lo digo."))}
+
+  const X=window.nettoDatos&&window.nettoDatos(),TB=window.nettoTablero;if(!X||!X.listo||!TB)return null;
+  const M=X.M,f=X.fmt,dmy=X.dmy,days=X.days,mod=k=>TB.mod(k),sinNum=!!TB.sinNumeros(),plata=mod("plata")&&!sinNum,pagos=mod("pagos")&&!sinNum,trab=mod("trabajos"),L=window.nettoRegistrar&&window.nettoRegistrar.listas;
+  const caja=cajaPor(M),pend=M.ven.filter(v=>v.est==="Pendiente"),P=periodoDe(q),Per=P.txt.charAt(0).toUpperCase()+P.txt.slice(1),sum=A=>A.reduce((a,c)=>a+c.imp,0);
+  const cajaTxt=caja>=0?"Según lo anotado tenés "+f(caja)+" en caja":"Según lo anotado la caja da "+f(caja)+" (falta anotar algo, o la plata con la que arrancaste)";
+  /* Habla de un pedido que ya está (no es uno nuevo) */
+  if(trab&&ent&&!monto&&!anota&&(/\b(entrego|entregar|no (lo |la |le |se lo )?(entregue|entregamos|termine|terminamos))\b/.test(qc)&&/\b(pedido|trabajo|encargo|presupuesto)\b/.test(qc)||/^(y |che )*(tengo|hay|tenemos) (un |algun |el |los )?(pedidos?|trabajos?|encargos?) (de|del|para)\b/.test(qc))){const k=N(ent),J=M.jobs.filter(j=>N(j.cli)===k&&["Presupuestado","En producción","Listo para retirar"].includes(j.est));
+    return R(J.length?ent+" tiene "+plural(J.length,"pedido abierto","pedidos abiertos")+":\n"+J.slice(0,6).map(j=>"• #"+j.nro+" "+(j.desc||j.serv)+": "+j.est.toLowerCase()+(j.ent?(j.atr?", atrasado (era para el "+dmy(j.ent)+")":", para el "+dmy(j.ent)):"")).join("\n")+"\nCuando lo entregues, decime «entregué el pedido de "+ent+"» y lo marco. Si es uno nuevo, contámelo con el precio.":ent+" no tiene pedidos abiertos. Si es uno nuevo, contámelo con el precio: «"+ent+" me encargó 10 cajas por 50 mil».",["¿Qué tengo que entregar?"])}
+  if(trab&&ent&&!monto&&!anota&&!/\?/.test(t)&&/\bse (llevo|llevaron)\b/.test(qc)&&!/\b(pedido|trabajo|encargo)\b|\bse lo\b/.test(qc))return R("Lo anoto. ¿Por cuánta plata fue, y te lo pagó? Decímelo todo junto: «"+ent+" se llevó mercadería por 15 mil fiado» o «"+ent+" me pagó 15 mil en efectivo».");
+  if(trab&&!sinNum&&ent&&!monto&&!anota&&!/\?/.test(t)&&/\b(cancelo|saldo|termino de pagar|pago) (la |toda la |su )?(deuda|cuenta|todo|lo que debia)\b/.test(qc)){const s=M.jobs.filter(j=>N(j.cli)===N(ent)).reduce((a,j)=>a+j.saldo,0);
+    return R(s>0?"¡Buenísimo! Figura que te debía "+f(s)+". Para anotarlo decime «"+ent+" me pagó "+Math.round(s)+" por transferencia» (o en efectivo) y la deuda baja.":ent+" ya figura sin deuda. 👍")}
+  if(trab&&!anota){const c=cambioDeEstado(t,q,qc,ent,M,f,dmy);if(c)return c}
+
+  /* ---- Seguir el hilo de la respuesta anterior ---- */
+  const rec=ctx&&(!ctx.ts||Date.now()-ctx.ts<20*60e3)?ctx:null,ren=MEM.renglones||[];
+  if(!monto&&!anota&&!ent){
+    if(ren.length>1&&/^(y |che )*(cuanto (suma|es|da|seria|hace)( todo)?( eso| esto)?( en total| junto)?|(todo )?(eso )?cuanto (suma|es|da)( todo| en total| junto)?|y en total|sumame (todo )?eso|sumalos|sumalo|el total)$/.test(qc))
+      return ren.tot?R(ren.tot>0?"En total son "+f(ren.tot)+" (te mostré solo los primeros "+ren.length+").":"Los "+ren.length+" que te mostré suman "+f(ren.reduce((a,x)=>a+x.n,0))+", pero hay más que no entraron en la lista.",null,{sigue:true}):R("Los "+ren.length+" renglones que te mostré suman "+f(ren.reduce((a,x)=>a+x.n,0))+".",null,{sigue:true});
+    {const m=qc.match(/^(?:y |che )*(?:cual|cuales|quien|que) (?:es|son|seria)? ?(?:el|la|lo|los|las)? ?(?:que )?(?:es )?(?:el |la )?(mas|menos) (cara|caro|grande|alta|alto|chica|chico|barata|barato|baja|bajo|pesa|importante)$/)||qc.match(/^(?:y )?(?:el|la) (mas|menos) (cara|caro|grande|alta|alto|chica|chico|barata|barato|baja|bajo)$/)||qc.match(/^(?:y )?(?:el|la) (?:que )?(mas|menos)$/);
+      if(m&&ren.length>1){const chico=(m[1]==="menos")!==/^(chic|barat|baj)/.test(m[2]),s=ren.slice().sort((a,b)=>chico?a.n-b.n:b.n-a.n)[0];return R("De lo que te mostré: "+s.l+".",null,{sigue:true})}}
+    if(rec&&/^(y )?(la (semana )?que viene|la proxima( semana)?|la semana que viene|el mes que viene|el (mes )?que viene|el proximo( mes)?)$/.test(qc)&&/^(vence|debo|entregas|dia)$/.test(rec.id||""))
+      return{re:(rec.id==="entregas"?"que tengo que entregar ":"que vence ")+(/\b(la)\b/.test(qc)?"la próxima semana":"el próximo mes")};
+    if(rec&&/^(vence|debo)$/.test(rec.id||"")){const m=qc.match(new RegExp("^(?:y )?(?:en |para )?("+MESES.join("|")+")$"));if(m)return{re:"que vence en "+m[1]}}
+    const gasto=rec&&/^(gastos|gasto_cat|en_que|ganancia|resumen|porque)/.test(rec.id||""),pc=rec?C_per(rec.q||""):"";
+    if(gasto&&/^(y )?(en que( cosas| se fue| lo gaste)?|en que fue)$/.test(qc))return{re:"en que gaste "+(pc||"este mes")};
+    {const m=qc.match(/^(?:y )?cuanto (?:fue|es|era|se fue) (?:de|en|para) (?:el |la |los |las )?([a-z ]{3,25})$/);if(m&&plata)return{re:"cuanto gaste en "+m[1]+" "+(pc||"este mes")}}
+    if(gasto&&pc&&plata){const m=qc.match(/^y (?:de|en|para) (?:el |la |los |las )?([a-z ]{3,25})$/);if(m&&!P.dijo)return{re:"cuanto gaste en "+m[1]+" "+pc}}
+    /* «¿y cuándo le tengo que entregar?»: el cliente del que venían hablando */
+    if(rec&&rec.entidad&&/^(y |che )*(cuando|cuanto|que|ya) (le|me) (tengo que entregar|entrego|debo entregar|vendi|vendimos|cobre|compro|pidio|pago|encargo|falta)\b/.test(qc))return{re:qc.replace(/^(y |che )+/,"").replace(/\bla ultima vez\b/,"")+" a "+rec.entidad+(/entreg/.test(qc)?" el pedido":""),}}
+
+  /* ---- Un cliente ---- */
+  if(ent&&!monto&&!anota&&trab&&!sinNum){const k=N(ent),J=M.jobs.filter(j=>N(j.cli)===k),sal=J.reduce((a,j)=>a+j.saldo,0),cob=M.caja.filter(c=>c.tipo==="Ingreso"&&N(c.quien)===k);
+    if(es(/^(y |che )*(quiero|tengo que|necesito|hay que|voy a|tendria que) (cobrarle|reclamarle|pedirle la plata|cobrar)\b|\bcomo le (cobro|reclamo)\b|\bque (hago|puedo hacer) con\b.*\bno (me )?(paga|pago|quiere pagar)\b|\bno me (paga|quiere pagar)\b/))
+      return R(sal>0?ent+" te debe "+f(sal)+":\n"+J.filter(j=>j.saldo>0).slice(0,5).map(j=>"• #"+j.nro+" "+(j.desc||j.serv)+": "+f(j.saldo)+" ("+j.est.toLowerCase()+")").join("\n")+"\nPodés escribirle algo así: «Hola, ¿cómo va? Te recuerdo que quedó un saldo de "+f(sal)+". ¿Cuándo te viene bien pasarlo?».":ent+" no te debe nada hoy. 👍",["¿Cómo le cobro a un cliente que no paga?","¿Cuánto me deben?"]);
+    if(es(/\b(manda(le|r|rle)?|escribi(le|r|rle)?|envia(le|r|rle)?)\b.*\b(mensaje|whatsapp|wsp|recordatorio|aviso)\b/)||/^(escribile|mandale|avisale) a\b/.test(qc)&&!/\blisto\b/.test(qc)){const w=M.cli.find(c=>N(c.n)===k);
+      return R("Yo no mando mensajes por mi cuenta: los mandás vos desde tu WhatsApp. "+(w&&w.wa?"El número de "+ent+" es +"+w.wa+". ":ent+" no tiene WhatsApp cargado: agregalo en Clientes. ")+"Si tiene un pedido, tocalo en Trabajos y después «Avisar al cliente»: te deja el mensaje armado.")}
+    if(es(/\b(paga bien|buen(a)? (cliente|clienta|pagador|pagadora)|es de confianza|es cumplidor(a)?|cumple|conviene (venderle|trabajar con))\b/)){const ent_=J.filter(j=>j.est==="Entregado"),deu=ent_.filter(j=>j.saldo>0),tot=J.filter(j=>j.conf).reduce((a,j)=>a+j.pr,0);
+      return R(J.length?"Con lo cargado, "+ent+":\n• Te compró "+plural(J.filter(j=>j.conf).length,"vez","veces")+" por "+f(tot)+"\n• Te pagó "+f(sum(cob))+"\n• "+(sal>0?"Hoy te debe "+f(sal):"No te debe nada")+(ent_.length?"\n• De "+plural(ent_.length,"pedido entregado","pedidos entregados")+", "+(deu.length?plural(deu.length,"tiene","tienen")+" saldo sin pagar":"todos están pagados"):"")+"\nLa opinión es tuya; yo te muestro los números.":"No tengo compras cargadas de "+ent+".",["¿Quiénes son mis mejores clientes?"])}
+    if(plata&&es(/\bcuanto (le )?(cobre|cobramos|me pago|me dio|me lleva pagado)\b/)){const A=cob.filter(c=>!P.dijo||enPer(c.d,P.f)).sort((a,b)=>b.d-a.d);
+      return R((A.length?ent+" te pagó "+f(sum(A))+(P.dijo?" "+P.txt:" en total")+":\n"+A.slice(0,6).map(c=>"• "+dmy(c.d)+": "+f(c.imp)+" ("+c.med+")").join("\n"):"No tengo cobros anotados de "+ent+(P.dijo?" "+P.txt:"")+".")+(sal>0?"\nTe debe "+f(sal)+".":""),["¿Cuánto me deben?"])}
+    if(plata&&/^(y |che )*(si|cuando)\b.*\b(me paga|me pague|le cobro|le cobre|cobre|cobro)\b.*\b(cuanto|como)\b/.test(qc))return R(sal>0?cajaTxt+". Si "+ent+" te paga los "+f(sal)+" que debe, "+(caja+sal>=0?"tendrías "+f(caja+sal):"la caja quedaría en "+f(caja+sal))+".":ent+" no te debe nada: la caja no cambiaría.",["¿Me alcanza para pagar todo?"])}
+
+  /* ---- Pedidos ---- */
+  if(trab&&!monto&&!anota&&!ent){
+    if(es(/\b(hay|tengo|tenemos|quedo|que)\b.*\b(pedidos?|trabajos?|encargos?|entregas?)\b.*\b(demorad|atrasad|vencid|pasad)/)||es(/^(y |che )*(vengo|estoy|estamos) atrasad[oa]s?( con (los pedidos|las entregas))?$/))return{re:"trabajos atrasados"};
+    if(es(/\b(a quien|a quienes)\b.*\b(avisar|aviso|avisarle)\b|\b(quien|quienes)\b.*\b(venir a buscar|pasar a buscar|retirar|viene a buscar)\b/)){const J=M.jobs.filter(j=>j.est==="Listo para retirar");
+      return R(J.length?"Tienen el pedido listo para retirar:\n"+J.slice(0,8).map(j=>"• "+(j.cli||"Sin cliente")+": #"+j.nro+" "+(j.desc||j.serv)+(j.saldo>0&&!sinNum?" · cobrale "+f(j.saldo):"")+(j.wa?"":" (sin WhatsApp cargado)")).join("\n"):"No hay pedidos listos esperando que los retiren.",["¿Qué tengo que entregar?"])}
+    if(es(/\b(que|cuantos|cuales)\b.*\b(entregue|entregamos|entregados|entregadas)\b/)&&!es(/\b(tengo que|falta)\b/)){const J=M.jobs.filter(j=>j.est==="Entregado"&&enPer(j.ent||j.fecha,P.f)).sort((a,b)=>(b.ent||b.fecha)-(a.ent||a.fecha));
+      return R(J.length?Per+" entregaste "+plural(J.length,"pedido","pedidos")+":\n"+J.slice(0,8).map(j=>"• #"+j.nro+" "+(j.cli||"Sin cliente")+": "+(j.desc||j.serv)+(j.saldo>0&&!sinNum?" · falta cobrar "+f(j.saldo):"")).join("\n")+"\n(Según la fecha prometida de cada uno.)":"No hay pedidos marcados como entregados "+P.txt+".",["¿Qué tengo que entregar?"])}
+    if(/^(quiero|necesito|tengo que|como hago para|como) (cambiar(le)?|corregir|modificar|cambio|actualizar|actualizo)\b.*\bprecios?\b/.test(qc))return{re:"como te enseño una lista de precios"};
+    if(/^(y |che )*(que|cuales|cuantos|tengo|hay|tenemos|mostrame|decime)( \w+){0,3} (pedidos|trabajos|encargos)( (tengo|hay|tenemos|abiertos|pendientes|en curso|en produccion|presupuestados|sin entregar|sin terminar|ahora|quedan|me quedan|faltan))*$|^(y |che )*(que|cuantos|cuales|tengo|hay) (pedidos|trabajos|encargos)( (tengo|hay|tenemos|abiertos|pendientes|en curso|en produccion|presupuestados|sin entregar|sin terminar|ahora|quedan|me quedan|faltan))*$|^(quien|quienes) (me |nos )?(encargo|encargaron|pidio|pidieron)( algo)?$/.test(qc)){
+      const est=/en produccion/.test(qc)?["En producción"]:/presupuestad/.test(qc)?["Presupuestado"]:["En producción","Listo para retirar","Presupuestado"],J=M.jobs.filter(j=>est.includes(j.est)).sort((a,b)=>est.indexOf(a.est)-est.indexOf(b.est)||(a.ent||9e15)-(b.ent||9e15));
+      return R(J.length?"Tenés "+plural(J.length,"pedido","pedidos")+(est.length===1?" "+(est[0]==="Presupuestado"?"en presupuesto":"en producción"):" sin entregar")+":\n"+J.slice(0,10).map(j=>"• #"+j.nro+" "+(j.cli||"Sin cliente")+": "+(j.desc||j.serv)+" — "+j.est.toLowerCase()+(j.ent?(j.atr?", atrasado (era para el "+dmy(j.ent)+")":", para el "+dmy(j.ent)):"")).join("\n")+(J.length>10?"\n…y "+(J.length-10)+" más.":""):"No hay pedidos "+(est.length===1?(est[0]==="Presupuestado"?"en presupuesto":"en producción"):"sin entregar")+".",["¿Qué tengo que entregar?","¿Hay algo atrasado?"])}
+    if(!sinNum&&es(/\bcuanto (gano|me queda|me deja|le gano|saco) (por|con|en) (cada )?(pedido|trabajo|venta|encargo)\b/)){const J=M.jobs.filter(j=>j.conf&&j.pr>0&&(j.mat||j.ter));if(!J.length)return R("Para decírtelo necesito el costo de cada pedido. Cargalo en Trabajos → «Editar».");
+      const v=J.reduce((a,j)=>a+j.pr,0),c=J.reduce((a,j)=>a+j.mat+j.ter,0);return R("En promedio te quedan "+f((v-c)/J.length)+" por pedido ("+Math.round((v-c)/v*100)+"% del precio), en "+plural(J.length,"pedido","pedidos")+" con costo cargado. Es antes de pagar alquiler, sueldos y servicios.",["¿Quiénes son mis mejores clientes?"])}
+    if(/^(quiero|necesito|tengo que|como hago para|como) (cambiar(le)?|corregir|modificar|cambio)\b.*\b(pedido|trabajo)\b/.test(qc))return R("En Trabajos tocá el pedido y después «Editar»: ahí cambiás precio, fecha, cantidad o lo que haga falta, y «Guardar». El estado me lo podés decir a mí: «entregué el pedido del bar».",["¿Qué tengo que entregar?"])}
+
+  /* ---- Me equivoqué al cargar ---- */
+  if(!monto&&/\b(me equivoque|cargue mal|anote mal|puse mal|cargue dos veces|esta duplicado|esta repetido|registre mal)\b/.test(qc)||/^(borra|borrar|borrame|elimina|eliminar|saca|deshace|deshacer|anula)\b.*\b(movimiento|gasto|ingreso|pago|venta|lo que (cargue|anote)|lo ultimo)\b/.test(qc)){
+    if(/\b(pedido|trabajo)\b/.test(qc))return{re:"quiero cambiar el pedido"};
+    const U=plata?M.caja.filter(c=>c.d).sort((a,b)=>b._r-a._r).slice(0,3):[];
+    return R("No pasa nada. Los movimientos no se borran ni se editan desde la app, para cuidar el historial: los corrige un socio de Netto en tu planilla."+(U.length?"\nLos últimos que cargaste:\n"+U.map(c=>"• "+dmy(c.d)+": "+(c.tipo==="Ingreso"?"entró ":"salió ")+f(c.imp)+(c.quien?" · "+c.quien:"")+" ("+c.cat+")").join("\n"):"")+"\nEscribime cuál es y cómo tendría que quedar, y después tocá «Consultar a un socio».",["Consultar a un socio"])}
+
+  /* ---- Pagos ---- */
+  if(pagos&&!ent&&!anota){const nom=pagosNombrados(q,M).filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));
+    if(!monto&&nom.length&&/^(y |che )*(cuando|que dia) (le |les )?(pago|pagamos|tengo que pagar(le|les)?|hay que pagar(le|les)?|toca pagar(le|les)?)\b/.test(qc)){const v=nom[0];return R("«"+v.con+"» "+(v.d?(days(v.d)<0?"venció":"vence")+" el "+dmy(v.d):"no tiene fecha")+(v.monto?": "+f(v.monto):"")+".",["¿Qué pago primero?"])}
+    if(monto&&nom.length&&/\b(aumento|subio|me aumentaron|me subieron|ahora (es|sale|cuesta)|paso a)\b/.test(qc)&&!/\?/.test(t)){const v=nom[0];
+      return R("Entendido: «"+v.con+"» "+(v.monto?"pasa de "+f(v.monto)+" a "+f(monto)+(monto>v.monto?" (+"+Math.round((monto/v.monto-1)*100)+"%)":""):"es de "+f(monto))+". Para que quede en la planilla, en Obligaciones tocá «"+v.con+"» → «Editar», cambiá el monto y guardá. Yo todavía no puedo cambiarlo desde acá.",["¿Qué pago primero?"])}
+    if(!monto&&nom.length&&/\b(cuantos dias|cuanto|cuanto tiempo)\b.*\b(falta|faltan|queda|quedan)\b.*\b(venza|vencer|pagar|vence|vencimiento)\b/.test(qc)&&!/\bplata\b/.test(qc)){const v=nom[0],n=v.d?days(v.d):null;if(n!==null)return R("«"+v.con+"» "+(n<0?"ya venció hace "+plural(-n,"día","días"):n===0?"vence hoy":"vence en "+plural(n,"día","días"))+" (el "+dmy(v.d)+")"+(v.monto?": "+f(v.monto):"")+".")}
+    if(plata&&!monto&&nom.length&&/\bsi (pago|le pago|pagamos)\b|\bpagando\b/.test(qc)&&/\b(cuanto|que) (me |nos )?(queda|quedaria|sobra|tengo)\b/.test(qc)&&!/\btodo\b/.test(qc)){const vistos=new Set(),V=nom.filter(v=>{const k=N(v.con).split(" ")[0];return v.monto&&!vistos.has(k)&&vistos.add(k)}),s=V.reduce((a,v)=>a+v.monto,0);
+      if(V.length)return R(cajaTxt+". Si pagás "+V.map(v=>"«"+v.con+"» ("+f(v.monto)+")").join(" y ")+", "+(caja-s>=0?"te quedan "+f(caja-s):"te faltarían "+f(s-caja))+".",["¿Llego a fin de mes?","¿Qué pago primero?"])}
+    if(es(/\b(gastos?|costos?) fijos?\b/)&&!es(/\b(que es|que son|como)\b/)){const F=M.ven.filter(v=>v.tipo==="Fijo"&&v.monto),vis={};F.forEach(v=>{const k=N(v.con);if(!vis[k]||v.d>vis[k].d)vis[k]=v});const V=Object.values(vis),m0=M_mes(),cat={};M.caja.filter(c=>c.tipo==="Egreso"&&enPer(c.d,m0)&&/^(Alquiler|Sueldos|Servicios|Impuestos)/.test(c.cat)).forEach(c=>cat[c.cat]=(cat[c.cat]||0)+c.imp);const E=Object.entries(cat).sort((a,b)=>b[1]-a[1]),s=E.reduce((a,x)=>a+x[1],0);
+      return R((V.length?"Marcados para todos los meses en Obligaciones:\n"+V.map(v=>"• "+v.con+": "+f(v.monto)).join("\n"):"No tenés pagos marcados como «todos los meses» en Obligaciones.")+(E.length&&plata?"\nLo que pagaste este mes y suele ser fijo suma "+f(s)+": "+E.map(([k,v])=>k+" "+f(v)).join(", ")+".":"")+"\nPara sumar uno decime, por ejemplo: «todos los meses pago 25 mil de internet el día 5».",["¿Cuánto tengo que vender para cubrir los gastos?"])}}
+
+  if(!plata||anota||ent)return null;
+  /* ---- Monotributo: no inventa el tope ---- */
+  if(/\b(pasarme|me paso|me estoy pasando|cerca|limite|tope|recategoriz\w*)\b/.test(qc)&&/\b(monotribut\w*|categoria|facturar)\b/.test(qc)){const lim=masDias(hoy0(),-365),A=M.caja.filter(c=>c.tipo==="Ingreso"&&c.d&&c.d>=lim&&c.quien!=="Saldo inicial"&&!/^(Préstamo|Aporte del dueño)/.test(c.quien));
+    return R("En los últimos 12 meses tenés anotado que entraron "+f(sum(A))+". Los topes de cada categoría cambian durante el año y cuenta lo que facturaste, no solo lo que está acá, así que no te quiero dar un número equivocado. Un socio de Netto te lo mira con tu categoría.",["Consultar a un socio","¿Qué es el monotributo?"])}
+  if(!monto){
+    /* Por medio de pago */
+    {const m=qc.match(/\bcuanto\b.*\b(entro|vendi|vendimos|cobre|cobramos|me pagaron|entraron|me pagan)\b.*\b(?:en|con|por) (?:el |la )?(efectivo|transferencia|transferencias|mercado pago|mp|tarjeta)\b/);
+      if(m){const k=/mercado|^mp/.test(m[2])?"Mercado Pago":/efectivo/.test(m[2])?"Efectivo":/tarjeta/.test(m[2])?"Tarjeta":"Transferencia",A=M.caja.filter(c=>c.tipo==="Ingreso"&&enPer(c.d,P.f)),b=sum(A.filter(c=>c.med===k)),s=sum(A);
+        return R(b?Per+" entraron "+f(b)+" por "+k+(s?": el "+Math.round(b/s*100)+"% de los "+f(s)+" que cobraste":"")+".":"No hay cobros por "+k+" anotados "+P.txt+".",["¿Cómo me pagan más?"])}}
+    /* Un rubro: cuánto pesa y si es mucho */
+    {const m=qc.match(/\b(?:que porcentaje|que parte|cuanto porcentaje)\b.*\b(?:en|de|para) (?:el |la |los |las )?([a-z]{4,}(?: [a-z]{4,})?)$/)||qc.match(/\b(?:estoy |estamos |estare )?(?:gastando|gasto|gastamos|se me va) (?:mucho|demasiado|de mas|mucha plata) en (?:el |la |los |las )?([a-z]{3,}(?: [a-z]{4,})?)$/);
+      if(m&&L){const w=C_sinPer(m[1]),cat=catGasto(w,L),otro=L.CAT_OUT[L.CAT_OUT.length-1],es_=c=>N(c.quien).includes(w)||cat!==otro&&c.cat===cat&&!M.caja.some(x=>N(x.quien)===w),G=p=>M.caja.filter(c=>c.tipo==="Egreso"&&enPer(c.d,p)),a=sum(G(P.f).filter(es_)),T=TB.resumen(P.f),pa=periodoAnterior(P.f),b=pa?sum(G(pa.f).filter(es_)):0;
+        if(!a)return R("No tengo gastos de «"+w+"» anotados "+P.txt+".",["¿En qué gasté este mes?"]);
+        return R(Per+" gastaste "+f(a)+" en "+(cat!==otro?cat:w)+": el "+Math.round(a/T.egr*100)+"% de tus gastos"+(T.ing?" y el "+Math.round(a/T.ing*100)+"% de lo que entró":"")+"."+(b?"\nEn "+pa.txt+" habían sido "+f(b)+": "+(a>b?"subió "+f(a-b)+" (+"+Math.round((a/b-1)*100)+"%)":a<b?"bajó "+f(b-a):"igual")+".":"")+"\nSi es mucho o poco depende de cuánto vendiste con eso.",["¿En qué gasté este mes?","Dame un consejo"])}}
+    /* Mejor y peor semana o día, y un día de la semana */
+    {const m=qc.match(/\b(mejor|peor) (dia|semana)\b|\b(dia|semana) (?:fue |es )?(?:la |el )?(?:que )?(mejor|peor|mas floj[oa]|menos vend\w*|menos entro)\b/);
+      if(m&&!/\b(feliz|hoy|tuve)\b/.test(qc)){const peor=/peor|floj|menos/.test(m[0]),sem=/semana/.test(m[0]),o={};M.caja.filter(c=>c.tipo==="Ingreso"&&enPer(c.d,P.f)).forEach(c=>{const d=sem?masDias(c.d,-((c.d.getDay()+6)%7)):c.d,k=+new Date(d.getFullYear(),d.getMonth(),d.getDate());o[k]=(o[k]||0)+c.imp});const A=Object.entries(o).sort((a,b)=>peor?a[1]-b[1]:b[1]-a[1]);
+        if(sem||peor)return R(A.length?"La "+(peor?"peor ":"mejor ")+(sem?"semana ":"fecha ")+P.txt+" fue "+(sem?"la del "+dmy(new Date(+A[0][0]))+" al "+dmy(masDias(new Date(+A[0][0]),6)):"el "+dmy(new Date(+A[0][0])))+", con "+f(A[0][1])+" de ingresos."+(peor?"\nCuento solo "+(sem?"semanas":"días")+" con algo cobrado y anotado.":""):"No hay ingresos anotados "+P.txt+".",["¿Qué día vendí más?"])}}
+    {const m=qc.match(new RegExp("\\bcuanto\\b.*\\b(vendi|vendimos|entro|cobre|cobramos|hicimos|hice|gaste|gastamos|salio)\\b.*\\b(?:el|este) ("+DIAS.join("|")+")(?: pasado)?$"));
+      if(m){const g=/gast|salio/.test(m[1]),d=sacarFecha(m[2]).d,A=d?M.caja.filter(c=>c.d&&+c.d===+d&&c.tipo===(g?"Egreso":"Ingreso")):[];
+        if(d)return R("El "+lar(d)+(A.length?(g?" salieron ":" entraron ")+f(sum(A))+":\n"+A.slice(0,8).map(c=>"• "+(c.quien||c.cat)+": "+f(c.imp)+" ("+c.med+")").join("\n"):" no hay "+(g?"gastos":"ingresos")+" anotados."),[g?"¿En qué gasté este mes?":"¿Qué día vendí más?"])}}
+    {const m=qc.match(/\bcuanto\b.*\b(vendo|vendemos|vendi|vendimos|entra|entro|se vende|se vendio|hago|hacemos)\b.*\blos (lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)\b/);
+      if(m){const w=DIAS.indexOf(m[2].replace(/^(sabado|domingo)s$/,"$1")),o={};M.caja.filter(c=>c.tipo==="Ingreso"&&c.d&&c.d.getDay()===w).forEach(c=>o[+c.d]=(o[+c.d]||0)+c.imp);const A=Object.values(o),s=A.reduce((a,x)=>a+x,0),n=nd[w]+(w===0||w===6?"s":"");
+        return R(A.length?"Los "+n+" te entran en promedio "+f(s/A.length)+" ("+f(s)+" en "+plural(A.length,"día","días")+" con cobros anotados).":"No tengo ingresos anotados en "+n+".",["¿Qué día vendí más?"])}}}
+  return null}
+
 function diaADia(t,q,qc,ent){
   const es=r=>r.test(q)||r.test(qc),preg=/\?/.test(t)||/^(y |che |netto )*(que|cuanto|cuanta|cuantos|cuantas|quien|quienes|como|cuando|cual|cuales|donde|por que|a quien|a que|puedo|podre|llego|me alcanza|conviene|hay|ya)\b/.test(qc);
   const anota=/\b(anota|anotame|anotar|registra|registrame|carga|cargame|agenda|agendame|agrega|agregame)\b/.test(qc),monto=sacarMonto(q);
@@ -3057,7 +3262,7 @@ function faltaImporte(t,qc){if(/\?/.test(t)||sacarMonto(qc))return null;
   const lim=t.trim().replace(/[.!¡]+/g,"");return{id:"dia",txt:unoDe(["¡Dale, lo anoto!","Buenísimo, lo anoto."])+" ¿Por cuánta plata fue? Decímelo todo junto, por ejemplo: «"+(/^(todo|algo|)$/.test(r)?(/^(vend|cobr)/.test(m[1])?"vendí 15 mil en efectivo":"pagué 15 mil de luz"):lim+" por 15 mil")+"»."}}
 /* ---- El que responde ---- */
 async function responder(t,opc){
-  opc=opc||{};const C=window.NettoCerebro;
+  opc=opc||{};const C=window.NettoCerebro;if(!opc.forzar)t=corregirTipeo(t);
   const X=window.nettoDatos?window.nettoDatos():null,M=X&&X.listo?X.M:null;
   const nombres=nombresConocidos(M);
   const P=C?C.preparar(t,{nombres}):{q:N(t),t,tAnotar:t},q=P.q;
@@ -3066,6 +3271,7 @@ async function responder(t,opc){
   if(!opc.forzar&&opc.oferta){if(/^(si|sii|si dale|dale|bueno|ok|okey|de una|si porfa|si por favor|obvio|claro|si claro|va|listo|mostrame|a ver)$/.test(q))return await responder(opc.oferta,{});
     if(/^(no|no gracias|nah|no por ahora|despues|mas tarde|no hace falta|deja|nono|no no)$/.test(q))return{txt:unoDe(["Dale, cuando quieras.","Listo. Acá estoy si necesitás algo.","Perfecto, quedo atento."])}}
   // 1) Órdenes para la memoria y correcciones
+  if(!opc.forzar&&/^(borra|borrar|borrame|elimina|eliminar|deshace|deshacer|anula)\b.*\b(movimiento|gasto|ingreso|pago|venta|lo que cargue|lo ultimo que (cargue|anote))\b/.test(qc)){const e=masDia(t,q,qc,"",ctxPrev);if(e&&e.txt)return e}
   if(!opc.forzar&&C){const mt=C.meta(q);if(mt)return await responderMeta(mt,t,P,ctxPrev)}
   // 1a) «Consultar a un socio» después de una pregunta: se le pasa esa pregunta, no el botón
   if(!opc.forzar&&/^(consultar a un socio|consultalo con un socio|que lo vea un socio|pasale (esto |eso )?a un socio|preguntale a (un socio|los socios)|quiero hablar con un socio)$/.test(q)){const pv=MEM.previa&&!/socio/.test(N(MEM.previa))?MEM.previa:"";
@@ -3073,10 +3279,14 @@ async function responder(t,opc){
   // 1b) Charla natural: emergencias y emociones, charla casual, fecha y hora, cuentas, conceptos y análisis rápidos
   /* 1b-0) El día a día del comercio, con sus números (las frases de crisis van siempre primero, en charla) */
   const entCli=C?C.entidad(q,clientesConocidos(M),apodos()):"";
-  if(!opc.forzar&&C&&!/\b(me quiero (matar|morir)|no quiero vivir|quitarme la vida|suicid)/.test(q)){const d=notaQueResponde(qc)||diaADia(t,q,qc,entCli);if(d)return d}
+  if(!opc.forzar&&C&&!/\b(me quiero (matar|morir)|no quiero vivir|quitarme la vida|suicid)/.test(q)){const m2=masDia(t,q,qc,entCli,ctxPrev);if(m2&&m2.re&&!opc.re)return await responder(m2.re,Object.assign({},opc,{re:true}));if(m2&&!m2.re)return m2;const d=notaQueResponde(qc)||diaADia(t,q,qc,entCli);if(d)return d}
   if(!opc.forzar){const nat=charla(q)||(TEMAS_FUERA.test(q)&&!NEGOCIO.test(q)?Object.assign({},unoDe(FUERA)):null)||fechaHora(qc)||cuentasRapidas(qc)||saber(q)||analisis(q)||consejoPractico(q);if(nat)return nat}
   // 2) Lo que el cliente le cuenta para registrar (ingreso, gasto, pago a vencer, cobro, trabajo, cliente): se propone y él confirma
-  if(!opc.forzar){const it=interpretar(conNombres(conApodos(P.tAnotar),nombres));
+  if(!opc.forzar){const L2=window.nettoRegistrar&&window.nettoRegistrar.listas,conv=x=>conNombres(conApodos(x),nombres);
+    if(L2&&window.nettoRegistrar.listo()){const es=plataEspecial(t,q,qc,entCli,L2);if(es)return es;
+      const fi=fiadoNuevo(conv(P.tAnotar),q,qc,M?M.cli.map(c=>c.n):[],M,L2);if(fi)return{card:fi};
+      const vs=variosMovimientos(P.tAnotar,conv);if(vs){vs.forEach(i=>aprenderDeLoAnotado(i,M));return{txt:"Son "+vs.length+" movimientos: te dejo una tarjeta para cada uno. Confirmá los que estén bien.",cards:vs}}}
+    const it=interpretar(conNombres(conApodos(P.tAnotar),nombres));
     if(it){if(!window.nettoRegistrar.listo())return{txt:"Para anotarlo necesito entrar a tu planilla. Tocá «Actualizar saldos» arriba (si hace falta, volvé a entrar con Google) y contámelo de nuevo."};
       if(it.tipo==="permisoCal")return{txt:"Con tu permiso agendo en tu Google Calendar los vencimientos, deudas y cobros que me cuentes, en la fecha que elijas, con aviso. Solo creo eventos: no leo tu agenda.",permisoCal:true};
       it.fraseOrig=t;aprenderDeLoAnotado(it,M);return{card:it}}}
@@ -3302,7 +3512,7 @@ function sacarQuien(t,lista){const q=N(t);
 /* En qué se gastó («en nafta», «de flete», «compré papel»): queda anotado, así después contesta «¿cuánto gasté en nafta?» */
 function enQueGasto(q){const NO=/^(mercado|efectivo|transferencia|tarjeta|debito|credito|caja|casa|cuotas?|mil|lucas?|pesos|plata|hoy|ayer|manana|la|el|los|las|un|una|mi|mis|total|cuenta|banco|esta|este|semana|mes|dia|lunes|martes|miercoles|jueves|viernes|sabado|domingo|proveedor|cliente)$/;
   const rx=/\b(?:en|de|por|compre|compramos)\s+(?:la |el |los |las |un |una |unos |unas )?([a-zñ]{3,})(?: (?:de|para) (?!mi\b|casa\b)([a-zñ]{4,}))?/g;let m;
-  while((m=rx.exec(q))){if(NO.test(m[1])||MESES.includes(m[1]))continue;const x=m[1]+(m[2]&&!NO.test(m[2])?" "+m[0].match(/ (de|para) [a-zñ]+$/)[1]+" "+m[2]:"");return x.charAt(0).toUpperCase()+x.slice(1)}return""}
+  while((m=rx.exec(q))){if(NO.test(m[1])||MESES.includes(m[1]))continue;const yy=(q.slice(m.index+m[0].length).match(/^ y ([a-zñ]{3,})\b/)||[])[1],y2=yy&&!m[2]&&!NO.test(yy)&&!/^(pague|gaste|compre|vendi|cobre|retire|saque)$/.test(yy)?" y "+yy:"";const x=m[1]+y2+(m[2]&&!NO.test(m[2])?" "+m[0].match(/ (de|para) [a-zñ]+$/)[1]+" "+m[2]:"");return x.charAt(0).toUpperCase()+x.slice(1)}return""}
 /* Qué le encargaron, sin el resto de la frase: «ana me pidió 5 cajas de agua por 50 mil para el viernes» → «5 cajas de agua» */
 function queEncargo(t,cli){let o=t.trim().replace(/[?.!]+$/,"");
   o=o.replace(/\s*,?\s+(?:por|a|son|en total)\s+\$?\s*\d[\d.,]*\s*(?:mil|k|lucas?|pesos|palos?|millones|millon)?(?=\s|$|,)/i," ").replace(/\s*\$\s*\d[\d.,]*(?:\s*(?:mil|k|lucas?))?/i," ");
@@ -3334,10 +3544,20 @@ function concepto(q,t,quien){const I=[[/\biva\b/,"IVA"],[/iibb|ingresos brutos/,
     const w=o.length===f.length?o.substr(m.index+m[0].length-m[2].length,m[2].length):m[2];c=/^(a|al)$/.test(m[1])?(/\bdebo\b|deuda/.test(q)?"Deuda con ":"Pago a ")+w:w.charAt(0).toUpperCase()+w.slice(1);break}}
   return c||"Pago pendiente"}
 
-function interpretar(t){
+/* «3 a 2500 cada una», «2 docenas a 6000 la docena»: multiplica. Sin «cada una» no adivina: avisa cuánto daría por unidad */
+function porCantidad(q){const m=q.match(/\b(\d{1,4}|un|una|dos|tres|cuatro|cinco|seis|media) ?([a-z]{3,}(?: de [a-z]+)?|)(?: [a-z ]*?)? ?\ba \$? ?(\d[\d.]*)(?: ?(mil|k|lucas?)\b)?(?: pesos)?( cada un[oa]?| c ?\/ ?u| la unidad| por unidad| la docena| el kilo| la caja| el metro| el paquete| la bolsa| el pack)?/);
+  if(!m||/^(mil|lucas?|pesos|cuotas?|dias|meses)\b/.test(m[2]))return null;const n={un:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,media:.5}[m[1]]||+m[1],u=parseFloat(m[3].replace(/\./g,""))*(m[4]?1000:1);
+  if(!(n>0)||n===1||!(u>=10))return null;return{n,u,tot:n*u,cada:!!m[5]}}
+function interpretar(t){const r=interpretar0(t);
+  if(r&&r.d&&(r.tipo==="caja"&&/\b(vend|compr|cobr)/.test(N(t))||r.tipo==="trabajo")){const c=porCantidad(N(t));
+    if(c){const k=r.tipo==="caja"?"imp":"pr";
+      if(c.cada){r.d[k]=c.tot;r.d.porUnidad="Hice la cuenta: "+c.n+" × "+pesos(c.u)+" = "+pesos(c.tot)+"."}
+      else if(+r.d[k]===c.u)r.d.porUnidad="Tomé "+pesos(c.u)+" como el total. Si es el precio de cada uno, serían "+pesos(c.tot)+": cambialo en la tarjeta."}}
+  return r}
+function interpretar0(t){
   const L=window.nettoRegistrar&&window.nettoRegistrar.listas;if(!L)return null;
   const q0=N(t).trim();
-  if(/^(que|cuanto|cuantos|cuantas|cual|cuales|como|cuando|hay|tengo)\b.*\?\s*$|^(cuanto|cuanta|cuantos|que|cual|cuales|como|cuando|quien|quienes|por que|hace cuanto|donde|a quien|puedo|conviene)\b/.test(q0)&&!/registr|anot|carg|agend/.test(q0))return null;
+  if(/^(que|cuanto|cuantos|cuantas|cual|cuales|como|cuando|hay|tengo)\b.*\?\s*$|^(cuanto|cuanta|cuantos|que|cual|cuales|como|cuando|quien|quienes|por que|hace cuanto|donde|a quien|puedo|conviene)\b/.test(q0)&&!/registr|anot|\bcarg|agend/.test(q0))return null;
   if(/(conectar|vincular|usar|dar permiso|activar).*(calendar|calendario)|^(google )?calendar$/.test(q0))return{tipo:"permisoCal"};
   const X=window.nettoDatos?window.nettoDatos():null,M=X&&X.listo?X.M:null;
   const clientes=M?M.cli.map(c=>c.n):[];
@@ -3352,13 +3572,13 @@ function interpretar(t){
   const fut=/(vence|vencimiento|tengo que|hay que|debo|deuda|cuota|plan de pago|a pagar|pagar el|cheque|todos los meses|cada mes|que viene|me tiene|me paga|me va a pagar|me pagan|me debe|cobrar|para el|entrega|encarg|pedido|presupuest)/.test(q0);
   const {d,q}=sacarFecha(q0,fut);const imp=sacarMonto(q);const med=sacarMedio(q);
   // Trabajo nuevo
-  if(/(me encarg|encargaron|encargo|nuevo trabajo|trabajo nuevo|me pidi|pedido de|presupuest|nuevo pedido|(anot|carg|registr|agreg|sum)[a-z]*\s+(un |el |otro |este )?(trabajo|pedido)\b)/.test(q0)){
+  if(/(me (trajo|trajeron|hizo|hicieron|paso|pasaron|dejo) (un |otro )?(pedido|encargo|trabajo)|me encarg|encargaron|encargo|nuevo trabajo|trabajo nuevo|me pidi|pedido de|presupuest|pedido nuevo|nuevo pedido|(anot|carg|registr|agreg|sum)[a-z]*\s+(un |el |otro |este )?(trabajo|pedido)\b)/.test(q0)&&!/^(y |che )*(hay|tengo|tenemos) (algun|algo|un|pedidos|trabajos)\b(?!.*\bnuevo\b)/.test(q0)||/^(che )?(anota|anotame|carga|cargame)\w* \d{1,4} (?!mil\b|lucas?\b|pesos\b|k\b)[a-z]+.* (para|a) /.test(q0)&&!!sacarQuien(t,clientes)&&!/\b(gasto|gaste|pague|compre|proveedor|venta|vendi|cobro|cobre)\b/.test(q0)){
     const cant=(q.match(/\b(\d+(?:[.]\d{3})*)\s+(?!mil|k\b|lucas?|pesos|\$)[a-z]/)||[])[1];
-    const pr=(q.match(/(?:por|a|\$|precio|cobro|cobrar)\s*\$?\s*(\d{1,3}(?:[.\s]\d{3})+|\d+)\s*(mil|k|lucas?)?/)||[]);
-    let precio=pr[1]?parseFloat(pr[1].replace(/[.\s]/g,""))*(pr[2]?1000:1):imp;if(cant&&precio===Number(String(cant).replace(/\./g,"")))precio=null;
+    const pr=(q.match(/(?:\b(?:por|a|precio|cobro|cobrar)|\$)\s*\$?\s*(\d{1,3}(?:[.\s]\d{3})+|\d+)\s*(mil|k|lucas?)?/)||[]);
+    const sueltos=/^(che )?(anota|anotame|carga|cargame)\w* \d/.test(q0);let precio=sueltos?imp:pr[1]?parseFloat(pr[1].replace(/[.\s]/g,""))*(pr[2]?1000:1):imp;if(cant&&precio===Number(String(cant).replace(/\./g,"")))precio=null;
     const serv=L.SERV.find(s=>N(s).split(" ").some(w=>w.length>4&&q0.includes(w.slice(0,w.length-1))))||"",cliT=sacarQuien(t,clientes),
       suyos=M&&!serv&&cliT?M.jobs.filter(j=>N(j.cli)===N(cliT)&&L.SERV.includes(j.serv)).sort((a,b)=>(b.fecha||0)-(a.fecha||0)):[];
-    return{tipo:"trabajo",d:{cli:cliT,serv:serv||(suyos[0]?suyos[0].serv:""),servSug:!serv&&!!suyos[0],desc:queEncargo(t,cliT),cant:cant?String(cant).replace(/\./g,""):"",pr:precio||"",ent:d,est:/presupuest/.test(q0)?"Presupuestado":enLista("En producción",L.EST,L.EST[0])}}}
+    return{tipo:"trabajo",d:{cli:cliT,serv:serv||(suyos[0]?suyos[0].serv:""),servSug:!serv&&!!suyos[0],desc:queEncargo(sueltos?t.replace(/^\s*(che\s+)?(anot|carg)\S*\s+/i,"").replace(/\s+(para|a)\s+(la |el |don |do[ñn]a )?[A-Za-zÁÉÍÓÚÑáéíóúñ]+.*$/,""):t,cliT),cant:cant?String(cant).replace(/\./g,""):"",pr:precio||"",ent:d,est:/presupuest/.test(q0)?"Presupuestado":enLista("En producción",L.EST,L.EST[0])}}}
   // Me tienen que pagar (recordatorio de cobro)
   if(/(me debe|me deben|me va a pagar|me tiene que pagar|me tienen que pagar|me paga el|me pagan el|me paga\b|me pagan\b|tengo que cobrar|a cobrar|cobrar el)/.test(q0)&&imp&&!/me pag[oó]\b|me pagaron/.test(q0))
     return{tipo:"cobrar",d:{quien:sacarQuien(t,clientes),imp,fecha:d}};
@@ -3417,6 +3637,8 @@ function tarjeta(p){
       +'<div class="dos">'+campo("Para cuándo",fecha("ent",d.ent))+campo("Estado",'<select name="est">'+opt(L.EST,d.est)+'</select>')+'</div>'}
   else if(p.tipo==="cliente"){intro="Lo agrego a tus clientes:";
     h='<h4>Cliente nuevo</h4>'+campo("Nombre",texto("n",d.n))+campo("WhatsApp",'<input name="wa" type="tel" inputmode="numeric" value="'+esc(d.wa)+'" placeholder="5493624000000">')+campo("Tipo",'<select name="tipo">'+opt(L.TIPCLI,d.tipo)+'</select>')}
+  if(p.fiado)intro="Lo anoto como fiado: queda como un pedido entregado y sin cobrar, así suma a lo que te deben. Revisá y confirmá:";
+  if(d.porUnidad)intro+=" "+d.porUnidad;
   if(p.tipo==="trabajo"&&d.servSug&&d.serv)intro+=" Puse «"+d.serv+"» porque es lo último que le hiciste a "+d.cli+".";
   if(p.tipo==="caja"&&d.tipo==="Ingreso"&&!d.venta){const nr=trabajoDelCobro(d.quien,d.imp,d.frase);if(nr){let j=null;try{j=model().jobs.find(x=>x.nro===nr)}catch(e){}if(j&&d.imp>j.saldo+.5)intro+=" Ojo: por el trabajo #"+nr+" le falta pagar "+pesos(j.saldo)+", y me dijiste más."}}
   if(p.tipo==="caja"&&d.venta&&d.quien&&model().jobs.some(j=>j.saldo>0&&N(j.cli)===N(d.quien)))intro+=" Lo tomo como una venta nueva ya cobrada, no como pago de lo que te debía.";
