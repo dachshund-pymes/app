@@ -1555,14 +1555,32 @@ function googleSheets(){
     if(e==="TOKEN_INVALIDO"){lost();throw{code:"needs_reauth"}}
     if(e==="OCUPADO_REINTENTAR"||e==="ERROR_SERVIDOR")throw{code:"upstream_error"};
     throw{code:"tool_error",detalle:e}}
+  /* Lecturas juntas: las que se piden en el mismo momento (Trabajos, Caja, Vencimientos, Clientes) van en UNA llamada
+     al Router (op "leer_varias", Router 9). Si el Router es anterior contesta RANGO_INVALIDO y se vuelve a leer de a una. */
+  const cola=[];let tim=null,varias=true;
+  const errHoja=e=>e==="TOKEN_INVALIDO"?(lost(),{code:"needs_reauth"}):e==="OCUPADO_REINTENTAR"||e==="ERROR_SERVIDOR"?{code:"upstream_error"}:{code:"tool_error",detalle:e};
+  function leer(range){if(!varias)return hoja("leer",range);return new Promise((ok,no)=>{cola.push({range,ok,no});if(!tim)tim=setTimeout(vaciar,30)})}
+  async function vaciar(){tim=null;const L=cola.splice(0);if(!L.length)return;
+    const uno=x=>hoja("leer",x.range).then(x.ok,x.no);
+    if(L.length===1)return uno(L[0]);
+    if(!tok||Date.now()>exp){lost();L.forEach(x=>x.no({code:"needs_reauth"}));return}
+    let j;try{j=await router({action:"hoja",access_token:tok,cliente_id:BUR?BUR.burbuja.cliente_id:"",op:"leer_varias",rangos:L.map(x=>x.range)})}catch(e){L.forEach(x=>x.no({code:"server_unavailable"}));return}
+    if(j&&j.ok&&Array.isArray(j.resultados)){L.forEach((x,i)=>{const r=j.resultados[i];r&&r.ok?x.ok({ok:true,values:r.values||[]}):x.no(errHoja(r&&r.error))});return}
+    if(j&&j.error==="RANGO_INVALIDO"){varias=false;L.forEach(uno);return}
+    const e=errHoja(j&&j.error);L.forEach(x=>x.no(e))}
   const sinFormula=v=>typeof v==="string"&&/^[=+@\t\r]|^-(?!\d+(?:[.,]\d+)?$)/.test(v)?"'"+v:v;
   const seguro=vals=>(vals||[]).map(r=>Array.isArray(r)?r.map(sinFormula):r);
   function callTool(_s,tool,i){
-    if(tool==="get_values")return hoja("leer",i.range).then(j=>({payload:{values:j.values||[]}}));
+    if(tool==="get_values")return leer(i.range).then(j=>({payload:{values:j.values||[]}}));
     if(tool==="update_values")return hoja("actualizar",i.range,seguro(i.values)).then(j=>({payload:j}));
     if(tool==="append_values")return hoja("agregar",i.range,seguro(i.values)).then(j=>({payload:j}));
     return Promise.reject({code:"tool_error"})}
-  function watchTool(s,tool,i,cb,o){let on=true;const run=()=>callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})});run();const t=setInterval(run,(o&&o.refetchInterval)||120000);return()=>{on=false;clearInterval(t)}}
+  /* Se vuelve a leer cada 2 minutos solo con la app a la vista; al volver a la app, si pasó ese tiempo, se lee enseguida */
+  function watchTool(s,tool,i,cb,o){let on=true,ult=0;const cada=(o&&o.refetchInterval)||120000;
+    const run=()=>{ult=Date.now();return callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})})};
+    const vis=()=>{if(on&&!document.hidden&&Date.now()-ult>=cada)run()};
+    run();const t=setInterval(()=>{if(!document.hidden)run()},cada);document.addEventListener("visibilitychange",vis);
+    return()=>{on=false;clearInterval(t);document.removeEventListener("visibilitychange",vis)}}
   return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
 }
 (async()=>{
