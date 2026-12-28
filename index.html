@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-22.12">
+<meta name="netto-version" content="2026-12-28.3">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -532,13 +532,15 @@ let BUR=null,resolverP;
 window.nettoBurbujaP=new Promise(r=>resolverP=r);
 async function router(body){const r=await fetch(ROUTER,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});if(!r.ok)throw{code:"router_http"};return r.json()}
 window.nettoRouter=router;
+/* El perfil avisa acá cuando se mandó el alta, para que el cartel de arriba no siga pidiendo «Finalizar registro» */
+window.nettoAvisoAlta=()=>{ERR.x="Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.";const h=$("hh");if(h)h.textContent="Sin burbuja todavía";render()};
 function modOn(k){if(!BUR)return true;const m=BUR.burbuja.modulos||[];
   /* El Tablero junta lo de Plata, Trabajos y Pagos: aparece si la burbuja tiene al menos uno de esos módulos */
-  if(k==="tablero")return["plata","trabajos","pagos"].some(x=>m.includes(x));
+  if(k==="tablero")return!sinNumeros()&&["plata","trabajos","pagos"].some(x=>m.includes(x));
   /* Mensajes = respuestas de los socios a lo que el chat no supo responder: va con el chat */
   if(k==="mensajes")return m.includes("chat")||m.includes("agente");return m.includes(k)||(k==="chat"&&m.includes("agente"))}
 function alias(k,def){const a=BUR&&BUR.burbuja.alias;return a&&a[k]?String(a[k]):def}
-function nomPlanilla(){return BUR?"la planilla de "+BUR.burbuja.comercio:"la planilla Control Imprenta"}
+function nomPlanilla(){return BUR?"la planilla de "+BUR.burbuja.comercio:"tu planilla"}
 /* Decoración: burbujas que suben (solo CSS; se apagan con "reducir movimiento") */
 function burbujasFx(el,n){if(!el||el.childElementCount)return;for(let i=0;i<n;i++){const b=document.createElement("i");const w=10+Math.round(Math.random()*34);
   b.style.cssText="--l:"+Math.round(Math.random()*96)+"%;--w:"+w+"px;--t:"+(9+Math.random()*9).toFixed(1)+"s;--d:-"+(Math.random()*16).toFixed(1)+"s;--x:"+Math.round(Math.random()*40-20)+"px";el.appendChild(b)}}
@@ -587,11 +589,28 @@ async function resolverBurbuja(tok){
   catch(e){r=null}
   window.nettoBurbuja=r;resolverP(r);
   if(!r||r.error==="TOKEN_INVALIDO"||r.error==="ERROR_SERVIDOR")return true; /* sigue como antes; si el ingreso venció, Sheets lo pide de nuevo */
-  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
+  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;servDelRubro(r.burbuja.rubro);aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
   ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
   $("hh").textContent="Sin burbuja todavía";return false}
 const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:J500",L:"Clientes!A1:C800"};
+/* Operador: Caja y Vencimientos solo si el dueño le prendió Movimientos (plata) u Obligaciones (pagos).
+   Si no, el Router contesta SIN_PERMISO; no se piden y quedan vacías (así no aparece el cartel de error ni se traba el chat). */
+function sinRango(k){return!!BUR&&BUR.usuario.rol==="OPERADOR"&&((k==="C"&&!modOn("plata"))||(k==="V"&&!modOn("pagos")))}
+function rangos(){return Object.entries(RANGES).filter(([k])=>{if(sinRango(k)){D[k]=[];delete ERR[k];return false}return true})}
 const SERV=["Talonarios","Sellos automáticos","Recambio de goma de sello","Etiquetas y rótulos","Remitos y facturas","Tarjetas personales","Impresión digital","Diseño","Troquelado","Otros"];
+/* Servicios según el rubro de la burbuja (columna Rubro del backoffice). La lista de la imprenta queda para imprentas
+   y para las burbujas sin rubro; cada comercio ve opciones de lo suyo. Se cambia en el lugar porque el chat usa este mismo arreglo. */
+const SERV_RUBRO=[
+  [/imprent|grafic|sello/,null],
+  [/ferret|construc|corralon|material/,["Venta de materiales","Herramientas","Pedido para obra","Corte o armado","Envío a obra","Otros"]],
+  [/gastron|resto|comida|bar\b|panader|rotiser|cafe/,["Pedido para llevar","Delivery","Evento o catering","Viandas","Consumo en el local","Otros"]],
+  [/salud|estetic|peluqu|belleza|consultorio/,["Consulta","Tratamiento","Sesión","Venta de productos","Otros"]],
+  [/agro|campo|ganad|agric/,["Venta de hacienda","Venta de granos","Servicio de maquinaria","Insumos","Otros"]],
+  [/transport|logist|flete|envio/,["Flete","Envío","Mudanza","Viaje","Otros"]],
+  [/servicio/,["Servicio puntual","Abono mensual","Visita o instalación","Reparación","Asesoría","Otros"]],
+  [/comerc|venta|tienda|almacen|kiosco|negocio/,["Venta en el local","Venta por encargo","Venta mayorista","Venta online","Envío a domicilio","Otros"]]];
+function servDelRubro(rubro){const r=String(rubro||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!r)return;
+  const m=SERV_RUBRO.find(([rx])=>rx.test(r));const l=m?m[1]:["Venta","Servicio","Pedido por encargo","Otros"];if(l)SERV.splice(0,SERV.length,...l)}
 const EST=["Presupuestado","En producción","Listo para retirar","Entregado","Cancelado"];
 const CAT_IN=["Seña","Cobro de trabajo","Otro ingreso"],CAT_OUT=["Papel e insumos","Tercerizados","Alquiler","Servicios (luz, internet)","Impuestos","Sueldos","Mantenimiento","Retiro del dueño","Otros gastos"];
 const MED=["Efectivo","Transferencia","Mercado Pago","Tarjeta","Cuenta corriente","Echeq","Cheque"],CLASE_EG=["Pago o impuesto","Echeq","Cheque"];
@@ -678,7 +697,7 @@ function header(M){
     const t=filTxt(f),mesAct=!f.r&&f.y===today.getFullYear()&&f.m===today.getMonth();
     heroVer(true);$("hl").textContent=mesAct?"Plata del mes":t==="todo"?"Plata · todas las fechas":"Plata · "+t;$("hn").textContent=D.C?fmt(e-s):"—";$("hh").textContent=D.C?"Entró "+fmt(e)+" · salió "+fmt(s):"Leyendo…"}
   else if(view==="pagos"){const p=M.ven.filter(v=>v.est==="Pendiente");heroVer(true);$("hl").textContent="Obligaciones pendientes";$("hn").textContent=D.V?fmt(p.reduce((a,v)=>a+v.monto,0)):"—";$("hh").textContent=D.V?p.length+(p.length===1?" pago":" pagos")+" por hacer":"Leyendo…"}
-  else{heroVer(false);$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):"Leyendo la planilla…"}
+  else{heroVer(false);$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):(mcp&&mcp.signedIn()&&!ERR.x?"Leyendo la planilla…":"—")}
   /* El bloque grande de arriba: se muestra en Movimientos y Obligaciones; "Me deben" se saca porque repite Cuentas por cobrar */
   function heroVer(v){const h=$("hl").parentElement;h.style.display=v?"":"none";h.parentElement.classList.toggle("sinHero",!v)}
   /* Panel de arriba: 3 indicadores que llevan a su sección
@@ -960,9 +979,9 @@ inicio(M){
   return '<div class="sech"><h2>Para hacer hoy</h2><span class="note">'+(it.length?it.length+(it.length===1?" cosa":" cosas"):"")+'</span></div>'+
    (it.length?'<div class="todo">'+it.slice(0,8).map(x=>'<button class="it" type="button" style="--c:'+x.c+'" '+(x.job?'data-job="'+esc(x.job)+'"':'data-ven="'+x.ven+'"')+'><span class="d">'+esc(x.i)+'</span><span class="x"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></span></button>').join("")+'</div>':'<div class="ok">✓ Todo al día: nada atrasado, nada por cobrar ni por pagar hoy.</div>')+
    '<div class="grid3" style="margin-top:22px">'+
-   '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Obligaciones que vencen</h2>'+(pend.map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+'</span></div>'}).join("")||'<div class="empty">Sin pagos pendientes.</div>')+'</div>'+
+   (modOn("pagos")?'<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Obligaciones que vencen</h2>'+(pend.map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+'</span></div>'}).join("")||'<div class="empty">Sin pagos pendientes.</div>')+'</div>':'')+(sinNumeros()?'':
    '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Me deben</h2>'+(Object.entries(deb).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([c,s])=>'<div class="row"><span class="a">'+esc(c)+'</span><span class="b" style="color:var(--red)">'+esc(fmt(s))+'</span></div>').join("")||'<div class="empty">Nadie te debe.</div>')+'</div>'+
-   '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Qué vendí más</h2>'+(VS.map(([s,v])=>'<div class="row"><span class="a">'+esc(s)+'</span><span class="b">'+esc(fmt(v))+'</span><div class="bar2"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%"></i></div></div>').join("")||'<div class="empty">Todavía no hay ventas confirmadas.</div>')+'</div></div>';
+   '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Qué vendí más</h2>'+(VS.map(([s,v])=>'<div class="row"><span class="a">'+esc(s)+'</span><span class="b">'+esc(fmt(v))+'</span><div class="bar2"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%"></i></div></div>').join("")||'<div class="empty">Todavía no hay ventas confirmadas.</div>')+'</div>')+'</div>';
 },
 trabajos(M){
   const f=FIL.trabajos,J=M.jobs.filter(j=>enFil(j.fecha,f));
@@ -973,7 +992,7 @@ trabajos(M){
     return '<div class="col"><div class="colh"><span><i class="dot" style="background:'+c+'"></i>'+l+'</span><b>'+n+'</b></div>'+(js.map(j=>ticket(j,c)).join("")||'<div class="empty">Sin trabajos acá</div>')+'</div>'}).join("")+'</div>'+
    (()=>{const can=J.filter(j=>j.est==="Cancelado");return can.length?'<p class="note" style="margin-top:12px">'+can.length+' cancelado(s): '+can.map(j=>'<a href="#" data-job="'+esc(j.nro)+'">#'+esc(j.nro)+'</a>').join(", ")+'</p>':""})();
 },
-nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+(modOn("plata")?[["voz","var(--vi)","🎙","Contar lo del día","Escribilo o dictalo: ventas, cobros y gastos"],["foto","var(--blu)","📷","Foto de factura","Lee el código QR de ARCA"]]:[]).concat([["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]]).map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
+nuevo(){return '<div class="sech"><h2>Nuevo</h2></div><div class="todo">'+(modOn("plata")?[["voz","var(--vi)","🎙","Contar lo del día","Escribilo o dictalo: ventas, cobros y gastos"],["foto","var(--blu)","📷","Foto de factura","Lee el código QR de ARCA"]]:[]).concat([["job","var(--vi)","＋","Trabajo","Un pedido nuevo de un cliente"],["cobro","var(--grn)","$","Cobro","Seña o pago de un trabajo","plata"],["mov","var(--red)","↑","Gasto o movimiento","Papel, alquiler, impuestos, retiro…","plata"],["ven","var(--amb)","⏰","Pago a vencer","Plan de pago, IVA, Rentas…","pagos"],["cli","var(--blu)","☺","Cliente","Nombre, WhatsApp y tipo"]].filter(x=>!x[5]||modOn(x[5]))).map(x=>'<button class="it" type="button" data-new="'+x[0]+'" style="--c:'+x[1]+'"><span class="d">'+x[2]+'</span><span class="x"><b>'+x[3]+'</b><span>'+x[4]+'</span></span></button>').join("")+'</div>'},
 plata(M){
   const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)).sort((a,b)=>(b.d||0)-(a.d||0));
   const e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
@@ -1165,7 +1184,7 @@ window.nettoRegistrar={
     throw{code:"upstream_error"}},
   pedirCalendario:()=>{if(mcp)mcp.login(CAL_SCOPE)}
 };
-async function readAll(){const out={};await Promise.all(Object.entries(RANGES).map(async([k,range])=>{const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}));return out}
+async function readAll(){const out={C:[],V:[]};await Promise.all(rangos().map(async([k,range])=>{const r=await call("get_values",{spreadsheetId:SID,range},{cache:false});out[k]=rows(r.payload)}));return out}
 async function checkRow(sheet,r,col,expect){const res=await call("get_values",{spreadsheetId:SID,range:sheet+"!"+col+r},{cache:false});const v=res.payload?.values?.[0]?.[0];if(String(v??"").trim()!==String(expect).trim())throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
 function werr(e){const c=e&&e.code;
   if(c==="form"||c==="moved")return e.message;
@@ -1177,10 +1196,10 @@ function werr(e){const c=e&&e.code;
   if(c==="server_unavailable"||c==="upstream_error")return"Google no respondió. Puede que se haya guardado igual: tocá Actualizar antes de reintentar.";
   return"No se pudo guardar ("+(c||"error")+").";}
 function rerr(c){return c==="server_not_connected"?"Tocá 'Entrar con Google' (arriba) para ver los datos.":c==="needs_reauth"?"Tu sesión de Google venció (dura 1 hora). Tocá 'Entrar con Google' arriba.":c==="selection_required"?"Tenés más de una conexión de Google Sheets: elegí cuál usar en el aviso de Claude.":(c==="not_in_manifest"||c==="approval_required")?"Esta app necesita tu permiso para leer la planilla. Tocá Actualizar y aceptá el aviso.":c==="tool_error"?"No se pudo leer la planilla: puede que tu cuenta no tenga acceso a "+nomPlanilla()+".":c==="server_unavailable"?"Google Sheets no responde ahora. Probá Actualizar en un rato.":"No se pudo leer la planilla ("+(c||"error")+")."}
-function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent=(BUR?"Planilla de "+BUR.burbuja.comercio:"Planilla Control Imprenta")+" · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
+function stamp(res){const t=res&&res.cache&&res.cache.storedAt?new Date(res.cache.storedAt):new Date();$("upd").textContent=(BUR?"Planilla de "+BUR.burbuja.comercio:"Tu planilla")+" · "+t.toLocaleString("es-AR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
 const unsub=[];
-function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of Object.entries(RANGES)){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
-async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";await Promise.all(Object.entries(RANGES).map(async([k,range])=>{try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}));render()}
+function watchAll(){unsub.splice(0).forEach(u=>u());for(const [k,range] of rangos()){unsub.push(mcp.watchTool(SV,"get_values",{spreadsheetId:SID,range},ev=>{if(ev.type==="data"){D[k]=rows(ev.result.payload);delete ERR[k];stamp(ev.result)}else{ERR[k]=rerr(ev.error&&ev.error.code);if(["needs_reauth","server_not_connected","not_in_manifest","approval_required","selection_required"].includes(ev.error&&ev.error.code))D[k]=null}if(!document.querySelector(".ov"))render()},{cache:{staleTime:30000,gcTime:86400000},refetchInterval:120000}))}}
+async function refresh(){if(!mcp)return;$("upd").textContent="Actualizando…";await Promise.all(rangos().map(async([k,range])=>{try{const r=await mcp.callTool(SV,"get_values",{spreadsheetId:SID,range},{cache:{refresh:true,staleTime:30000,gcTime:86400000}});D[k]=rows(r.payload);delete ERR[k];stamp(r)}catch(e){ERR[k]=rerr(e&&e.code)}}));render()}
 
 /* ==== CARGA RÁPIDA: dictado o texto, y foto de factura ====
    Sin servicios pagos. El dictado usa el reconocimiento de voz que ya trae el navegador del teléfono
@@ -1531,14 +1550,17 @@ function googleSheets(){
     const h=new URLSearchParams(location.hash.replace(/^#/,""));
     if(h.get("access_token")||h.get("error")){
       let st=null;try{st=sessionStorage.getItem("netto_state");sessionStorage.removeItem("netto_state")}catch(e){}
-      if(h.get("access_token")&&st&&h.get("state")===st){tok=h.get("access_token");exp=Date.now()+((+h.get("expires_in")||3600)-120)*1000;try{localStorage.setItem(KEY,JSON.stringify({tok,exp}))}catch(e){}}
+      if(h.get("access_token")&&st&&h.get("state")===st){tok=h.get("access_token");exp=Date.now()+((+h.get("expires_in")||3600)-120)*1000;try{localStorage.setItem(KEY,JSON.stringify({tok,exp}));localStorage.setItem("netto_ya_entro","1")}catch(e){}}
       else{backErr=h.get("error")||"state";/* si no dio un permiso extra (por ejemplo Calendar), sigue con el ingreso que ya tenía */try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
       history.replaceState(null,"",REDIR+"#inicio");
     }else{try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&o.exp>Date.now()){tok=o.tok;exp=o.exp}}catch(e){}}
     return Promise.resolve()}
-  function login(extra){
+  /* silencio: el ingreso de Google dura 1 hora. Si ya había entrado en este dispositivo, al volver se pide uno nuevo sin pantallas
+     (prompt=none). Si Google necesita que elija la cuenta o confirme, vuelve con un error y se muestra el botón de siempre. */
+  function login(extra,silencio){
     const st=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem("netto_state",st)}catch(e){}
     const q=new URLSearchParams({client_id:GCID,redirect_uri:REDIR,response_type:"token",scope:SCOPE+(typeof extra==="string"&&extra?" "+extra:""),include_granted_scopes:"true",state:st});
+    if(silencio)q.set("prompt","none");
     location.assign("https://accounts.google.com/o/oauth2/v2/auth?"+q.toString());
     return new Promise(()=>{})}
   async function hoja(op,range,valores){
@@ -1549,15 +1571,36 @@ function googleSheets(){
     if(e==="TOKEN_INVALIDO"){lost();throw{code:"needs_reauth"}}
     if(e==="OCUPADO_REINTENTAR"||e==="ERROR_SERVIDOR")throw{code:"upstream_error"};
     throw{code:"tool_error",detalle:e}}
+  /* Lecturas juntas: las que se piden en el mismo momento (Trabajos, Caja, Vencimientos, Clientes) van en UNA llamada
+     al Router (op "leer_varias", Router 9). Si el Router es anterior contesta RANGO_INVALIDO y se vuelve a leer de a una. */
+  const cola=[];let tim=null,varias=true;
+  const errHoja=e=>e==="TOKEN_INVALIDO"?(lost(),{code:"needs_reauth"}):e==="OCUPADO_REINTENTAR"||e==="ERROR_SERVIDOR"?{code:"upstream_error"}:{code:"tool_error",detalle:e};
+  function leer(range){if(!varias)return hoja("leer",range);return new Promise((ok,no)=>{cola.push({range,ok,no});if(!tim)tim=setTimeout(vaciar,30)})}
+  async function vaciar(){tim=null;const L=cola.splice(0);if(!L.length)return;
+    const uno=x=>hoja("leer",x.range).then(x.ok,x.no);
+    if(L.length===1)return uno(L[0]);
+    if(!tok||Date.now()>exp){lost();L.forEach(x=>x.no({code:"needs_reauth"}));return}
+    let j;try{j=await router({action:"hoja",access_token:tok,cliente_id:BUR?BUR.burbuja.cliente_id:"",op:"leer_varias",rangos:L.map(x=>x.range)})}catch(e){L.forEach(x=>x.no({code:"server_unavailable"}));return}
+    if(j&&j.ok&&Array.isArray(j.resultados)){L.forEach((x,i)=>{const r=j.resultados[i];r&&r.ok?x.ok({ok:true,values:r.values||[]}):x.no(errHoja(r&&r.error))});return}
+    if(j&&j.error==="RANGO_INVALIDO"){varias=false;L.forEach(uno);return}
+    const e=errHoja(j&&j.error);L.forEach(x=>x.no(e))}
   const sinFormula=v=>typeof v==="string"&&/^[=+@\t\r]|^-(?!\d+(?:[.,]\d+)?$)/.test(v)?"'"+v:v;
   const seguro=vals=>(vals||[]).map(r=>Array.isArray(r)?r.map(sinFormula):r);
   function callTool(_s,tool,i){
-    if(tool==="get_values")return hoja("leer",i.range).then(j=>({payload:{values:j.values||[]}}));
+    if(tool==="get_values")return leer(i.range).then(j=>({payload:{values:j.values||[]}}));
     if(tool==="update_values")return hoja("actualizar",i.range,seguro(i.values)).then(j=>({payload:j}));
     if(tool==="append_values")return hoja("agregar",i.range,seguro(i.values)).then(j=>({payload:j}));
     return Promise.reject({code:"tool_error"})}
-  function watchTool(s,tool,i,cb,o){let on=true;const run=()=>callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})});run();const t=setInterval(run,(o&&o.refetchInterval)||120000);return()=>{on=false;clearInterval(t)}}
-  return{init,login,callTool,watchTool,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
+  /* Se vuelve a leer cada 2 minutos solo con la app a la vista; al volver a la app, si pasó ese tiempo, se lee enseguida */
+  function watchTool(s,tool,i,cb,o){let on=true,ult=0;const cada=(o&&o.refetchInterval)||120000;
+    const run=()=>{ult=Date.now();return callTool(s,tool,i).then(result=>{if(on)cb({type:"data",result})},error=>{if(on)cb({type:"error",error})})};
+    const vis=()=>{if(on&&!document.hidden&&Date.now()-ult>=cada)run()};
+    run();const t=setInterval(()=>{if(!document.hidden)run()},cada);document.addEventListener("visibilitychange",vis);
+    return()=>{on=false;clearInterval(t);document.removeEventListener("visibilitychange",vis)}}
+  /* Una sola vez por pestaña, para no entrar en un ciclo si Google no da el ingreso sin preguntar */
+  function silencioso(){let ya=false,ok=false;try{ya=!!sessionStorage.getItem("netto_silencio");ok=localStorage.getItem("netto_ya_entro")==="1"}catch(e){}
+    if(tok||ya||!ok||(backErr&&backErr!=="state"))return false;try{sessionStorage.setItem("netto_silencio","1")}catch(e){}login("",true);return true}
+  return{init,login,callTool,watchTool,silencioso,signedIn:()=>!!tok&&Date.now()<exp,backErr:()=>backErr,token:()=>tok&&Date.now()<exp?tok:null}
 }
 (async()=>{
   const lb=$("login");
@@ -1569,8 +1612,11 @@ function googleSheets(){
   if(g.signedIn()){lb.hidden=true;$("hh").textContent="Buscando tu burbuja…";render();
     if(await resolverBurbuja(g.token())){if(socioAlCentro()){$("hh").textContent="Abriendo el backoffice…";irAlBackoffice(true);return}$("hh").textContent="Leyendo la planilla…";render();watchAll()}else render();
     return}
+  if(g.silencioso()){$("hh").textContent="Volviendo a entrar…";render();return}
+  /* El reingreso sin pantallas no se pudo: no es un error para el cliente, solo hace falta tocar el botón */
+  const callado=/^(interaction_required|login_required|consent_required|account_selection_required)$/.test(g.backErr()||"");
   lb.hidden=false;
-  ERR.x=g.backErr()==="access_denied"?"No se completó el ingreso con Google. Tocá 'Entrar con Google' y elegí tu Gmail.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail con el que te diste de alta en Netto.";
+  ERR.x=callado?"Tu ingreso de Google venció. Tocá 'Entrar con Google' (arriba) para seguir.":g.backErr()==="access_denied"?"No se completó el ingreso con Google. Tocá 'Entrar con Google' y elegí tu Gmail.":g.backErr()?"No se pudo entrar con Google ("+g.backErr()+"). Probá de nuevo.":"Tocá 'Entrar con Google' (arriba) y elegí el Gmail con el que te diste de alta en Netto.";
   $("hh").textContent="Falta entrar con Google";render();
 })().finally(()=>{resolverP(window.nettoBurbuja||null);cerrarEntrada()});
 }
@@ -1985,7 +2031,7 @@ function estado(p){
   t.title=p?"Tu perfil":"Completá los datos de tu comercio";
   document.body.classList.toggle("reg",pend);BLOQ().forEach(el=>el.inert=pend);
   document.title=p?"Netto · "+p.comercio:"Netto";$("salir").hidden=!mail;chatPara(p)}
-function salir(){try{localStorage.removeItem(TOK);localStorage.removeItem("netto.burbuja");Object.keys(localStorage).filter(k=>/^netto\.charla\./.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem("netto.ctx")}catch(e){}location.replace(location.origin+location.pathname)}
+function salir(){try{localStorage.removeItem(TOK);localStorage.removeItem("netto_ya_entro");localStorage.removeItem("netto.burbuja");Object.keys(localStorage).filter(k=>/^netto\.charla\./.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem("netto.ctx")}catch(e){}location.replace(location.origin+location.pathname)}
 
 function caja(html,onSubmit,suave){
   let ov=document.querySelector(".lg");if(!ov){ov=document.createElement("div");ov.className="lg";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");document.body.appendChild(ov)}
@@ -2026,7 +2072,7 @@ async function pedirAlta(p){
   if(!r||!r.ok)return r&&r.error==="TOKEN_INVALIDO"?"Tu ingreso con Google venció. Tocá «Usar otro Gmail» y volvé a entrar.":"No se pudo enviar tu alta ("+((r&&r.error)||"error")+"). Probá de nuevo.";
   enAlta=true;estado(null);enRevision(p);return""}
 function enRevision(p){
-  const t=$("ttl");t.textContent="Alta en revisión";
+  const t=$("ttl");t.textContent="Alta en revisión";if(window.nettoAvisoAlta)window.nettoAvisoAlta();
   caja('<div class="stp">Alta en revisión</div><h3>¡Gracias'+(p&&p.dueno?", "+esc(p.dueno.split(" ")[0]):"")+'!</h3><p>Recibimos los datos de '+(p&&p.comercio?"<b>"+esc(p.comercio)+"</b>":"tu comercio")+'. Un socio de Netto prepara tu espacio y te avisa. Cuando esté listo, volvé a entrar con este mismo Gmail.</p><p style="font-size:13px">Cuando te demos de alta te llega un mail de bienvenida desde <b>nettopymes@gmail.com</b>. Si no lo ves en tu bandeja, buscalo en <b>Spam</b> o <b>Promociones</b> y marcalo como “No es spam”.</p>'
     +'<div class="acts"><button class="btn" type="submit">Ya me avisaron: volver a entrar</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
     async()=>{location.reload();return""});
@@ -2526,6 +2572,21 @@ function conApodos(t){let o=t;apodos().forEach(a=>{const rx=new RegExp("(^|[\\s,
 
 /* ---- Respuestas por intención ---- */
 const lista=(L,n,fx)=>L.slice(0,n).map(fx).join("\n")+(L.length>n?"\n…y "+(L.length-n)+" más.":"");
+/* «¿Cuándo vence el alquiler?», «¿cuánto pago de monotributo?»: si la pregunta nombra un pago, se contesta solo ese.
+   Devuelve null si no nombra ninguno (sigue la respuesta general). */
+const IMPUESTOS=[[/monotribut/,"monotributo"],[/\biva\b/,"IVA"],[/ganancia/,"Ganancias"],[/ingresos brutos|\biibb\b/,"Ingresos Brutos"],[/autonomo/,"autónomos"],[/bienes personales/,"Bienes Personales"],[/\bf ?931\b|cargas sociales/,"cargas sociales"]];
+function venNombrado(q,M,fmt,dmy,days){
+  const qn=N(q),ST=/^(vence|vencen|vencimiento|vencimientos|pago|pagos|pagar|pague|cuando|cuanto|cuanta|tengo|debo|este|esta|proximo|proxima|semana|mes|meses|dias|todavia|falta|cuota|cuotas|monto|hasta|tiene|tienen|algo|ahora|ellos|para|sale|cuesta)$/;
+  const pal=qn.split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!ST.test(w));
+  const imp=IMPUESTOS.find(([r])=>r.test(qn));
+  const L=M.ven.filter(v=>{const c=N((v.con||"")+" "+(v.org||""));return imp&&imp[0].test(c)||pal.some(w=>c.split(/[^a-z0-9]+/).some(x=>x.length>=4&&(x.startsWith(w.slice(0,5))||w.startsWith(x.slice(0,5)))))});
+  if(!L.length){if(!imp)return null;
+    return{txt:"No tenés cargado ningún pago de "+imp[1]+". Si me decís cuánto es y cuándo vence (por ejemplo «tengo que pagar el "+imp[1]+" el 20, 35 mil»), lo anoto y te aviso."+(/cuanto|cuanta/.test(qn)?" Si no sabés el monto, un socio de Netto te lo puede calcular.":""),sug:["¿Qué tengo que pagar este mes?"]}}
+  const pen=L.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15)),pag=L.filter(v=>v.est==="Pagado").sort((a,b)=>(b.d||0)-(a.d||0));
+  const cuando=v=>v.d?(days(v.d)<0?"venció el "+dmy(v.d):days(v.d)===0?"vence HOY":"vence el "+dmy(v.d)):"sin fecha";
+  if(!pen.length)return{txt:"No tenés pendiente "+(L[0].con||"ese pago")+"."+(pag[0]?" El último lo marcaste pagado"+(pag[0].d?" (vencía el "+dmy(pag[0].d)+")":"")+(pag[0].monto?" por "+fmt(pag[0].monto):"")+".":"")};
+  const v=pen[0];
+  return{txt:"«"+v.con+"» "+cuando(v)+(v.monto?" y es de "+fmt(v.monto):"")+(v.cuota?" (cuota "+v.cuota+")":"")+"."+(pen.length>1?"\nDespués:\n"+lista(pen.slice(1),4,x=>"• "+x.con+(x.monto?": "+fmt(x.monto):"")+" — "+cuando(x)):""),sug:["¿Qué tengo que pagar esta semana?"]}}
 function respIntent(id,q,o){
   o=o||{};const X=window.nettoDatos?window.nettoDatos():null,TB=window.nettoTablero,listo=X&&X.listo,M=listo?X.M:null,fmt=X?X.fmt:pesos,dmy=X?X.dmy:aDMY,days=X?X.days:(()=>0);
   const mod=k=>!TB||TB.mod(k),sinNum=TB&&TB.sinNumeros(),det=!!o.detalle,ent=o.ent||"",n=det?15:3;
@@ -2557,10 +2618,10 @@ function respIntent(id,q,o){
     if(!J.length)return{txt:"No encontré trabajos de "+ent+"."};
     if(!d.length)return{txt:ent+" no te debe nada. 👍"+(J.length?" Tiene "+J.length+(J.length===1?" trabajo":" trabajos")+" cargados.":"")};
     return{txt:ent+" te debe "+fmt(tot)+":\n"+lista(d,8,j=>"• Trabajo #"+j.nro+" ("+j.serv+"): "+fmt(j.saldo)+(j.cob?" (ya pagó "+fmt(j.cob)+")":""))+(d[0].wa?"\nPodés avisarle por WhatsApp desde Trabajos.":""),wa:d[0].wa?{n:d[0].wa.length===10?"549"+d[0].wa:d[0].wa,txt:"¡Hola! Te escribo de "+chatP.comercio+" por el saldo de "+fmt(tot)+"."}:null}}
-  case"debo":{if(!mod("pagos"))return noMod("obligaciones");const p=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));const tot=p.reduce((a,v)=>a+v.monto,0),venc=p.filter(v=>v.d&&days(v.d)<0);
+  case"debo":{if(!mod("pagos"))return noMod("obligaciones");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const p=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));const tot=p.reduce((a,v)=>a+v.monto,0),venc=p.filter(v=>v.d&&days(v.d)<0);
     if(!p.length)return{txt:"No tenés pagos pendientes cargados. 👍"};
     return{txt:"Tenés "+p.length+(p.length===1?" pago pendiente":" pagos pendientes")+(tot?" por "+fmt(tot):"")+(venc.length?", "+venc.length+(venc.length===1?" ya vencido":" ya vencidos"):"")+":\n"+lista(p,det?15:5,v=>"• "+v.con+(v.monto?": "+fmt(v.monto):"")+(v.d?" — "+(days(v.d)<0?"VENCIDO el "+dmy(v.d):days(v.d)===0?"vence HOY":"vence el "+dmy(v.d)):"")),sug:["¿Qué vence esta semana?"]}}
-  case"vence":{if(!mod("pagos"))return noMod("obligaciones");const H=hoy0();
+  case"vence":{if(!mod("pagos"))return noMod("obligaciones");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const H=hoy0();
     const enRango=P.dijo?(v=>enPer(v.d,P.f)):(v=>days(v.d)<=7);
     const p=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&enRango(v)).sort((a,b)=>a.d-b.d);const venc=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&v.d<H);
     const cuando=P.dijo?P.txt:"en los próximos 7 días";
@@ -3023,7 +3084,7 @@ function sacarQuien(t,lista){const q=N(t);
   const k=(lista||[]).filter(c=>c&&c.length>2&&q.includes(N(c))).sort((a,b)=>b.length-a.length)[0];if(k)return k;
   const rx=/\b(?:a|al|a la|para|de|del|me pag[oó]|me pagaron|le pagu[eé] a)\s+([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.&'-]*(?:\s+(?:[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.&'-]*|de|del|y))*)/g;let m;
   while((m=rx.exec(t))){const n=m[1].replace(/\s+(de|del|y)$/,"").trim();if(!NO_NOMBRE.has(N(n)))return n}
-  const m2=t.match(/^\s*([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)*)\s+me\s+(?:debe|paga|pag[oó]|va a pagar)/);
+  const m2=t.match(/^\s*([A-ZÁÉÍÓÚÑ][\wáéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+)*)\s+me\s+(?:debe|paga|pag[oó]|va a pagar|encarg[oó]|encargaron|pidi[oó]|pidieron)/);
   return m2&&!NO_NOMBRE.has(N(m2[1]))?m2[1]:""}
 function enLista(v,l,def){return l.includes(v)?v:(def!==undefined?def:l[l.length-1])}
 function catIngreso(q,L){return enLista(/\bsena\b|anticipo|adelanto/.test(q)?"Seña":/cobr|vend|venta|trabajo|factur|me pag/.test(q)?"Cobro de trabajo":"Otro ingreso",L.CAT_IN)}
@@ -3054,7 +3115,7 @@ function interpretar(t){
   const fut=/(vence|vencimiento|tengo que|hay que|debo|deuda|cuota|plan de pago|a pagar|pagar el|me paga|me va a pagar|me pagan|me debe|cobrar|para el|entrega|encarg|pedido|presupuest)/.test(q0);
   const {d,q}=sacarFecha(q0,fut);const imp=sacarMonto(q);const med=sacarMedio(q);
   // Trabajo nuevo
-  if(/(me encarg|encargaron|encargo|nuevo trabajo|trabajo nuevo|me pidi|pedido de|presupuest)/.test(q0)){
+  if(/(me encarg|encargaron|encargo|nuevo trabajo|trabajo nuevo|me pidi|pedido de|presupuest|(anot|carg|registr|agreg|sum)[a-z]*\s+(un |el |otro |este )?(trabajo|pedido)\b)/.test(q0)){
     const cant=(q.match(/\b(\d+(?:[.]\d{3})*)\s+(?!mil|k\b|lucas?|pesos|\$)[a-z]/)||[])[1];
     const pr=(q.match(/(?:por|a|\$|precio|cobro|cobrar)\s*\$?\s*(\d{1,3}(?:[.\s]\d{3})+|\d+)\s*(mil|k|lucas?)?/)||[]);
     let precio=pr[1]?parseFloat(pr[1].replace(/[.\s]/g,""))*(pr[2]?1000:1):imp;if(cant&&precio===Number(String(cant).replace(/\./g,"")))precio=null;

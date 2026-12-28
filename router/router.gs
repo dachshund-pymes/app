@@ -39,6 +39,11 @@
  *     Solo viaja la pregunta: la IA dice a qué intención se refiere y la app arma la respuesta con la planilla del cliente.
  *     Las preguntas iguales se responden de la memoria del script (6 horas) sin volver a pagar.
  *
+ * Versión 9: action "hoja" con op "leer_varias" + rangos: [...] (hasta 8) lee varias pestañas en UNA llamada
+ *   (la app pedía Trabajos, Caja, Vencimientos y Clientes por separado: 4 ejecuciones cada 2 minutos por usuario).
+ *   Devuelve resultados: [{ok, values} | {ok:false, error}] en el mismo orden; un rango sin permiso no frena a los demás.
+ *   Las apps viejas siguen usando op "leer" de a una.
+ *
  * Llamada desde la app (sin preflight CORS: usar text/plain):
  *   fetch(ROUTER_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
  *         body:JSON.stringify({action:"resolver",access_token:tok,cliente_id:"C001"})})
@@ -77,7 +82,7 @@ const CFG = {
   TAB_CHAT_GENERAL: "Chat general",
   FECHAS: { Trabajos: [2, 7], Caja: [1], Vencimientos: [4] } // columnas con formato dd/mm/aaaa
 };
-const VERSION = 8;
+const VERSION = 9;
 
 function doGet() {
   return out_({ ok: true, servicio: "netto-router", version: VERSION });
@@ -221,6 +226,12 @@ function burbujaCache_(quien, pedido) {
 function hoja_api_(quien, b) {
   const r = burbujaCache_(quien, String(b.cliente_id || "").trim().toUpperCase());
   if (!r.ok || r.status !== "ACTIVO") return { ok: false, error: r.error || r.status || "SIN_BURBUJA" };
+  if (String(b.op) === "leer_varias") {
+    const rs = (Array.isArray(b.rangos) ? b.rangos : []).slice(0, 8);
+    if (!rs.length) return { ok: false, error: "RANGO_INVALIDO" };
+    const ss = SpreadsheetApp.openById(r.burbuja.sheet_id);
+    return { ok: true, resultados: rs.map(x => leerRango_(r, ss, x)) };
+  }
   const m = String(b.rango || "").match(/^'?([^'!]+)'?!([A-Z]{1,3}\d*(?::[A-Z]{1,3}\d*)?)$/);
   if (!m) return { ok: false, error: "RANGO_INVALIDO" };
   const nombre = m[1].trim(), a1 = m[2];
@@ -258,6 +269,21 @@ function hoja_api_(quien, b) {
   } finally {
     lock.releaseLock();
   }
+}
+// Lee un rango para leer_varias, con los mismos controles que op "leer"
+function leerRango_(r, ss, rango) {
+  const m = String(rango || "").match(/^'?([^'!]+)'?!([A-Z]{1,3}\d*(?::[A-Z]{1,3}\d*)?)$/);
+  if (!m) return { ok: false, error: "RANGO_INVALIDO" };
+  const nombre = m[1].trim(), a1 = m[2];
+  if (CFG.HOJAS.indexOf(nombre) < 0) return { ok: false, error: "HOJA_NO_PERMITIDA" };
+  if (r.usuario.rol === "OPERADOR" && CFG.HOJAS_SOLO_DUENO.indexOf(nombre) >= 0 && r.burbuja.modulos.indexOf(CFG.HOJA_MODULO[nombre]) < 0) return { ok: false, error: "SIN_PERMISO" };
+  let h = ss.getSheetByName(nombre);
+  if (!h && CFG.HOJAS_SE_CREAN.indexOf(nombre) >= 0) h = hoja_(ss, nombre, CFG.PLANTILLA[nombre]);
+  if (!h) return { ok: false, error: "SIN_HOJA" };
+  let v = h.getRange(a1).getDisplayValues();
+  while (v.length && !v[v.length - 1].some(c => c !== "")) v.pop();
+  v = v.map(f => { let n = f.length; while (n && f[n - 1] === "") n--; return f.slice(0, n); });
+  return { ok: true, values: v };
 }
 // Cada celda: número o texto, sin fórmulas (=, +, @) y sin textos larguísimos
 function celda_(c) {

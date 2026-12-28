@@ -25,7 +25,7 @@ const MANUAL=[
 {t:"Alta en revisión",c:"alta en revision, en revision, cuando me habilitan, espacio se esta preparando, falta que un socio, sin burbuja, todavia no puedo usar",
  r:"Si ves «Alta en revisión» o «Tu espacio se está preparando», los socios de Netto todavía están armando tu espacio (tu planilla). No tenés que hacer nada: cuando esté listo te avisan, y volvés a entrar con el mismo Gmail tocando «Ya me avisaron: volver a entrar» o «Probar de nuevo»."},
 {t:"Sesión vencida o se cerró sola",c:"sesion vencida, se vencio, me saca, me deslogueo, dura una hora, volver a entrar, needs reauth, se cerro la sesion",
- r:"Por seguridad, el ingreso con Google dura 1 hora. Cuando vence, la app te pide «Entrar con Google» de nuevo: tocalo, elegí tu Gmail y seguís donde estabas. Si estabas guardando algo, volvé a tocar «Guardar»."},
+ r:"Por seguridad, el ingreso con Google dura 1 hora. Cuando volvés a abrir la app, entra sola de nuevo con tu Gmail. Si Google te pide elegir la cuenta, la app te muestra «Entrar con Google»: tocalo, elegí tu Gmail y seguís donde estabas. Si estabas guardando algo, volvé a tocar «Guardar»."},
 {t:"Cerrar sesión o cambiar de Gmail",c:"cerrar sesion, salir, desloguear, otro gmail, cambiar de cuenta, usar otro gmail, otra cuenta",
  r:"Para salir tocá «Cerrar sesión»: abrí el menú (☰, arriba a la izquierda) y está al final. Para entrar con otro Gmail, cerrá sesión y volvé a tocar «Entrar con Google» eligiendo la otra cuenta. En la pantalla de registro también está el botón «Usar otro Gmail»."},
 {t:"Qué es una burbuja",c:"burbuja, que es la burbuja, mi burbuja, entrando a tu burbuja, espacio",
@@ -90,7 +90,7 @@ const MANUAL=[
 
 /* --- Trabajos --- */
 {t:"Cargar un trabajo",c:"cargar trabajo, nuevo trabajo, pedido, encargo, orden, presupuesto, agregar trabajo, registrar pedido",
- r:"Para cargar un trabajo:\n1. Tocá Nuevo → «Trabajo» (o en Trabajos, «＋ Nuevo trabajo»).\n2. Poné el cliente (si es nuevo, se agrega solo a Clientes).\n3. Elegí el servicio, y completá descripción, cantidad y precio.\n4. Poné para cuándo lo prometiste y el estado (arranca en Presupuestado).\n5. Opcional: lo que gastaste en materiales y lo que pagaste a terceros.\n6. Tocá «Guardar».\nO contámelo acá: «me encargaron 500 tarjetas para Tanza por 40.000».",
+ r:"Para cargar un trabajo:\n1. Tocá Nuevo → «Trabajo» (o en Trabajos, «＋ Nuevo trabajo»).\n2. Poné el cliente (si es nuevo, se agrega solo a Clientes).\n3. Elegí el servicio (las opciones son las de tu rubro), y completá descripción, cantidad y precio.\n4. Poné para cuándo lo prometiste y el estado (arranca en Presupuestado).\n5. Opcional: lo que gastaste en materiales y lo que pagaste a terceros.\n6. Tocá «Guardar».\nO contámelo acá: «me encargaron 500 tarjetas para Tanza por 40.000».",
  s:["¿Cómo cambio el estado de un trabajo?","¿Cómo cobro un trabajo?"]},
 {t:"Estados de un trabajo",c:"estado, estados, cambiar estado, presupuestado, en produccion, en maquina, listo para retirar, entregado, empezar, pasar de estado",
  r:"Un trabajo pasa por: Presupuestado → En producción → Listo para retirar → Entregado.\nPara avanzarlo, en Trabajos tocá el trabajo y después «Empezar», «Está listo» o «Entregado». Los presupuestos no cuentan como venta hasta que pasan a En producción."},
@@ -153,7 +153,7 @@ const MANUAL=[
 {t:"Quitar acceso a un operador",c:"quitar acceso, sacar operador, borrar operador, eliminar empleado, dar de baja operador",
  r:"Tocá el nombre de tu comercio → «Ver y agregar operadores», buscá a la persona y tocá «Quitar acceso» (y de nuevo para confirmar). Deja de poder entrar al instante. Si después querés, tocá «Volver a darle acceso»."},
 {t:"No veo los números",c:"no veo los numeros, no veo saldos, no tengo permiso, montos ocultos, sin permiso, no me muestra la plata",
- r:"Si entrás como operador, el dueño decide si ves los montos y saldos. Pedile que te tilde «Ver montos y saldos» en Operadores."},
+ r:"Si entrás como operador, el dueño decide si ves los montos y saldos. Sin ese permiso no ves el Tablero ni los montos de Inicio, y en Nuevo solo aparece lo que podés cargar (Movimientos y Obligaciones, si el dueño te los prendió). Pedile que te tilde «Ver montos y saldos» en Operadores."},
 
 /* --- El chat --- */
 {t:"Anotar cosas desde el chat",c:"anotar desde el chat, cargar por chat, contarte, registrar por chat, decirte",
