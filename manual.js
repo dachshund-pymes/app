@@ -120,7 +120,7 @@ const MANUAL=[
 {t:"Cheques y echeqs emitidos",c:"cheque, echeq, cheque diferido, cheque emitido, di un cheque, cheque a cobrar, cheques por vencer",
  r:"Para los cheques o Echeqs que diste y todavía no se cobraron:\n1. Nuevo → «Pago a vencer».\n2. En «¿Qué es?» elegí «Echeq» o «Cheque».\n3. Poné número, banco, a quién se lo diste, la fecha de cobro y el monto.\n4. Tocá «Guardar».\nCuando se cobre, marcalo «Ya lo pagué» y anotá la salida de plata."},
 {t:"Marcar un pago como pagado",c:"ya lo pague, marcar pagado, pagado, pague el impuesto, saldar, cancelar deuda, registrar pago de impuesto",
- r:"En Obligaciones (o Inicio) tocá el pago y después «Ya lo pagué». Se abre la carga de la salida de plata: revisá el importe y tocá «Guardar». Recién ahí queda pagado (si cancelás, no cambia nada). Si era un pago fijo de todos los meses, se agenda solo el próximo.\nO decímelo acá: «ya pagué el IVA»."},
+ r:"En Obligaciones (o Inicio) tocá el pago y después «Ya lo pagué». Se abre la carga de la salida de plata: revisá el importe y tocá «Guardar». Recién ahí queda pagado (si cancelás, no cambia nada). Si era un pago fijo de todos los meses, se agenda solo el próximo.\nO decímelo acá: «ya pagué el IVA». Si pagaste una parte («le pagué 50 mil a la distribuidora»), te pregunto si seguís debiendo la diferencia y te la dejo anotada."},
 {t:"Editar una obligación",c:"editar obligacion, cambiar vencimiento, modificar pago, corregir impuesto, cambiar monto",
  r:"En Obligaciones tocá el pago y después «Editar». Cambiá lo que necesites y tocá «Guardar». Ojo: al editar un pago fijo se cambia solo ese mes; no se crean ni se borran los otros."},
 {t:"Estados de las obligaciones",c:"vencido, vence pronto, en termino, colores de los pagos, semaforo",
@@ -157,7 +157,7 @@ const MANUAL=[
 
 /* --- El chat --- */
 {t:"Anotar cosas desde el chat",c:"anotar desde el chat, cargar por chat, contarte, registrar por chat, decirte",
- r:"Contame lo que pasó con tus palabras y te muestro una tarjeta para que confirmes antes de guardar. Por ejemplo:\n• «Vendí hoy 150.000 a Tanza por transferencia»\n• «Pagué 30 mil de luz»\n• «El 20/12 vence el IVA, 80.000»\n• «Ya pagué el IVA»\n• «Juan me paga 50.000 el viernes»\n• «Nuevo cliente: Tanza»"},
+ r:"Contame lo que pasó con tus palabras y te muestro una tarjeta para que confirmes antes de guardar. Por ejemplo:\n• «Vendí hoy 150.000 a Tanza por transferencia»\n• «Pagué 30 mil de luz»\n• «El 20/12 vence el IVA, 80.000»\n• «Ya pagué el IVA»\n• «Juan me paga 50.000 el viernes»\n• «Ana me pidió 10 cajas de agua por 50 mil para el viernes»\n• «Todos los meses pago 25 mil de internet el día 5»\n• «Nuevo cliente: Tanza»\nSi falta el importe, te lo pido. Revisá siempre la tarjeta: podés cambiar cualquier dato antes de guardar."},
 {t:"Enseñarle al chat con un Excel",c:"enseñarle, enseñar, entrenar, subir excel, lista de precios, precios, cargar precios, adjuntar, clip, que aprenda",
  r:"Podés enseñarme con un Excel o CSV:\n1. Armá una planilla con títulos en la primera fila. Puede ser una lista (Producto | Precio | Demora) o el modelo Tema | Palabras clave | Respuesta.\n2. En el chat tocá el clip 📎 y elegí el archivo.\n3. Te muestro qué voy a aprender y tocás «Sí, aprendelos».\nDesde ahí te contesto con esos datos."},
 {t:"Memoria del chat",c:"memoria, que aprendiste, que sabes de mi, olvidate, acordate, borrar lo que aprendiste, enseñarte una palabra, cuando digo, apodo, me entendiste mal, eso no",
@@ -170,6 +170,8 @@ const MANUAL=[
  r:"Si no te entiendo bien, te ofrezco las opciones más cercanas para que elijas, y me acuerdo de tu elección. Si igual no sé, le paso tu pregunta a los socios de Netto (contadores) y te la responden; esa respuesta queda guardada y la próxima vez te la doy yo. También podés tocar «Consultar a un socio» después de una pregunta. Si querés hablar con ellos directamente, escribí al WhatsApp de Netto o a nettopymes@gmail.com."},
 {t:"Charlar con el chat",c:"charlar con el chat, como te hablo, dos preguntas juntas, varias preguntas juntas, usa el chat, uso el chat, usar el chat, funciona el chat, sirve el chat, que es el chat, hablar con el chat",
  r:"Hablame como le hablarías a una persona:\n• Podés hacerme dos preguntas juntas: «¿cuánto me deben y qué vence esta semana?».\n• Si te ofrezco algo, alcanza con «sí» o «no».\n• Te digo la fecha y la hora, y al abrir te cuento lo importante del día.\nSi una respuesta no era lo que buscabas, decime «no, eso no».",s:["¿Qué tengo para hoy?","¿Qué podés hacer?"]},
+{t:"Preguntas del día a día en el chat",c:"preguntas del dia a dia, preguntas de todos los dias, que le puedo preguntar al chat, ejemplos de preguntas",
+ r:"Preguntame como te salga y te contesto con lo que está cargado:\n• Clientes: «¿Ana me pagó?», «¿el pedido del bar ya está?», «¿le puedo fiar a Marta?». Alcanza con una parte del nombre si es de un solo cliente.\n• Pagos: «¿ya pagué el monotributo?», «¿qué pago primero?», «¿cuánto es la luz?».\n• Plata: «¿puedo sacar 50 mil?», «¿llego a fin de mes?», «¿cuánto hay en Mercado Pago?», «¿por qué estoy en rojo?».\n• Ventas: «¿cuánto hicimos ayer?», «¿estamos mejor que en noviembre?», «¿qué día vendí más?».\n• Olvidos: «¿se me pasó algo?».\nTe muestro la cuenta; la decisión es tuya.",s:["¿Se me pasó algo?","¿Qué pago primero?"]},
 {t:"Hacer cuentas en el chat",c:"calculadora, hacer cuentas, calcular porcentajes, cuentas en el chat",
  r:"Te hago cuentas rápidas:\n• «el IVA de 100 mil» o «sacale el IVA a 121.000»\n• «el 15% de 200 mil»\n• «aumentale 10% a 5000» o «descontale 15% a 8000»\n• «cuánto es 1500 x 3 + 200»\nPara IVA del 10,5% decilo en la frase: «el IVA al 10,5 de 50 mil»."},
 {t:"Consejos y dudas generales en el chat",c:"consejos del chat, dudas generales, preguntas generales, preguntarte como a un asesor",
@@ -210,7 +212,7 @@ function buscar(t){
      Si no es directa, el chat la usa solo si nada más sirvió y el puntaje es alto (fuerte). */
   const intencion=INTENCION.test(q)&&!NUMEROS.test(q);
   return{txt:mejor.r,sug:mejor.s,tema:mejor.t,pts,directa:intencion&&pts>=4,fuerte:pts>=5}}
-const API={MANUAL,buscar,version:"2026-12-21"};
+const API={MANUAL,buscar,version:"2026-12-28"};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;
 if(raiz)raiz.nettoManual=API;
 })(typeof window!=="undefined"?window:null);
