@@ -532,13 +532,15 @@ let BUR=null,resolverP;
 window.nettoBurbujaP=new Promise(r=>resolverP=r);
 async function router(body){const r=await fetch(ROUTER,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});if(!r.ok)throw{code:"router_http"};return r.json()}
 window.nettoRouter=router;
+/* El perfil avisa acá cuando se mandó el alta, para que el cartel de arriba no siga pidiendo «Finalizar registro» */
+window.nettoAvisoAlta=()=>{ERR.x="Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.";const h=$("hh");if(h)h.textContent="Sin burbuja todavía";render()};
 function modOn(k){if(!BUR)return true;const m=BUR.burbuja.modulos||[];
   /* El Tablero junta lo de Plata, Trabajos y Pagos: aparece si la burbuja tiene al menos uno de esos módulos */
   if(k==="tablero")return!sinNumeros()&&["plata","trabajos","pagos"].some(x=>m.includes(x));
   /* Mensajes = respuestas de los socios a lo que el chat no supo responder: va con el chat */
   if(k==="mensajes")return m.includes("chat")||m.includes("agente");return m.includes(k)||(k==="chat"&&m.includes("agente"))}
 function alias(k,def){const a=BUR&&BUR.burbuja.alias;return a&&a[k]?String(a[k]):def}
-function nomPlanilla(){return BUR?"la planilla de "+BUR.burbuja.comercio:"la planilla Control Imprenta"}
+function nomPlanilla(){return BUR?"la planilla de "+BUR.burbuja.comercio:"tu planilla"}
 /* Decoración: burbujas que suben (solo CSS; se apagan con "reducir movimiento") */
 function burbujasFx(el,n){if(!el||el.childElementCount)return;for(let i=0;i<n;i++){const b=document.createElement("i");const w=10+Math.round(Math.random()*34);
   b.style.cssText="--l:"+Math.round(Math.random()*96)+"%;--w:"+w+"px;--t:"+(9+Math.random()*9).toFixed(1)+"s;--d:-"+(Math.random()*16).toFixed(1)+"s;--x:"+Math.round(Math.random()*40-20)+"px";el.appendChild(b)}}
@@ -2030,7 +2032,7 @@ async function pedirAlta(p){
   if(!r||!r.ok)return r&&r.error==="TOKEN_INVALIDO"?"Tu ingreso con Google venció. Tocá «Usar otro Gmail» y volvé a entrar.":"No se pudo enviar tu alta ("+((r&&r.error)||"error")+"). Probá de nuevo.";
   enAlta=true;estado(null);enRevision(p);return""}
 function enRevision(p){
-  const t=$("ttl");t.textContent="Alta en revisión";
+  const t=$("ttl");t.textContent="Alta en revisión";if(window.nettoAvisoAlta)window.nettoAvisoAlta();
   caja('<div class="stp">Alta en revisión</div><h3>¡Gracias'+(p&&p.dueno?", "+esc(p.dueno.split(" ")[0]):"")+'!</h3><p>Recibimos los datos de '+(p&&p.comercio?"<b>"+esc(p.comercio)+"</b>":"tu comercio")+'. Un socio de Netto prepara tu espacio y te avisa. Cuando esté listo, volvé a entrar con este mismo Gmail.</p><p style="font-size:13px">Cuando te demos de alta te llega un mail de bienvenida desde <b>nettopymes@gmail.com</b>. Si no lo ves en tu bandeja, buscalo en <b>Spam</b> o <b>Promociones</b> y marcalo como “No es spam”.</p>'
     +'<div class="acts"><button class="btn" type="submit">Ya me avisaron: volver a entrar</button><button class="btn sec" type="button" id="lgOut">Usar otro Gmail</button></div>',
     async()=>{location.reload();return""});
