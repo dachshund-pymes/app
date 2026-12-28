@@ -90,7 +90,7 @@ const MANUAL=[
 
 /* --- Trabajos --- */
 {t:"Cargar un trabajo",c:"cargar trabajo, nuevo trabajo, pedido, encargo, orden, presupuesto, agregar trabajo, registrar pedido",
- r:"Para cargar un trabajo:\n1. Tocá Nuevo → «Trabajo» (o en Trabajos, «＋ Nuevo trabajo»).\n2. Poné el cliente (si es nuevo, se agrega solo a Clientes).\n3. Elegí el servicio, y completá descripción, cantidad y precio.\n4. Poné para cuándo lo prometiste y el estado (arranca en Presupuestado).\n5. Opcional: lo que gastaste en materiales y lo que pagaste a terceros.\n6. Tocá «Guardar».\nO contámelo acá: «me encargaron 500 tarjetas para Tanza por 40.000».",
+ r:"Para cargar un trabajo:\n1. Tocá Nuevo → «Trabajo» (o en Trabajos, «＋ Nuevo trabajo»).\n2. Poné el cliente (si es nuevo, se agrega solo a Clientes).\n3. Elegí el servicio (las opciones son las de tu rubro), y completá descripción, cantidad y precio.\n4. Poné para cuándo lo prometiste y el estado (arranca en Presupuestado).\n5. Opcional: lo que gastaste en materiales y lo que pagaste a terceros.\n6. Tocá «Guardar».\nO contámelo acá: «me encargaron 500 tarjetas para Tanza por 40.000».",
  s:["¿Cómo cambio el estado de un trabajo?","¿Cómo cobro un trabajo?"]},
 {t:"Estados de un trabajo",c:"estado, estados, cambiar estado, presupuestado, en produccion, en maquina, listo para retirar, entregado, empezar, pasar de estado",
  r:"Un trabajo pasa por: Presupuestado → En producción → Listo para retirar → Entregado.\nPara avanzarlo, en Trabajos tocá el trabajo y después «Empezar», «Está listo» o «Entregado». Los presupuestos no cuentan como venta hasta que pasan a En producción."},
