@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-29.5">
+<meta name="netto-version" content="2026-12-29.7">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -261,6 +261,7 @@ body.reg .logo{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 6px 20px rgba(0,0,0,
 .nc-card .ok{background:var(--vi);color:#fff}.nc-card .no{background:var(--card);color:var(--vit)}
 .nc-card.hecho{opacity:.7;border-color:var(--line)}
 .nc-sug{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:var(--bg)}
+.nc-sug.guia{max-height:38dvh;overflow-y:auto;padding-bottom:4px}
 .nc-sug button{border:1px solid var(--vi);color:var(--vit);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer}
 .nc-in{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--card)}
 .nc-in input{flex:1;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
@@ -285,6 +286,7 @@ body.reg .nc-btn,body.reg .nc-win{display:none}
   .nc-hd button{width:40px;height:40px;font-size:24px}
   .nc-m{max-width:88%;font-size:15px}
   .nc-sug{overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;scrollbar-width:none}.nc-sug::-webkit-scrollbar{display:none}.nc-sug button{flex:none;padding:7px 12px}
+  .nc-sug.guia{flex-wrap:wrap;overflow-x:hidden}.nc-sug.guia button{min-height:40px;max-width:100%;text-align:left}
   .nc-in{padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
   .nc-in input{font-size:16px;min-height:46px}.nc-in button{width:46px;height:46px}
   .nc-pie{display:none}
@@ -2553,7 +2555,9 @@ function abrir(si){
   if(si){if(!$("ncMsgs").children.length)abrirCharla();if(!cel)$("ncTxt").focus();cargarBase();memCargar()}else{if(typeof pararDictado==="function")pararDictado();if(typeof cerrarAvisoDictado==="function")cerrarAvisoDictado();$("ncBtn").focus()}}
 function burbuja(txt,quien,extra){const m=document.createElement("div");m.className="nc-m "+quien+(extra?" "+extra:"");m.textContent=txt;const c=$("ncMsgs");c.appendChild(m);c.scrollTop=c.scrollHeight;return m}
 function sugerir(l){botones(l.map(x=>[x,()=>preguntar(x)]))}
-function botones(L){const s=$("ncSug");s.innerHTML=L.map(x=>'<button type="button">'+esc(x[0])+'</button>').join("");s.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{s.innerHTML="";L[i][1]()})}
+function botones(L,guia){const s=$("ncSug");s.classList.toggle("guia",!!guia);s.scrollTop=0;s.innerHTML=L.map(x=>'<button type="button">'+esc(x[0])+'</button>').join("");s.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{s.innerHTML="";L[i][1]()})
+  /* Los botones de la guía ocupan varias líneas: que no tapen la respuesta */
+  if(guia){const c=$("ncMsgs");c.scrollTop=c.scrollHeight}}
 /* Efecto de tipeo: el texto aparece de a poco, como si lo escribiera. Se saltea con «reducir movimiento» y en las pruebas. */
 const sinTipeo=()=>window.__sinTipeo||/jsdom/i.test(navigator.userAgent||"")||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
 function decir(txt,extra){const m=burbuja(txt,"a",extra);charlaGuardar("a",txt);
@@ -2563,19 +2567,37 @@ function decir(txt,extra){const m=burbuja(txt,"a",extra);charlaGuardar("a",txt);
 const momento=()=>{const h=new Date().getHours();return h>=5&&h<13?"¡Buen día":h>=13&&h<20?"¡Buenas tardes":"¡Buenas noches"};
 function saludo(){
   const nom=nombre1(),dia=lineaDelDia();
-  burbuja(momento()+(nom?", "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+"."+(dia?" "+dia+" ¿Querés que lo veamos?":" ¿En qué te ayudo?"),"a");
-  if(dia){MEM.oferta="¿Qué tengo para hoy?";sugerir(["¿Qué tengo para hoy?","¿Cómo vengo este mes?"])}}
+  burbuja(momento()+(nom?", "+nom:"")+"! Soy Netto, el asesor de "+chatP.comercio+"."+(dia?" "+dia:"")+" ¿En qué puedo ayudarte?","a");
+  if(dia){MEM.oferta="¿Qué tengo para hoy?";sugerir(["¿Qué tengo para hoy?","¿Cómo vengo este mes?",GUIA])}else sugerir([GUIA])}
 /* Al abrir: si hay charla de los últimos 7 días en este teléfono, se muestra; si no, el saludo */
 function abrirCharla(){const h=charlaLeer();if(!h.length){saludo();return}
   h.forEach(x=>burbuja(x.t,x.q==="u"?"u":"a","viejo"));
   const s=document.createElement("div");s.className="nc-sep";s.textContent="Hoy";$("ncMsgs").appendChild(s);
-  const nom=nombre1(),dia=lineaDelDia();burbuja("¡Hola de nuevo"+(nom?", "+nom:"")+"!"+(dia?" "+dia:" ¿Seguimos?"),"a");if(dia){MEM.oferta="¿Qué tengo para hoy?";sugerir(["¿Qué tengo para hoy?"])}}
+  const nom=nombre1(),dia=lineaDelDia();burbuja("¡Hola de nuevo"+(nom?", "+nom:"")+"!"+(dia?" "+dia:"")+" ¿En qué puedo ayudarte?","a");if(dia){MEM.oferta="¿Qué tengo para hoy?";sugerir(["¿Qué tengo para hoy?",GUIA])}else sugerir([GUIA])}
 /* Manual de uso (manual.js, archivo de la propia app): se carga la primera vez que se pregunta algo */
 let MAN=null;
 function cargarManual(){if(window.nettoManual)return Promise.resolve(window.nettoManual);if(MAN)return MAN;
   MAN=new Promise(ok=>{const sc=document.createElement("script");sc.src="manual.js?v="+encodeURIComponent(window.NETTO_VER||"");sc.onload=()=>ok(window.nettoManual||null);sc.onerror=()=>{MAN=null;ok(null)};document.head.appendChild(sc);
     /* Si la red tarda, el chat no se queda esperando: contesta sin el manual y lo usa cuando llegue */
     setTimeout(()=>{if(!window.nettoManual){MAN=null;ok(null)}},4000)});return MAN}
+/* ---- Guía de la app: el chat explica cada función, eligiendo la sección y después el tema ----
+   Los textos son los del manual (manual.js); acá no se escribe ninguno. Se ofrecen solo las secciones prendidas del comercio, con sus nombres. */
+const GUIA="¿Cómo se usa la app?";
+const RX_GUIA=/^(?:(?:hola|che|netto|buenas) )*(?:ayuda|ayudame|necesito ayuda|manual|el manual|ver el manual|guia|guia de uso|tutorial|temas de ayuda|todos los temas|indice|instrucciones|(?:me )?(?:explicame|explicas|ensename|mostrame) (?:a usar |como (?:se usa|usar|uso|funciona) )?(?:la app|netto|las funciones|cada funcion|todas las funciones|cada seccion)(?: de la app)?|como (?:se usa|uso|usar|se maneja|manejo|funciona) (?:la app|la aplicacion|netto|esto|cada funcion|cada seccion)(?: de la app)?|(?:que hace|como funciona|para que sirve) cada funcion(?: de la app)?|(?:cuales son|que) (?:las )?funciones(?: tiene)?(?: de)?(?: la app)?)$/;
+function guiaGrupos(){const MN=window.nettoManual,TB=window.nettoTablero;if(!MN||!MN.GRUPOS)return[];
+  return MN.GRUPOS.filter(g=>!g.mod||!TB||TB.mod(g.mod)).map(g=>{const a=g.ir&&document.querySelector('.nav a[data-v="'+g.ir+'"]');return Object.assign({},g,{nom:a&&a.textContent.trim()||g.t,temas:MN.MANUAL.filter(e=>e.g===g.id)})}).filter(g=>g.temas.length)}
+/* Tocar un botón de la guía queda en la charla como si lo hubiera escrito */
+function guiaIr(txt,f){burbuja(txt,"u");charlaGuardar("u",txt);pintar(f())}
+const guiaOtra=()=>["‹ Otra sección",()=>guiaIr("Otra sección",guiaInicio)];
+function guiaInicio(){const G=guiaGrupos();if(!G.length)return null;
+  return{txt:"Te explico cómo se usa cada función. Tocá la parte que querés ver, o preguntame directo: «¿cómo cargo un gasto?».",esGuia:true,acciones:G.map(g=>[g.nom,()=>guiaIr(g.nom,()=>guiaSeccion(g))])}}
+function guiaSeccion(g){if(g.temas.length===1)return guiaTema(g,g.temas[0]);
+  return{txt:g.nom+": "+g.d.charAt(0).toLowerCase()+g.d.slice(1)+". ¿Qué querés saber?",esGuia:true,acciones:g.temas.map(e=>[e.t,()=>guiaIr(e.t,()=>guiaTema(g,e))]).concat([guiaOtra()])}}
+function guiaTema(g,e){const i=g.temas.indexOf(e),sig=g.temas[i+1],L=[];
+  if(sig)L.push(["Sigue: "+sig.t,()=>guiaIr(sig.t,()=>guiaTema(g,sig))]);
+  if(g.temas.length>1)L.push(["Más sobre "+g.nom,()=>guiaIr("Más sobre "+g.nom,()=>guiaSeccion(g))]);
+  if(g.ir)L.push(["Ir a "+g.nom,()=>{abrir(false);location.hash=g.ir}]);
+  return{txt:e.r,esGuia:true,acciones:L.concat([guiaOtra()])}}
 async function cargarBase(){if(baseLeida||!window.nettoHoja)return;baseLeida=true;try{base=await window.nettoHoja.leer("Agente!A1:E300")}catch(e){base=null}}
 async function preguntar(t,opc){
   opc=opc||{};burbuja(t,"u");charlaGuardar("u",t);$("ncSug").innerHTML="";const esp=burbuja("Escribiendo…","a","esc");
@@ -2600,7 +2622,7 @@ function pintar(r){
       if(ok===true)decir("Anotado: la próxima vez que me digas «"+r.frase+"» ya sé que es eso.","nota")}]);
     L.push(["Ninguna de estas",async()=>{burbuja("Ninguna de estas","u");charlaGuardar("u","Ninguna de estas");pintar(await aLosSocios(r.frase))}]);botones(L);return}
   if(r.cardDespues){r.cardDespues.fraseOrig=r.cardDespues.fraseOrig||"";const X=window.nettoDatos&&window.nettoDatos();aprenderDeLoAnotado(r.cardDespues,X&&X.listo?X.M:null);tarjeta(r.cardDespues);return}
-  if(r.acciones){botones(r.acciones);return}
+  if(r.acciones){botones(r.acciones,r.esGuia);return}
   if(r.borrar){botones([["Sí, borralo",async()=>{let mal=0;for(const x of r.borrar){try{await memBorrar(x)}catch(e){mal++}}decir(mal?"Lo borré de este teléfono, pero no pude borrarlo de tu planilla. Probá de nuevo con conexión.":"Listo, lo olvidé.")}],["No",()=>decir("Dale, no borro nada.")]]);return}
   const L=[];
   if(r.excel&&window.nettoTablero)L.push(["Descargar Excel",()=>window.nettoTablero.excel(r.excel)]);
@@ -2608,6 +2630,7 @@ function pintar(r){
   if(r.wa&&/^\d{10,15}$/.test(r.wa.n))L.push(["Abrir WhatsApp",()=>window.open("https://wa.me/"+r.wa.n+(r.wa.txt?"?text="+encodeURIComponent(r.wa.txt):""),"_blank","noopener")]);
   if(r.permisoCal)L.push(["Dar permiso a Google Calendar",()=>window.nettoRegistrar.pedirCalendario()]);
   (r.sug||[]).forEach(x=>{if(L.length<4)L.push([x,()=>preguntar(x)])});
+  const gm=r.guia&&guiaGrupos().find(g=>g.id===r.guia);if(gm)L.push(["Más sobre "+gm.nom,()=>guiaIr("Más sobre "+gm.nom,()=>guiaSeccion(gm))]);
   /* Si respondió por parecido, por la charla o por la IA, se puede corregir con un toque */
   if(["parecido","charla","ia"].includes(r.via)&&L.length<4)L.push(["No era eso",()=>preguntar("no era eso")]);
   if(L.length)botones(L)}
@@ -2923,7 +2946,7 @@ function respIntent(id,q,o){
   case"gracias":return{txt:["¡De nada! Acá estoy cuando me necesites.","¡Un gusto! Cualquier cosa, escribime.","¡De nada! 🙌"][Math.floor(Math.random()*3)]};
   case"chau":return{txt:"¡Chau! Cuando quieras seguimos."};
   case"quien":return{txt:"Soy Netto, el asistente de "+(chatP?chatP.comercio:"tu comercio")+". Leo tu planilla para responderte con tus números reales y anoto lo que me contás (siempre con tu confirmación). No soy una persona: lo que no sé se lo paso a un socio de Netto."};
-  case"ayuda":return{txt:"Te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «la semana pasada», «del 1/11 al 15/11»), comparado con el anterior\n• Cuánto tenés en caja, en qué gastaste y cuánto en algo puntual («¿cuánto gasté en luz?»)\n• Cuánto te deben, quiénes y cuánto te debe cada cliente\n• Qué vence y qué entregás pronto («¿qué vence la semana que viene?»), y qué tenés para hoy\n• Tus mejores clientes, qué vendés más y el Excel del período\n• Cómo usar cualquier parte de la app («¿cómo cargo un pago a vencer?», «¿cómo instalo la app?»). Escribí «manual» y te muestro todos los temas\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí 50 lucas a Tanza por transferencia» → ingreso\n• «Pagué treinta mil de luz» → gasto\n• «A fin de mes vence el alquiler, 200 mil» → pago a vencer, y lo agendo\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga en 10 días 30 mil» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n\nAprendo de vos: si te entiendo mal, decime «no, eso no» y elegís lo correcto. También podés decirme «cuando digo la calle quiero decir lo que me deben» o «a Juan le digo el Gallego».",sug:["¿Para qué sirve cada sección?","¿Qué tengo para hoy?","¿Qué aprendiste?"]};
+  case"ayuda":return{txt:"Te puedo decir:\n• Cómo te fue en cualquier período («¿cómo me fue en noviembre?», «la semana pasada», «del 1/11 al 15/11»), comparado con el anterior\n• Cuánto tenés en caja, en qué gastaste y cuánto en algo puntual («¿cuánto gasté en luz?»)\n• Cuánto te deben, quiénes y cuánto te debe cada cliente\n• Qué vence y qué entregás pronto («¿qué vence la semana que viene?»), y qué tenés para hoy\n• Tus mejores clientes, qué vendés más y el Excel del período\n• Cómo usar cualquier parte de la app («¿cómo cargo un pago a vencer?», «¿cómo instalo la app?»). Escribí «ayuda» y te explico cada función, sección por sección\n\nY anoto lo que me cuentes (vos confirmás antes de guardar):\n• «Vendí 50 lucas a Tanza por transferencia» → ingreso\n• «Pagué treinta mil de luz» → gasto\n• «A fin de mes vence el alquiler, 200 mil» → pago a vencer, y lo agendo\n• «Ya pagué el IVA» → lo marco pagado\n• «Juan me paga en 10 días 30 mil» → recordatorio de cobro\n• «Me encargaron 500 tarjetas para Tanza por 40.000» → trabajo nuevo\n\nAprendo de vos: si te entiendo mal, decime «no, eso no» y elegís lo correcto. También podés decirme «cuando digo la calle quiero decir lo que me deben» o «a Juan le digo el Gallego».",sug:[GUIA,"¿Qué tengo para hoy?","¿Qué aprendiste?"]};
   case"ensenar":return{txt:"Aprendo de tres formas, y solo para tu comercio:\n• Si te entiendo mal, decime «no, eso no» y elegí lo que querías.\n• Si no estoy seguro, te pregunto «¿quisiste decir…?» y me acuerdo de tu respuesta.\n• Me lo podés decir directo: «cuando digo la calle quiero decir lo que me deben», «a Juan Pérez le digo el Gallego» o «acordate que los martes cerramos».\nTambién me acuerdo de lo que venimos hablando: después de «¿cuánto vendí este mes?» podés preguntar «¿y el mes pasado?».\nPara ver o borrar lo que aprendí: «¿qué aprendiste?».",sug:["¿Qué aprendiste?"]};
   case"funciones":return respFunciones(q);
   case"perfil":return{txt:"Tu perfil:\n• Comercio: "+chatP.comercio+"\n• Dueño: "+chatP.dueno+"\n• Gmail: "+chatP.mail+"\n• Teléfono: "+(chatP.telefono||"—")+(chatP.telefonoValidado?"":" (sin validar)")+"\nEl comercio y el dueño los cambiás tocando el nombre arriba; el Gmail y el teléfono, con «Solicitar edición»."};
@@ -3024,7 +3047,7 @@ function respFunciones(q){
   if(una.length===1&&!/\b(cada|todas?|funciones|secciones|app|aplicacion)\b/.test(q))return{txt:"«"+una[0][2]+"»: "+una[0][3],sug:["¿Para qué sirve cada sección?"]};
   if(/\binstal/.test(q))return{txt:"Para tenerla como app: tocá «Instalar app» arriba. En iPhone, desde Safari: botón Compartir › «Agregar a inicio». Se abre como una app y se pone al día sola."};
   if(/\bactualizar saldos\b/.test(q))return{txt:"«Actualizar saldos» vuelve a leer tu planilla para que veas lo último que se cargó (por ejemplo, si cargaste algo desde otro teléfono)."};
-  return{txt:"Así se usa cada parte de la app:\n"+S.map(x=>"• "+x[2]+": "+x[3]).join("\n")+"\n\nArriba, tu nombre abre «Tu perfil» (tus datos, operadores y apariencia) y «Actualizar saldos» vuelve a leer la planilla.",sug:["¿Qué podés hacer?","¿Qué tengo para hoy?"]}}
+  return{txt:"Así se usa cada parte de la app:\n"+S.map(x=>"• "+x[2]+": "+x[3]).join("\n")+"\n\nArriba, tu nombre abre «Tu perfil» (tus datos, operadores y apariencia) y «Actualizar saldos» vuelve a leer la planilla.",sug:[GUIA,"¿Qué podés hacer?","¿Qué tengo para hoy?"]}}
 
 /* ---- IA paga de respaldo: solo si los socios la activan en el Router (con tope por mes para cada burbuja) ----
    Solo viaja la pregunta: la IA dice a qué intención se refiere y la respuesta la arma la app con tus números.
@@ -3596,6 +3619,8 @@ async function responder(t,opc){
   // 1) Órdenes para la memoria y correcciones
   if(!opc.forzar&&/^(borra|borrar|borrame|elimina|eliminar|deshace|deshacer|anula)\b.*\b(movimiento|gasto|ingreso|pago|venta|lo que cargue|lo ultimo que (cargue|anote))\b/.test(qc)){const e=masDia(t,q,qc,"",ctxPrev);if(e&&e.txt)return e}
   if(!opc.forzar&&C){const mt=C.meta(q);if(mt)return await responderMeta(mt,t,P,ctxPrev)}
+  // 1a-0) «¿Cómo se usa la app?», «ayuda», «manual»: la guía, por sección y tema
+  if(!opc.forzar&&RX_GUIA.test(qc)){await cargarManual();const g=guiaInicio();if(g)return g}
   // 1a) «Consultar a un socio» después de una pregunta: se le pasa esa pregunta, no el botón
   if(!opc.forzar&&/^(consultar a un socio|consultalo con un socio|que lo vea un socio|pasale (esto |eso )?a un socio|preguntale a (un socio|los socios)|quiero hablar con un socio)$/.test(q)){const pv=MEM.previa&&!/socio/.test(N(MEM.previa))?MEM.previa:"";
     if(pv)return await aLosSocios(pv,true);return{txt:"Dale. ¿Qué le querés consultar? Escribímelo y se lo paso a un socio de Netto."}}
@@ -3623,7 +3648,7 @@ async function responder(t,opc){
   /* El manual contesta directo solo si piden cómo se usa algo, o si la frase no se parece a ninguna pregunta por los números */
   if(man&&man.directa){const c1=C?C.clasificar(q,{n:1})[0]:null;
     const comoSeUsa=/\b(como (cargo|anoto|agrego|borro|elimino|edito|cambio|instalo|entro|invito|exporto|descargo|marco|hago (para|un|una|el|la)|se (carga|usa|hace|anota))|donde (veo|esta|cargo|encuentro|anoto|toco)|no (puedo|me deja|veo|aparece|encuentro|anda|funciona|me escucha|graba)|anda mal)\b/.test(qc);
-    if(comoSeUsa||(!/\b(mis numeros|los numeros|como (estoy|vengo|voy|ando))\b/.test(qc)&&(!c1||c1.p<.6||["ayuda","funciones","consulta"].includes(c1.id))))return{txt:man.txt,sug:man.sug}}
+    if(comoSeUsa||(!/\b(mis numeros|los numeros|como (estoy|vengo|voy|ando))\b/.test(qc)&&(!c1||c1.p<.6||["ayuda","funciones","consulta"].includes(c1.id))))return{txt:man.txt,sug:man.sug,guia:man.g}}
   // 4) La intención
   const ent=entCli;
   let id=null,qq=q,det=false,via="",cand=null,entU=ent;
@@ -3645,7 +3670,7 @@ async function responder(t,opc){
   const vaga=C&&C.contenido(q)===0;
   if(!id&&C){if(!cand)cand=C.clasificar(q,{n:4});if(cand[0]&&cand[0].p>=(vaga?.85:IA_ALTO)){id=cand[0].id;via="parecido"}}
   /* Si no hay intención clara pero el manual coincide bien, contesta el manual antes de dudar o de pasarla a los socios */
-  if(!id&&man&&man.fuerte&&!ent&&!/\b(cuanto|cuanta|cuantos|cuantas|quien|quienes|mis numeros|los numeros)\b/.test(qc)&&!(cand&&cand[0]&&cand[0].p>=IA_MEDIO&&cand[0].id!=="consulta"))return{txt:man.txt,sug:man.sug};
+  if(!id&&man&&man.fuerte&&!ent&&!/\b(cuanto|cuanta|cuantos|cuantas|quien|quienes|mis numeros|los numeros)\b/.test(qc)&&!(cand&&cand[0]&&cand[0].p>=IA_MEDIO&&cand[0].id!=="consulta"))return{txt:man.txt,sug:man.sug,guia:man.g};
   if(!id&&!vaga&&cand&&cand[0]&&cand[0].p>=IA_MEDIO&&cand[0].id!=="consulta"){
     const ops=cand.filter(c=>c.p>=IA_MEDIO*.8&&c.id!=="consulta").slice(0,3).map(c=>c.id);
     return{txt:"No sé si te entendí bien. ¿Quisiste decir…?",opciones:ops,frase:q,ent}}

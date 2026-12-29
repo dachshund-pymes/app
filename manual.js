@@ -13,11 +13,30 @@
      c = palabras o frases con las que el cliente lo puede preguntar, separadas por coma
      r = respuesta, en castellano rioplatense, corta y paso a paso
      s = (opcional) preguntas sugeridas para seguir
+   Los temas también arman la guía del chat («¿Cómo se usa la app?»): elegís una sección y después el tema. Cada
+   en("grupo",[...]) es una sección de esa guía (nombres y orden en GRUPOS). Un tema nuevo va adentro del grupo que
+   le corresponde y aparece solo.
    Orden de prioridad del chat: 1) lo que los socios cargan en la pestaña "Agente" de cada cliente,
    2) este manual, 3) los números del comercio, 4) si no sabe, la pregunta va a los socios. */
 (function(raiz){
-const MANUAL=[
+/* Secciones de la guía del chat, en el orden en que se ven. ir = sección de la app a la que lleva; mod = módulo que tiene que estar prendido */
+const GRUPOS=[
+{id:"app",t:"Primeros pasos",d:"Las secciones, instalar la app, volver atrás y qué hacer si algo falla"},
+{id:"inicio",t:"Inicio",d:"Lo que tenés para hacer hoy",ir:"inicio",mod:"inicio"},
+{id:"trabajos",t:"Trabajos",d:"Cargar pedidos, cambiarles el estado y cobrarlos",ir:"trabajos",mod:"trabajos"},
+{id:"plata",t:"Movimientos",d:"La plata que entra y la que sale",ir:"plata",mod:"plata"},
+{id:"pagos",t:"Obligaciones",d:"Impuestos, gastos fijos, cuotas y cheques por pagar",ir:"pagos",mod:"pagos"},
+{id:"clientes",t:"Clientes",d:"Tu lista de clientes y lo que te deben",ir:"clientes",mod:"clientes"},
+{id:"mensajes",t:"Mensajes",d:"Las respuestas de los socios de Netto",ir:"mensajes",mod:"mensajes"},
+{id:"tablero",t:"Tablero",d:"Cómo te fue en el período que elijas, con Excel",ir:"tablero",mod:"tablero"},
+{id:"rapida",t:"Carga rápida",d:"Dictar lo del día o sacarle una foto a una factura",mod:"chat"},
+{id:"chat",t:"El chat",d:"Preguntarle por tus números y anotar cosas hablando",mod:"chat"},
+{id:"perfil",t:"Perfil y equipo",d:"Tus datos y las personas que usan la app con vos"},
+{id:"entrar",t:"Entrar y registrarse",d:"Entrar con Google, el alta y cerrar sesión"}];
+const en=(g,L)=>L.map(e=>Object.assign(e,{g}));
+const MANUAL=[].concat(
 /* --- Entrar y registrarse --- */
+en("entrar",[
 {t:"Entrar a Netto",c:"entrar, ingresar, iniciar sesion, login, loguearme, acceder, entrar con google, no puedo entrar, como entro",
  r:"Para entrar a Netto:\n1. Abrí la app y tocá «Entrar con Google».\n2. Elegí el Gmail de tu comercio (el mismo con el que te diste de alta).\n3. Listo: se abre tu espacio con los datos de tu comercio.\nSi aparece «Falta entrar con Google», volvé a tocar ese botón."},
 {t:"Registrarse en Netto",c:"registrarme, registro, finalizar registro, darme de alta, alta, crear cuenta, suscribirme, empezar a usar",
@@ -30,8 +49,10 @@ const MANUAL=[
  r:"Para salir tocá «Cerrar sesión»: abrí el menú (☰, arriba a la izquierda) y está al final. Para entrar con otro Gmail, cerrá sesión y volvé a tocar «Entrar con Google» eligiendo la otra cuenta. En la pantalla de registro también está el botón «Usar otro Gmail»."},
 {t:"Qué es una burbuja",c:"burbuja, que es la burbuja, mi burbuja, entrando a tu burbuja, espacio",
  r:"La «burbuja» es tu espacio en Netto: tu planilla, tus secciones y tus permisos. Cada comercio tiene la suya y nadie más ve tus datos, salvo los socios de Netto que te asesoran."},
+]),
 
 /* --- La app en general --- */
+en("app",[
 {t:"Instalar la app",c:"instalar, descargar la app, bajar la app, app en el celular, aplicacion, icono, acceso directo, pantalla de inicio, iphone, android",
  r:"Netto se instala como una app más:\n• Android o computadora: abrí el menú (☰, arriba a la izquierda), tocá «Instalar app» y aceptá.\n• iPhone: abrí Netto en Safari, tocá Compartir (el cuadrado con la flecha) y después «Agregar a inicio».\nNo hace falta buscarla en ninguna tienda de aplicaciones."},
 {t:"Actualizaciones de la app",c:"actualizar la app, version nueva, novedades, se recargo sola, version",
@@ -45,6 +66,9 @@ const MANUAL=[
 {t:"Secciones de la app",c:"secciones, menu, menu lateral, hamburguesa, pestañas, barra de abajo, donde estan las secciones, para que sirve cada seccion, partes de la app, como se usa la app",
  r:"Las secciones están en el menú (☰, arriba a la izquierda): ahí están tu perfil, las secciones, «Instalar app» y «Cerrar sesión».\n• Inicio: lo que tenés para hacer hoy.\n• Trabajos: los pedidos de tus clientes, por estado.\n• Movimientos: la plata que entró y salió.\n• Obligaciones: impuestos, planes de pago, gastos fijos y cheques por vencer.\n• Clientes: tu lista de clientes y lo que te deben.\n• Mensajes: las respuestas de los socios de Netto a lo que el chat no supo responder.\n• Tablero: cómo te fue en cualquier período, con Excel.\nSegún tu comercio, algunas secciones pueden tener otro nombre o no estar.",
  s:["¿Qué muestra el Inicio?","¿Cómo uso el Tablero?"]},
+{t:"Guía de uso en el chat",c:"instrucciones de uso, explicacion de cada funcion, aprender a usar la app, paso a paso de cada funcion",
+ r:"En este chat te explico cada función de la app:\n1. Tocá «¿Cómo se usa la app?» o escribí «ayuda».\n2. Elegí la sección y después el tema.\nTambién me lo podés preguntar directo, por ejemplo «¿cómo cargo un cheque?».",
+ s:["¿Cómo se usa la app?"]},
 {t:"No veo una sección",c:"no veo, no aparece la seccion, falta una seccion, desaparecio, no tengo movimientos, no tengo obligaciones, oculta",
  r:"Las secciones que ves dependen de lo que tiene activado tu comercio y de tus permisos. Si entrás como operador, el dueño elige qué podés ver. Si sos el dueño y te falta algo, pedíselo a los socios de Netto."},
 {t:"Volver atrás o salir de una pantalla",c:"volver, volver atras, ir para atras, salir de una pantalla, como salgo, como vuelvo, boton volver, cerrar ventana, regresar, pantalla anterior",
@@ -53,10 +77,14 @@ const MANUAL=[
  r:"Arriba, cada sección muestra sus 3 indicadores:\n• Inicio: Saldo del mes, Me deben y Próximos vencimientos (de hoy a 7 días).\n• Trabajos: Me deben, En curso y Atrasados.\n• Movimientos: Entró, Salió y Saldo (con el margen) del período elegido.\n• Obligaciones: Pendientes, Próximos vencimientos y Vencidas.\n• Clientes: Me deben, Mayor deuda y Con trabajos este mes.\nTocá cualquiera y te lleva a su sección."},
 {t:"Apariencia y modo oscuro",c:"modo oscuro, tema oscuro, fondo blanco, colores, apariencia, cambiar el color, oscuro",
  r:"Abrí el menú (☰, arriba a la izquierda), tocá el nombre de tu comercio y en «Apariencia» elegí Automático (como tu teléfono), Fondo blanco u Oscuro. Se aplica al instante y queda guardado en ese dispositivo."},
+]),
 
 /* --- Inicio y Tablero --- */
+en("inicio",[
 {t:"Inicio y para hacer hoy",c:"inicio, para hacer hoy, pendientes del dia, que tengo que hacer, pantalla principal, tareas",
  r:"En Inicio, «Para hacer hoy» te junta lo urgente:\n• Trabajos atrasados.\n• Trabajos listos para avisarle al cliente.\n• Trabajos entregados que falta cobrar.\n• Pagos que vencen en 3 días o menos (o ya vencidos).\nTocá cada uno para resolverlo. Más abajo ves las obligaciones que vencen, quién te debe y qué vendiste más."},
+]),
+en("tablero",[
 {t:"Ver los mejores y peores clientes en el Tablero",c:"mejores clientes, peores clientes, ranking de clientes, cliente que mas compra, cliente que menos compra, clientes que dejan ganancia, clientes que mas deben",
  r:"1. Andá a Tablero y tocá «Clientes».\n2. Elegí «Los mejores», «Los peores» o «Todos».\n3. En «Según» elegí el criterio: lo que compran, la ganancia que dejan o lo que deben.\nTocá un cliente para ver qué te compró, o el título de una columna para ordenar la tabla. La ganancia sale de los materiales y terceros que cargás en cada trabajo."},
 {t:"Ver la composición de los gastos en el Tablero",c:"composicion de gastos, porcentaje de gastos, que servicios pago, servicios que estoy pagando, gastos fijos, gasto que mas pesa, a que proveedor le pago mas",
@@ -68,16 +96,20 @@ const MANUAL=[
  r:"Para bajar el Excel:\n1. Andá a Tablero.\n2. Elegí el período (Año, Mes o Rango de fechas).\n3. Tocá «Descargar Excel».\nTrae un resumen con los números y el detalle de gastos por concepto, ventas por servicio, movimientos, trabajos, pagos y clientes de ese período. También me lo podés pedir acá: «pasame el Excel de noviembre»."},
 {t:"Filtrar por fecha",c:"filtrar, filtro, por fecha, por mes, por año, rango de fechas, ver todo, periodo, desde hasta",
  r:"En Tablero, Movimientos, Trabajos y Obligaciones podés filtrar:\n• Elegí Año y Mes, o\n• Tocá «Rango de fechas» y poné Desde y Hasta.\n• «Ver todo» saca el filtro.\nMovimientos filtra por la fecha del movimiento, Trabajos por la fecha de carga y Obligaciones por el vencimiento."},
+]),
 
 /* --- Carga rápida --- */
+en("rapida",[
 {t:"Contar lo del día",c:"contar lo del dia, dictar, dictado, voz, hablar, microfono, cargar varios, resumen del dia, cargar rapido",
  r:"Para cargar todo el día de una:\n1. Abrí este chat.\n2. Escribí o dictá con el micrófono, por ejemplo: «Vendí 380 mil en efectivo, pagué 90 mil de harina por transferencia».\n3. Te muestro una tarjeta por cada movimiento: revisala y corregí lo que haga falta.\n4. Confirmá cada una.\nNada se guarda sin que lo revises."},
 {t:"El micrófono no anda",c:"microfono no anda, no funciona el microfono, no me escucha, no dicta, dictado no funciona, no graba, permiso microfono, microfono bloqueado",
  r:"Si el micrófono no te escucha:\n• En la compu: tocá el candado al lado de la dirección, en Micrófono elegí «Permitir» y probá de nuevo. Dictar anda en Chrome y en Edge.\n• En iPhone: si el dictado de Safari no responde, Netto usa el micrófono del teclado. Tocá donde se escribe, después el 🎤 de abajo a la derecha, y hablá. Si no ves ese 🎤: Ajustes › General › Teclado › Activar dictado.\n• En Android: tocá donde se escribe y usá el 🎤 del teclado.\nSiempre podés escribirlo."},
 {t:"Foto de factura",c:"foto, factura, qr, codigo qr, arca, afip, escanear, camara, sacar foto, comprobante",
  r:"Para cargar una factura con una foto:\n1. Tocá la cámara 📷 de este chat.\n2. Sacale una foto con el código QR de ARCA bien visible, derecho y con buena luz.\n3. Netto lee el tipo, número, CUIT, fecha e importe.\n4. Elegí si compraste (sale plata) o vendiste (entra plata), revisá y tocá «Guardar».\nLa foto se lee en tu teléfono y no se guarda en ningún lado. Si la factura no tiene QR, cargala a mano."},
+]),
 
 /* --- Plata: movimientos --- */
+en("plata",[
 {t:"Cargar un cobro o ingreso",c:"cargar cobro, cobrar, registrar cobro, ingreso, entro plata, me pagaron, cargar venta, venta, seña, adelanto, anticipo",
  r:"Para cargar plata que entró:\n1. En Movimientos tocá «＋ Entró plata».\n2. Elegí el motivo: Seña, Cobro de trabajo u Otro ingreso.\n3. Poné el importe y el medio de pago.\n4. Si es de un trabajo, elegilo en «Trabajo»: así baja lo que te debe ese cliente.\n5. Revisá la fecha y tocá «Guardar».\nO contámelo acá: «cobré 50.000 a Juan por transferencia».",
  s:["¿Cómo cobro un trabajo?","¿Cómo cargo un gasto?"]},
@@ -92,8 +124,10 @@ const MANUAL=[
  r:"En Movimientos ves cada entrada (verde) y salida (rojo) con fecha, quién, medio de pago y trabajo. Arriba tenés Entró, Salió y Quedó del período elegido (arranca en el mes actual). Al pie figura el saldo de caja total, sin el saldo inicial."},
 {t:"Corregir o borrar un movimiento",c:"borrar movimiento, eliminar, corregir, me equivoque, editar movimiento, anular, cargue mal, duplicado, modificar movimiento",
  r:"En Movimientos tocá el movimiento:\n• «Editar»: cambiá la fecha, el motivo, el importe, el medio o a quién, y tocá «Guardar».\n• «Borrar»: tocá «Borrar» y después «Sí, borrar este movimiento». Se borra de la planilla y no se puede deshacer desde la app.\nLo pueden hacer el dueño y los socios de Netto; los operadores no."},
+]),
 
 /* --- Trabajos --- */
+en("trabajos",[
 {t:"Cargar un trabajo",c:"cargar trabajo, nuevo trabajo, pedido, encargo, orden, presupuesto, agregar trabajo, registrar pedido",
  r:"Para cargar un trabajo:\n1. En Trabajos tocá «＋ Nuevo trabajo».\n2. Poné el cliente (si es nuevo, se agrega solo a Clientes).\n3. Elegí el servicio (las opciones son las de tu rubro), y completá descripción, cantidad y precio.\n4. Poné para cuándo lo prometiste y el estado (arranca en Presupuestado).\n5. Opcional: lo que gastaste en materiales y lo que pagaste a terceros.\n6. Tocá «Guardar».\nO contámelo acá: «me encargaron 500 tarjetas para Tanza por 40.000».",
  s:["¿Cómo cambio el estado de un trabajo?","¿Cómo cobro un trabajo?"]},
@@ -113,8 +147,10 @@ const MANUAL=[
  r:"Al abrir un trabajo, «Me queda» te muestra el precio menos lo que gastaste en materiales y lo que pagaste a terceros, con el porcentaje. Para que sea real, cargá esos costos en «Editar»."},
 {t:"Lo que me deben",c:"me deben, deudas de clientes, cuentas por cobrar, saldo, quien me debe, deudores, cobranzas",
  r:"Lo que te deben sale de tus trabajos confirmados: precio menos lo que ya cobraste de cada uno. Lo ves arriba y en Inicio («Me deben») y en Clientes. También me podés preguntar «¿cuánto me deben?»."},
+ ]),
 
 /* --- Obligaciones --- */
+en("pagos",[
 {t:"Cargar una obligación o pago a vencer",c:"cargar obligacion, pago a vencer, vencimiento, impuesto, iva, ingresos brutos, monotributo, cargar impuesto, nueva obligacion, agendar pago",
  r:"Para cargar un pago a vencer:\n1. En Obligaciones tocá «＋ Nueva obligación».\n2. En «¿Qué es?» elegí «Pago o impuesto».\n3. Escribí qué hay que pagar (ej.: «IVA noviembre»), el organismo, el vencimiento y el monto.\n4. Elegí si es Eventual (una vez) o Fijo (todos los meses).\n5. Tocá «Guardar».\nO contámelo acá: «el 20/12 vence el IVA, 80.000».",
  s:["¿Cómo cargo un plan de pagos?","¿Cómo marco un pago como pagado?"]},
@@ -133,19 +169,25 @@ const MANUAL=[
 {t:"Agendar en Google Calendar",c:"calendar, google calendar, calendario, agenda, recordatorio, aviso, alarma, que me avise",
  r:"Desde este chat puedo agendar en tu Google Calendar los vencimientos y cobros que me cuentes, con aviso. La primera vez tocá «Conectar Google Calendar» y dale permiso. Solo creo eventos: no leo tu agenda.",
  s:["Conectar Google Calendar"]},
+]),
 
 /* --- Clientes --- */
+en("clientes",[
 {t:"Cargar un cliente",c:"cargar cliente, nuevo cliente, agregar cliente, registrar cliente, alta de cliente",
  r:"Para cargar un cliente:\n1. En Clientes tocá «＋ Nuevo cliente».\n2. Poné el nombre, su WhatsApp y el tipo (Comercio, Empresa, Institución, Estado o Particular).\n3. Tocá «Guardar».\nSi cargás un trabajo con un cliente nuevo, se agrega solo."},
 {t:"WhatsApp de un cliente",c:"whatsapp del cliente, numero del cliente, formato del telefono, 549, celular del cliente",
  r:"Escribí el WhatsApp del cliente como te salga, con la característica: «362 4123456», «0362 15 412-3456» o «+54 9 362…». Netto lo acomoda solo al formato de WhatsApp. Con eso podés escribirle desde Clientes y avisarle cuando su trabajo está listo."},
 {t:"Ver clientes",c:"clientes, lista de clientes, mis clientes, cuanto compro, mejores clientes, historial del cliente",
  r:"En Clientes ves a cada cliente con lo que te debe (o «Al día»), cuántos trabajos te encargó, cuánto te compró y un acceso para escribirle por WhatsApp. Tus mejores y peores clientes por período están en el Tablero, en «Clientes»."},
+]),
 
-/* --- Perfil y equipo --- */
+/* --- Mensajes, perfil y equipo --- */
+en("mensajes",[
 {t:"Mensajes de los socios",c:"mensajes, mensaje, respuesta de los socios, me respondieron, respuesta del contador, consulta, pregunta que no supo, bandeja, marcar como leido, leido, responder a los socios, contestar",
  r:"Cuando el chat no sabe algo, se lo pasa a los socios de Netto. Su respuesta te llega a Mensajes:\n1. Abrí el menú (☰, arriba a la izquierda) y tocá «Mensajes». Si hay mensajes nuevos, el ☰ tiene un punto rojo.\n2. Leé la respuesta y tocá «Marcar como leído» (o «Marcar todos como leídos»).\n3. Si querés agregar algo, tocá «Responder»: les llega a los socios y su respuesta vuelve a aparecer en Mensajes.\nAbajo, en «Esperando respuesta», ves lo que todavía no te contestaron.",
  s:["¿Qué podés hacer?"]},
+]),
+en("perfil",[
 {t:"Mi perfil",c:"perfil, mis datos, datos del comercio, cambiar nombre, nombre del comercio, nombre del dueño, editar perfil",
  r:"Abrí el menú (☰, arriba a la izquierda) y tocá el nombre de tu comercio. Ahí ves y cambiás el nombre del dueño. El nombre del comercio lo cambian los socios de Netto. También tenés la apariencia y, si sos el dueño, los operadores."},
 {t:"Cambiar Gmail o teléfono",c:"cambiar gmail, cambiar mail, cambiar correo, cambiar telefono, cambiar numero, solicitar edicion",
@@ -159,8 +201,10 @@ const MANUAL=[
  r:"Tocá el nombre de tu comercio → «Ver y agregar operadores», buscá a la persona y tocá «Quitar acceso» (y de nuevo para confirmar). Deja de poder entrar al instante. Si después querés, tocá «Volver a darle acceso»."},
 {t:"No veo los números",c:"no veo los numeros, no veo saldos, no tengo permiso, montos ocultos, sin permiso, no me muestra la plata",
  r:"Si entrás como operador, el dueño decide si ves los montos y saldos. Sin ese permiso no ves el Tablero ni los montos de Inicio, y solo aparecen las secciones que el dueño te prendió. Pedile que te tilde «Ver montos y saldos» en Operadores."},
+]),
 
 /* --- El chat --- */
+en("chat",[
 {t:"Anotar cosas desde el chat",c:"anotar desde el chat, cargar por chat, contarte, registrar por chat, decirte",
  r:"Contame lo que pasó con tus palabras y te muestro una tarjeta para que confirmes antes de guardar. Por ejemplo:\n• «Vendí hoy 150.000 a Tanza por transferencia»\n• «Pagué 30 mil de luz»\n• «El 20/12 vence el IVA, 80.000»\n• «Ya pagué el IVA»\n• «Juan me paga 50.000 el viernes»\n• «Ana me pidió 10 cajas de agua por 50 mil para el viernes»\n• «Todos los meses pago 25 mil de internet el día 5»\n• «Nuevo cliente: Tanza»\n• «Vendí 50 mil y gasté 20 mil» (una tarjeta por cada uno)\n• «Vendí 3 a 2500 cada una» (hago la cuenta)\nSi falta el importe, te lo pido. Revisá siempre la tarjeta: podés cambiar cualquier dato antes de guardar. Para guardar tiene que estar todo completo (por ejemplo, a quién le pagaste y con qué medio), así cada movimiento dice qué es."},
 {t:"Fiado, préstamos y plata propia en el chat",c:"anotar fiado, le fie, se llevo fiado, prestamo, me prestaron, le preste, puse plata mia, aporte del dueño, saldo inicial, deposite en el banco, pasar plata",
@@ -183,7 +227,7 @@ const MANUAL=[
  r:"Te hago cuentas rápidas:\n• «el IVA de 100 mil» o «sacale el IVA a 121.000»\n• «el 15% de 200 mil»\n• «aumentale 10% a 5000» o «descontale 15% a 8000»\n• «cuánto es 1500 x 3 + 200»\nPara IVA del 10,5% decilo en la frase: «el IVA al 10,5 de 50 mil»."},
 {t:"Consejos y dudas generales en el chat",c:"consejos del chat, dudas generales, preguntas generales, preguntarte como a un asesor",
  r:"Preguntame como a un asesor:\n• Consejos con tus números: «¿cómo vendo más?», «¿cómo le cobro a un cliente que no paga?», «¿cómo pongo precios?», «¿cómo ahorro?».\n• Cuentas de tu situación: «¿me alcanza para pagar lo que debo?», «si me pagan todo, ¿cuánto tendría?».\n• Conceptos en general: «¿qué es el monotributo?», «¿diferencia entre factura A y B?», «¿qué es el punto de equilibrio?».\nLo que depende de tu caso (qué categoría te toca, si te conviene cambiar de régimen, temas laborales) se lo paso a un socio de Netto."}
-];
+]));
 
 const N=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ñ/g,"n");
 const VACIAS=new Set("que como para con por los las del una uno unos unas este esta esto ese esa eso hay tengo tiene tenes puedo podes puede hago hace hacer donde cuando cual cuales mis mas sin sobre ahi aca algo todo todos muy pero porque cuanto cuanta quiero necesito favor hola netto app veo ver mes ano dia hoy".split(" "));
@@ -218,8 +262,8 @@ function buscar(t){
   /* directa: la pregunta es claramente "cómo se usa" y coincide bien → el manual contesta antes que los números.
      Si no es directa, el chat la usa solo si nada más sirvió y el puntaje es alto (fuerte). */
   const intencion=INTENCION.test(q)&&!NUMEROS.test(q);
-  return{txt:mejor.r,sug:mejor.s,tema:mejor.t,pts,directa:intencion&&pts>=4,fuerte:pts>=5}}
-const API={MANUAL,buscar,version:"2026-12-29"};
+  return{txt:mejor.r,sug:mejor.s,tema:mejor.t,g:mejor.g,pts,directa:intencion&&pts>=4,fuerte:pts>=5}}
+const API={MANUAL,GRUPOS,buscar,version:"2026-12-29"};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;
 if(raiz)raiz.nettoManual=API;
 })(typeof window!=="undefined"?window:null);
