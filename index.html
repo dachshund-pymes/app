@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-29.3">
+<meta name="netto-version" content="2026-12-29.4">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -440,6 +440,20 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
 @media(max-width:600px){.tb-tab.gr .pc{width:36px}}
 /* Barra de abajo con 7 secciones: en pantallas angostas, letras e íconos un poco más chicos */
 @media(max-width:430px){.nav .in{gap:0}.nav a{font-size:10.5px;padding:6px 0}.nav a svg{width:20px;height:20px}}
+/* Tablero en palabras: la frase de arriba, el subtítulo del gráfico y la nota de cómo se cuenta */
+.tb-tit{margin:4px 0 14px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--grn)}
+.tb-tit[data-neg]{border-left-color:var(--red)}
+.tb-tit b{display:block;font-size:17px;line-height:1.35}
+.tb-tit span{display:block;margin-top:4px;color:var(--mute);font-size:14px}
+.tb-nota{margin:-4px 0 8px;color:var(--mute);font-size:13px}
+.tb-como{margin:0 0 12px;color:var(--mute);font-size:13px}
+.tb-como summary{cursor:pointer;width:max-content}
+.tb-como p{margin:6px 0 0}
+.tb-svg text.net{font-weight:700;font-size:11px;fill:var(--ink)}
+.tb-svg text.ml.on{font-weight:800;fill:var(--ink)}
+.nc-card .falta{border-color:var(--red)!important;box-shadow:0 0 0 2px rgba(244,63,94,.25)}
+/* Celular: los temas del Tablero en una sola fila que se desliza, así los números quedan más arriba */
+@media(max-width:600px){.tb-con{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:0 2px 2px}.tb-con .chip{flex:none}}
 /* ==== FIN TABLERO ==== */
 /* ==== MENÚ LATERAL (celular y compu) ====
    En todas las pantallas: la barra de abajo se oculta y sus secciones pasan a un menú que se despliega desde la izquierda
@@ -488,6 +502,19 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
   .mnu-it.out{color:var(--red)}.mnu-it.out svg{color:var(--red)}
 }
 @media(prefers-reduced-motion:reduce){.mnu,.mnu-ov{transition:none}}
+@media(min-width:1200px){
+  body.mnu-fijo{padding-left:280px}
+  body.mnu-fijo .mnu{width:280px;transform:none;visibility:visible;box-shadow:none}
+  body.mnu-fijo .mnb,body.mnu-fijo .mnu-ov,body.mnu-fijo .mnu-x{display:none!important}
+  body.mnu-fijo.mnu-on{overflow:auto}
+}
+/* Botón del chat: en pantallas anchas dice qué es; en el celular queda el ícono */
+.nc-btn .nc-lb{display:none}
+@media(min-width:700px){.nc-btn{width:auto;padding:0 20px 0 14px;border-radius:999px;display:flex;align-items:center;gap:8px}.nc-btn .nc-lb{display:inline;font:700 15px Inter,sans-serif;white-space:nowrap}}
+/* Las burbujas del fondo pasan por detrás de las tarjetas de arriba, no por encima del texto */
+.kpis,.bar,.upd{position:relative;z-index:1}
+/* Celular: en las 3 tarjetas de arriba quedan el nombre y el número; el detalle chiquito se ve en cada sección */
+@media(max-width:600px){.kpi .s{display:none}}
 /* Celular: logo y nombre más chicos, en una línea */
 @media(max-width:600px){
   .brand{gap:10px}
@@ -756,7 +783,7 @@ function header(M){
   const debMes=M.jobs.filter(j=>j.fecha&&j.fecha>=m0).reduce((a,j)=>a+j.saldo,0),nDeb=M.jobs.filter(j=>j.saldo>0).length;
   const prox=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)>=0&&days(v.d)<=7),vencidos=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<0).length;
   const K=[["plata","Saldo del mes",D.C?fmt(M.ent-M.sal):"—",D.C?"Entró "+fmt(M.ent)+" · salió "+fmt(M.sal):""],
-    ["trabajos","Cuentas por cobrar",D.T&&D.C?fmt(deb):"—",D.T&&D.C?(nDeb?nDeb+(nDeb===1?" trabajo":" trabajos")+" · "+fmt(debMes)+" de este mes":"Nadie te debe"):""],
+    ["trabajos","Me deben",D.T&&D.C?fmt(deb):"—",D.T&&D.C?(nDeb?nDeb+(nDeb===1?" trabajo":" trabajos")+" · "+fmt(debMes)+" de este mes":"Nadie te debe"):""],
     ["pagos","Próximos vencimientos",D.V?fmt(prox.reduce((a,v)=>a+v.monto,0)):"—",D.V?(prox.length?prox.length+(prox.length===1?" pago":" pagos")+" en 7 días":"Nada en 7 días")+(vencidos?" · "+vencidos+(vencidos===1?" vencido":" vencidos"):""):""]];
   /* Arriba, cada sección muestra solo lo suyo (pedido de Agustín, 21/12/2026):
    · Inicio: los 3 indicadores generales · Tablero y Mensajes: solo la barra (marca, perfil y botones)
@@ -766,7 +793,7 @@ const soloBarra=view==="tablero"||view==="mensajes";
 $("kpis").style.display=soloBarra?"none":"";if($("upd"))$("upd").style.display=soloBarra?"none":"";
 const nn=(n,a,b)=>n+(n===1?a:b);let KS=null;
 if(view==="trabajos"){const enCurso=M.jobs.filter(j=>["Presupuestado","En producción","Listo para retirar"].includes(j.est)),listos=M.jobs.filter(j=>j.est==="Listo para retirar").length,atr=M.jobs.filter(j=>j.atr).length;
-  KS=[["trabajos","Por cobrar",K[1][2],K[1][3]],
+  KS=[["trabajos","Me deben",K[1][2],K[1][3]],
       ["trabajos","En curso",D.T?String(enCurso.length):"—",D.T?(listos?nn(listos," terminado"," terminados")+" para retirar":"Ninguno terminado para retirar"):""],
       ["trabajos","Atrasados",D.T?String(atr):"—",D.T?(atr?"Prometidos y sin entregar":"Todo al día"):""]]}
 else if(view==="plata"){const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)),I=L.filter(c=>c.tipo==="Ingreso"),E=L.filter(c=>c.tipo==="Egreso"),e=I.reduce((a,c)=>a+c.imp,0),s=E.reduce((a,c)=>a+c.imp,0);
@@ -780,7 +807,7 @@ else if(view==="pagos"){const P=M.ven.filter(v=>v.est==="Pendiente"),V=P.filter(
       ["pagos","Vencidas",D.V?fmt(sum(V)):"—",D.V?(V.length?nn(V.length," vencida"," vencidas")+": conviene pagarlas ya":"Ninguna vencida"):""]]}
 else if(view==="clientes"){const por={};M.jobs.forEach(j=>{if(j.saldo>0){const k=j.cli||"Sin cliente";por[k]=(por[k]||0)+j.saldo}});
   const deu=Object.entries(por).sort((a,b)=>b[1]-a[1]),act=new Set(M.jobs.filter(j=>j.fecha&&j.fecha>=m0&&j.cli).map(j=>j.cli));
-  KS=[["clientes","Te deben",D.T?fmt(deb):"—",D.T?(deu.length?nn(deu.length," cliente con saldo"," clientes con saldo"):"Nadie te debe"):""],
+  KS=[["clientes","Me deben",D.T?fmt(deb):"—",D.T?(deu.length?nn(deu.length," cliente con saldo"," clientes con saldo"):"Nadie te debe"):""],
       ["clientes","Mayor deuda",D.T&&deu.length?fmt(deu[0][1]):"—",D.T?(deu.length?deu[0][0]:"Sin deudas"):""],
       ["clientes","Con trabajos este mes",D.T?String(act.size):"—",D.T?nn(act.size," cliente"," clientes"):""]]}
 if(KS){$("kpis").innerHTML=KS.map(k=>'<button type="button" class="kpi" data-ir="'+k[0]+'"><span class="l">'+esc(k[1])+'</span><span class="num">'+esc(k[2])+'</span>'+(k[3]?'<span class="s">'+esc(k[3])+'</span>':'')+'</button>').join("");return}
@@ -796,6 +823,7 @@ function enFil(d,f){if(!filActivo(f))return true;if(!d)return false;
   if(f.r){const a=f.d?dmy2date(f.d):null,b=f.h?dmy2date(f.h):null;return(!a||d>=a)&&(!b||d<=b)}
   return d.getFullYear()===+f.y&&(f.m===""||d.getMonth()===+f.m)}
 const dmy2date=iso=>{const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
+function esteMes(f){const h=new Date();return!!f&&!f.r&&+f.y===h.getFullYear()&&f.m!==""&&+f.m===h.getMonth()}
 function filTxt(f){if(!filActivo(f))return"todo";if(f.r){const a=f.d?ddmmyyyy(dmy2date(f.d)):"",b=f.h?ddmmyyyy(dmy2date(f.h)):"";return a&&b?"del "+a+" al "+b:a?"desde el "+a:"hasta el "+b}
   return(f.m===""?"":MESN[+f.m]+" ")+f.y}
 function filtro(sec,fechas){const f=FIL[sec];const ys=[...new Set(fechas.filter(Boolean).map(d=>d.getFullYear()).concat(today.getFullYear()))].sort((a,b)=>b-a);
@@ -869,6 +897,15 @@ document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.tar
    Usa el mismo filtro que Plata, Trabajos y Pagos (año, mes o rango; arranca en el mes actual).
    Plata cuenta por fecha del movimiento, Trabajos por fecha de carga y Pagos por vencimiento.
    El Excel (.xlsx) se arma acá mismo, sin servidor ni librerías: Resumen + detalle del período. */
+/* Tablero: el mes anterior para comparar (solo si se eligió un mes) y una frase que resume el período */
+function tbAnterior(M,f){if(!f||f.r||f.y===""||f.m===""||f.y==null||f.m==null)return{};const d=new Date(+f.y,+f.m-1,1);
+  return{R:resumenTablero(M,Object.assign({},f,{y:d.getFullYear(),m:d.getMonth()})),n:MESN[d.getMonth()].toLowerCase()}}
+function tbTitular(R,per,P,T,G){const p=per==="todas las fechas"?"En total":/^(del|desde|hasta)\b/i.test(per)?per.charAt(0).toUpperCase()+per.slice(1)+",":"En "+per.charAt(0).toLowerCase()+per.slice(1);let a="",b=[];
+  if(P)a=!R.ing&&!R.egr?p+" no hubo movimientos de plata.":R.res<0?p+" perdiste "+fmt(-R.res)+": entró "+fmt(R.ing)+" y salió "+fmt(R.egr)+".":p+" te quedaron "+fmt(R.res)+": entró "+fmt(R.ing)+" y salió "+fmt(R.egr)+".";
+  if(T&&R.porCob>0)b.push("te deben "+fmt(R.porCob)+" de trabajos");
+  if(G&&R.pend>0)b.push("tenés "+fmt(R.pend)+" por pagar"+(R.nVenc?" ("+R.nVenc+(R.nVenc===1?" ya vencido)":" ya vencidos)"):""));
+  const c=b.length?b.join(" y ").replace(/^./,x=>x.toUpperCase())+".":"";
+  return a||c?'<div class="tb-tit"'+(R.res<0&&P?' data-neg':'')+'><b>'+esc(a)+'</b>'+(c?'<span>'+esc(c)+'</span>':'')+'</div>':''}
 function resumenTablero(M,f){
   const L=M.caja.filter(c=>enFil(c.d,f)),J=M.jobs.filter(j=>enFil(j.fecha,f)),V=M.ven.filter(v=>enFil(v.d,f));
   const sum=(a,k)=>a.reduce((s,x)=>s+(x[k]||0),0);
@@ -891,9 +928,11 @@ function mesesTablero(M,f){let a,b;
   return out}
 const fmtC=n=>{const a=Math.abs(n);return a>=1e6?"$"+(n/1e6).toLocaleString("es-AR",{maximumFractionDigits:1})+" M":a>=1e3?"$"+Math.round(n/1e3).toLocaleString("es-AR")+" mil":"$"+Math.round(n)};
 const MCORTO=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-function grafMeses(ms,f){
+function grafMeses(ms,f){ms=ms.slice();
+  /* Los meses vacíos del principio no se dibujan: arranca en el primer mes con movimientos */
+  const sel0=!f.r&&f.y!==""&&f.m!==""?(+f.y)*12+(+f.m):null,k0=ms.findIndex(m=>m.i||m.e||(sel0!==null&&m.d.getFullYear()*12+m.d.getMonth()===sel0));if(k0>0)ms=ms.slice(k0);
   const mx=Math.max(0,...ms.map(m=>Math.max(m.i,m.e)));if(!ms.length||!mx)return'<div class="empty">No hay movimientos en estos meses.</div>';
-  const W=Math.round(Math.min(1060,Math.max(300,((document.querySelector("main .wrap")||{}).clientWidth||innerWidth)-34))),H=230,pl=58,pr=6,pt=12,pb=26,ih=H-pt-pb,y0=pt+ih;
+  const W=Math.round(Math.min(1060,Math.max(300,((document.querySelector("main .wrap")||{}).clientWidth||innerWidth)-34))),H=250,pl=58,pr=6,pt=30,pb=26,ih=H-pt-pb,y0=pt+ih;
   const r0=mx/4,p10=Math.pow(10,Math.floor(Math.log10(r0))),q=r0/p10,st=(q<=1?1:q<=2?2:q<=2.5?2.5:q<=5?5:10)*p10,top=st*Math.ceil(mx/st),y=v=>pt+ih*(1-v/top);
   const n=ms.length,gw=(W-pl-pr)/n,bw=Math.max(3,Math.min(22,(gw-10)/2)),cada=gw<22?3:gw<40?2:1;
   const bar=(x,v,cl)=>{const h=y0-y(v);if(h<.5)return"";const r=Math.min(4,bw/2,h),t=y0-h,f2=k=>k.toFixed(1);
@@ -904,8 +943,9 @@ function grafMeses(ms,f){
   ms.forEach((m,i)=>{const gx=pl+i*gw,cx=gx+gw/2,mi=m.d.getMonth(),dim=sel!==null&&m.d.getFullYear()*12+mi!==sel;
     const lab=MCORTO[mi]+(mi===0||i===0?" "+String(m.d.getFullYear()).slice(2):"");
     s+='<g class="m'+(dim?" mo":"")+'"><title>'+esc(MESN[mi]+" "+m.d.getFullYear()+": entró "+fmt(m.i)+" · salió "+fmt(m.e)+" · quedó "+fmt(m.i-m.e))+'</title>'+
-      '<rect x="'+gx.toFixed(1)+'" y="'+pt+'" width="'+gw.toFixed(1)+'" height="'+(ih+pb)+'" rx="6" fill="transparent"/>'+bar(cx-bw-1,m.i,"bi")+bar(cx+1,m.e,"be")+
-      ((n-1-i)%cada===0?'<text x="'+cx.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+lab+'</text>':'')+'</g>'});
+      '<rect x="'+gx.toFixed(1)+'" y="0" width="'+gw.toFixed(1)+'" height="'+H+'" rx="6" fill="transparent"/>'+bar(cx-bw-1,m.i,"bi")+bar(cx+1,m.e,"be")+
+      ((m.i||m.e)&&(gw>=44||!dim)?'<text class="net" x="'+cx.toFixed(1)+'" y="'+(Math.min(y(m.i),y(m.e))-7).toFixed(1)+'" text-anchor="middle">'+(m.i-m.e<0?"−":"+")+esc(fmtC(Math.abs(m.i-m.e)))+'</text>':'')+
+      ((n-1-i)%cada===0||!dim&&sel!==null?'<text class="ml'+(!dim&&sel!==null?' on':'')+'" x="'+cx.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+lab+'</text>':'')+'</g>'});
   s+='</svg>';
   return'<div class="tb-ley"><span><i style="background:var(--grn)"></i>Entró</span><span><i style="background:var(--red)"></i>Salió</span></div>'+s+
     '<details class="tb-det"><summary>Ver como tabla</summary><table class="tb-tab"><thead><tr><th>Mes</th><th>Entró</th><th>Salió</th><th>Quedó</th></tr></thead><tbody>'+
@@ -1097,18 +1137,22 @@ tablero(M){
   const f=FIL.tablero,R=resumenTablero(M,f),per=filTxt(f)==="todo"?"todas las fechas":filTxt(f),P=modOn("plata"),T=modOn("trabajos"),G=modOn("pagos");
   const fechas=[].concat(P?M.caja.map(c=>c.d):[],T?M.jobs.map(j=>j.fecha):[],G?M.ven.map(v=>v.d):[]);
   const k=(l,v,s,c)=>'<div><span>'+esc(l)+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>',K=[];
-  if(P)K.push(k("Entró",fmt(R.ing),R.I.length+(R.I.length===1?" cobro":" cobros"),R.ing>0?"var(--grn)":""),k("Salió",fmt(R.egr),R.E.length+(R.E.length===1?" gasto":" gastos"),R.egr>0?"var(--red)":""),k("Quedó",fmt(R.res),R.mar==null?"Sin ingresos en el período":"Margen "+Math.round(R.mar*100)+"%"));
-  if(T)K.push(k("Vendí",fmt(R.fac),R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+(R.Jc.length?" · promedio "+fmt(R.tick):"")),k("Falta cobrar",fmt(R.porCob),"De esos trabajos · cobrado "+fmt(R.cobrado),R.porCob>0?"var(--red)":""));
-  if(G)K.push(k("Obligaciones pendientes",fmt(R.pend),"Pagado "+fmt(R.pag)+(R.nVenc?" · "+R.nVenc+(R.nVenc===1?" vencido":" vencidos"):""),R.nVenc?"var(--red)":""));
+  /* Cada número con su explicación en palabras de todos los días (sin «margen» ni «obligaciones pendientes») */
+  const ant=tbAnterior(M,f),vs=(v,a)=>a==null?"":(v===a?" · igual que "+ant.n:" · "+(v>a?"más":"menos")+" que "+ant.n+" ("+fmt(a)+")");
+  if(P)K.push(k("Entró",fmt(R.ing),R.I.length+(R.I.length===1?" cobro":" cobros")+vs(R.ing,ant.R&&ant.R.ing),R.ing>0?"var(--grn)":""),k("Salió",fmt(R.egr),R.E.length+(R.E.length===1?" gasto":" gastos")+vs(R.egr,ant.R&&ant.R.egr),R.egr>0?"var(--red)":""),
+    k(R.res<0?"Perdiste":"Te quedó",fmt(Math.abs(R.res)),R.mar==null?"No entró plata en el período":R.res<0?"Salió más de lo que entró":"De cada $100 que entraron te quedaron $"+Math.round(R.mar*100),R.res<0?"var(--red)":R.res>0?"var(--grn)":""));
+  if(T)K.push(k("Trabajos cargados",fmt(R.fac),R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+" · lo que valen, cobrados o no"),k("Me deben de esos trabajos",fmt(R.porCob),"Ya te pagaron "+fmt(R.cobrado),R.porCob>0?"var(--red)":""));
+  if(G)K.push(k("Por pagar",fmt(R.pend),"Ya pagaste "+fmt(R.pag)+(R.nVenc?" · "+R.nVenc+(R.nVenc===1?" vencido":" vencidos"):""),R.nVenc?"var(--red)":""));
   const est=STAGES.concat([["Cancelado","Cancelado","var(--line)"]]).map(([e,l,c])=>{const n=R.J.filter(j=>j.est===e).length;return n?'<div class="row"><span class="a"><i class="dot" style="background:'+c+'"></i>'+esc(l)+'</span><span class="b">'+n+'</span></div>':""}).join("");
   const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   const con=tbCon(),cs=TBCON.filter(c=>c[2]()),cab='<div class="tb-con" role="group" aria-label="Qué querés ver">'+cs.map(([v,t])=>'<button type="button" class="chip'+(v===con?" on":"")+'" aria-pressed="'+(v===con)+'" data-tbc="'+v+'">'+esc(t)+'</button>').join("")+'</div>';
   const tit=(t,c)=>'<div class="tb-h"><h3>'+t+'</h3><button type="button" class="tb-mas" data-tbc="'+c+'" aria-label="Ver detalle: '+t+'">Ver detalle ›</button></div>';
   return'<div class="sech"><h2>Tablero</h2><button class="btn g" type="button" data-xls>'+ico+'Descargar Excel</button></div>'+
     cab+filtro("tablero",fechas)+
-    '<p class="note fil-n">Período: '+esc(per)+'. '+[P?"Plata por fecha del movimiento":"",T?"trabajos por fecha de carga":"",G?"pagos por vencimiento":""].filter(Boolean).join(", ")+'.</p>'+
+    (con==="resumen"?tbTitular(R,per,P,T,G):'')+
+    '<details class="tb-como"><summary>¿Cómo se cuentan estos números?</summary><p>Período: '+esc(per)+'. '+[P?"La plata cuenta por la fecha en que entró o salió":"",T?"los trabajos por la fecha en que se cargaron":"",G?"los pagos por su vencimiento":""].filter(Boolean).join(", ")+'.</p></details>'+
     (con!=="resumen"?TBVIEW[con](M,f):'<div class="tb-k">'+K.join("")+'</div>'+
-    (P?'<div class="card tb-card"><h3>Entradas y salidas por mes</h3>'+grafMeses(mesesTablero(M,f),f)+'</div>':'')+
+    (P?'<div class="card tb-card"><h3>Cuánto entró y salió cada mes</h3><p class="tb-nota">Arriba de cada mes: lo que te quedó o lo que perdiste.</p>'+grafMeses(mesesTablero(M,f),f)+'</div>':'')+
     '<div class="tb-g">'+
       (P?'<div class="card tb-card">'+tit("En qué se fue la plata","gastos")+tbLista(R.gastos,R.egr,"No hubo gastos en el período.")+'</div>':'')+
       (T?'<div class="card tb-card">'+tit("Qué vendí","ventas")+tbLista(R.serv,R.fac,"No hubo trabajos confirmados en el período.")+'</div>':'')+
@@ -1147,7 +1191,7 @@ plata(M){
   const e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
   return '<div class="sech"><h2>Movimientos</h2><div class="acts"><button class="btn g" type="button" data-new="cobro">＋ Entró plata</button><button class="btn r" type="button" data-new="mov">＋ Salió plata</button></div></div>'+
    filtro("plata",M.caja.map(c=>c.d))+
-   '<div class="res"><div><span>Entró</span><b style="color:var(--grn)">'+esc(fmt(e))+'</b></div><div><span>Salió</span><b style="color:var(--red)">'+esc(fmt(s))+'</b></div><div><span>Quedó</span><b>'+esc(fmt(e-s))+'</b></div></div>'+
+   (esteMes(f)?'':'<div class="res"><div><span>Entró</span><b style="color:var(--grn)">'+esc(fmt(e))+'</b></div><div><span>Salió</span><b style="color:var(--red)">'+esc(fmt(s))+'</b></div><div><span>Quedó</span><b>'+esc(fmt(e-s))+'</b></div></div>')+
    '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f)==="todo"?"todas las fechas":filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row'+(puedeTocarCaja()?' clk" data-cj="'+c._r+'" role="button" tabindex="0" title="Ver, editar o borrar este movimiento':'')+'"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
    '<p class="note" style="margin-top:10px">Saldo de caja total: '+esc(fmt(M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)))+' (sin el saldo inicial de Ajustes).</p>';
 },
@@ -1162,7 +1206,7 @@ clientes(M){
     return '<div class="row"><span class="a">'+esc(c.n)+'</span><span class="b" style="color:'+(debe>0?"var(--red)":"inherit")+'">'+(debe>0?"Debe "+esc(fmt(debe)):"Al día")+'</span><span class="c">'+esc(c.tipo||"")+' · '+js.length+(js.length===1?" trabajo":" trabajos")+' · compró '+esc(fmt(comp))+(c.wa.length>=10?' · <a href="https://wa.me/'+esc(c.wa)+'" target="_blank" rel="noopener" style="color:var(--grn);font-weight:600">Escribirle por WhatsApp</a>':' · sin WhatsApp')+'</span></div>'}).join("")||'<div class="empty">No hay clientes cargados.</div>')+'</div>';
 }};
 const cur=()=>{const h=location.hash.slice(1);return VIEWS[h]&&modOn(h)?h:(NAVS.find(k=>modOn(k))||"inicio")};
-function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';
+function render(){const M=model();header(M);const v=cur();document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));$("view").innerHTML=msgs()+VIEWS[v](M)+'<p class="foot">Lee y escribe en '+esc(nomPlanilla())+' con tu ingreso de Google.</p>';if(window.nettoMenuFijo)window.nettoMenuFijo();
   $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])})}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
 
@@ -1600,6 +1644,11 @@ function formFoto(){
     mn.innerHTML=h;
   }
   window.nettoMenuArmar=armar;
+  /* Compu ancha: el menú queda fijo a la izquierda, así las secciones están siempre a la vista */
+  const ancho=matchMedia("(min-width:1200px)");
+  function fijo(){const on=ancho.matches&&!document.body.classList.contains("reg")&&!!document.querySelector('.nav a:not([hidden])');document.body.classList.toggle("mnu-fijo",on);
+    if(on){armar();mn.setAttribute("role","navigation");mn.removeAttribute("aria-modal")}else{mn.setAttribute("role","dialog");mn.setAttribute("aria-modal","true")}}
+  window.nettoMenuFijo=fijo;if(ancho.addEventListener)ancho.addEventListener("change",fijo);addEventListener("hashchange",()=>{if(document.body.classList.contains("mnu-fijo"))armar()});setTimeout(fijo,0);
   function abrir(){cargarMsj();armar();document.body.classList.add("mnu-on");btn.setAttribute("aria-expanded","true");const f=mn.querySelector(".mnu-it.on")||mn.querySelector(".mnu-x");if(f)f.focus({preventScroll:true})}
   function cerrar(volver){if(!abierto())return;document.body.classList.remove("mnu-on");btn.setAttribute("aria-expanded","false");if(volver)btn.focus({preventScroll:true})}
   btn.addEventListener("click",()=>abierto()?cerrar(true):abrir());
@@ -2404,8 +2453,8 @@ function chatPara(p){
   if(!p){if(b)b.hidden=true;const w=$("ncWin");if(w)w.hidden=true;return}
   if(!b){
     b=document.createElement("button");b.id="ncBtn";b.className="nc-btn";b.type="button";b.setAttribute("aria-haspopup","dialog");
-    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg><span class="nc-dot"></span>';
-    document.body.appendChild(b);
+    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 18.5V11.5a5.5 5.5 0 0 1 11 0v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="17.5" cy="5" r="1.7" fill="currentColor"/></svg><span class="nc-lb">Preguntale a Netto</span><span class="nc-dot"></span>';
+    b.setAttribute("aria-label","Preguntale a Netto: abrir el chat");document.body.appendChild(b);
     const w=document.createElement("section");w.id="ncWin";w.className="nc-win";w.hidden=true;w.setAttribute("role","dialog");w.setAttribute("aria-label","Chat con Netto");
     w.innerHTML='<div class="nc-hd">'+LOGO+'<div class="t"><b>Netto</b><small id="ncNom"></small></div><button type="button" id="ncX" aria-label="Cerrar chat">×</button></div>'
       +'<div class="nc-msgs" id="ncMsgs" aria-live="polite"></div><div class="nc-sug" id="ncSug"></div>'
@@ -3822,16 +3871,16 @@ function tarjeta(p){
   let h="",ok="Registrar",intro="";
   if(p.tipo==="caja"){intro=d.tipo==="Ingreso"?"Entendí que entró plata. Revisá y confirmá:":"Entendí que salió plata. Revisá y confirmá:";
     h='<h4>'+(d.tipo==="Ingreso"?"Ingreso":"Gasto")+'</h4><div class="dos">'+campo("Tipo",'<select name="tipo">'+opt(["Ingreso","Egreso"],d.tipo)+'</select>')+campo("Importe ($)",monto("imp",d.imp))+'</div>'
-      +campo("Motivo",'<select name="cat">'+opt(d.tipo==="Ingreso"?L.CAT_IN:L.CAT_OUT,d.cat)+'</select>')+campo(d.tipo==="Ingreso"?"¿Quién te pagó?":"¿A quién le pagaste?",texto("quien",d.quien,"Cliente o proveedor (opcional)"))
-      +'<div class="dos">'+campo("Medio de pago",'<select name="med">'+opt(L.MED,d.med||"Efectivo")+'</select>')+campo("Fecha",fecha("fecha",d.fecha))+'</div>'
+      +campo("Motivo",'<select name="cat">'+'<option value="">Elegí…</option>'+opt(d.tipo==="Ingreso"?L.CAT_IN:L.CAT_OUT,d.cat)+'</select>')+campo(d.tipo==="Ingreso"?"¿Quién te pagó?":"¿A quién le pagaste?",texto("quien",d.quien,"Cliente o proveedor"))
+      +'<div class="dos">'+campo("Medio de pago",'<select name="med">'+'<option value="">Elegí…</option>'+opt(L.MED,d.med)+'</select>')+campo("Fecha",fecha("fecha",d.fecha))+'</div>'
       +(d.tipo==="Ingreso"?(()=>{let J=[];try{J=model().jobs.filter(j=>j.saldo>0)}catch(e){}if(!J.length)return"";const sel=d.venta?"":trabajoDelCobro(d.quien,d.imp,d.frase);
         return campo("¿Es el pago de un trabajo?",'<select name="nro"><option value="">No, es otro ingreso</option>'+J.map(j=>'<option value="'+esc(j.nro)+'"'+(j.nro===sel?" selected":"")+'>#'+esc(j.nro)+' · '+esc(j.cli||"Sin cliente")+' · falta '+esc(pesos(j.saldo))+'</option>').join("")+'</select>')})():"")}
   else if(p.tipo==="ven"){intro="Lo anoto como un pago a vencer. Elegí la fecha y si querés que te lo agende:";
-    h='<h4>Pago a vencer</h4>'+campo("Qué hay que pagar",texto("con",d.con))+'<div class="dos">'+campo("Organismo",'<select name="org">'+opt(L.ORG,d.org)+'</select>')+campo("Monto ($)",monto("monto",d.monto))+'</div>'
+    h='<h4>Pago a vencer</h4>'+campo("Qué hay que pagar",texto("con",d.con==="Pago sin nombre"?"":d.con,"Ej.: Alquiler, IVA, préstamo del banco"))+'<div class="dos">'+campo("Organismo",'<select name="org">'+'<option value="">Elegí…</option>'+opt(L.ORG,d.org)+'</select>')+campo("Monto ($)",monto("monto",d.monto))+'</div>'
       +campo("Vence el",fecha("fecha",d.fecha))+campo("¿Se repite?",'<select name="rep"><option value="">No, es por única vez</option><option value="Siempre"'+(d.rep?" selected":"")+'>Sí, todos los meses</option></select>')+agenda(true)}
   else if(p.tipo==="pagoVen"){const v=d.v;intro="Lo marco como pagado y lo anoto como gasto:";ok="Marcar pagado";
     h='<h4>Pagar: '+esc(v.con)+'</h4><p class="sub">'+esc((v.org?v.org+" · ":"")+(v.monto?pesos(v.monto):"sin monto")+(v.d?" · vencía el "+aDMY(v.d):""))+'</p>'
-      +'<div class="dos">'+campo("Importe pagado ($)",monto("imp",d.imp))+campo("Fecha",fecha("fecha",d.fecha))+'</div>'+campo("Medio de pago",'<select name="med">'+opt(L.MED,d.med||"Efectivo")+'</select>')
+      +'<div class="dos">'+campo("Importe pagado ($)",monto("imp",d.imp))+campo("Fecha",fecha("fecha",d.fecha))+'</div>'+campo("Medio de pago",'<select name="med">'+'<option value="">Elegí…</option>'+opt(L.MED,d.med)+'</select>')
       +(v.monto?'<div class="resto" hidden>'+campo("Es menos de lo que figuraba. ¿Queda algo por pagar?",'<select name="resto"><option value="si">Sí, sigo debiendo la diferencia</option><option value="no">No, quedó todo pagado</option></select>')+'</div>':"")}
   else if(p.tipo==="cobrar"){intro="Te lo agendo para acordarte de cobrarlo:";ok="Agendar";
     h='<h4>Recordatorio de cobro</h4>'+campo("¿Quién te tiene que pagar?",texto("quien",d.quien))+'<div class="dos">'+campo("Monto ($)",monto("imp",d.imp))+campo("¿Cuándo?",fecha("fecha",d.fecha))+'</div>'
@@ -3841,7 +3890,7 @@ function tarjeta(p){
       +'<div class="dos">'+campo("Cantidad",'<input name="cant" type="number" inputmode="numeric" min="0" value="'+esc(d.cant)+'">')+campo("Precio ($)",monto("pr",d.pr))+'</div>'
       +'<div class="dos">'+campo("Para cuándo",fecha("ent",d.ent))+campo("Estado",'<select name="est">'+opt(L.EST,d.est,nomEst)+'</select>')+'</div>'}
   else if(p.tipo==="cliente"){intro="Lo agrego a tus clientes:";
-    h='<h4>Cliente nuevo</h4>'+campo("Nombre",texto("n",d.n))+campo("WhatsApp",'<input name="wa" type="tel" inputmode="numeric" value="'+esc(d.wa)+'" placeholder="5493624000000">')+campo("Tipo",'<select name="tipo">'+opt(L.TIPCLI,d.tipo)+'</select>')}
+    h='<h4>Cliente nuevo</h4>'+campo("Nombre",texto("n",d.n))+campo("WhatsApp",'<input name="wa" type="tel" inputmode="numeric" value="'+esc(d.wa)+'" placeholder="5493624000000">')+campo("Tipo",'<select name="tipo">'+'<option value="">Elegí…</option>'+opt(L.TIPCLI,d.tipo)+'</select>')}
   if(p.fiado)intro="Lo anoto como fiado: queda como un pedido entregado y sin cobrar, así suma a lo que te deben. Revisá y confirmá:";
   if(d.porUnidad)intro+=" "+d.porUnidad;
   if(p.tipo==="trabajo"&&d.servSug&&d.serv)intro+=" Puse «"+d.serv+"» porque es lo último que le hiciste a "+d.cli+".";
@@ -3858,6 +3907,13 @@ function tarjeta(p){
   c.querySelector(".no").onclick=()=>{cerrar("Cancelado");decir("Listo, no guardé nada.")};
   c.onsubmit=async e=>{e.preventDefault();const er=c.querySelector(".er");er.textContent="";const b=c.querySelector(".ok");if(b.disabled)return;
     const need=(x,m)=>{if(!x)throw{code:"form",message:m}};const R=window.nettoRegistrar;
+    /* Desde el chat se guarda solo con todo completo, así cada movimiento dice qué es, con quién y cómo se pagó.
+       El WhatsApp del cliente y la cantidad del trabajo pueden quedar vacíos porque no siempre existen. */
+    const REQ={caja:["imp","cat","quien","med","fecha"],ven:["con","org","monto","fecha"],pagoVen:["imp","fecha","med"],cobrar:["quien","imp","fecha"],trabajo:["cli","serv","desc","pr","ent","est"],cliente:["n","tipo"]}[p.tipo]||[];
+    c.querySelectorAll(".falta").forEach(x=>{x.classList.remove("falta");x.removeAttribute("aria-invalid")});
+    const n0=x=>x.name!=="pr"&&!(+x.value>0),faltan=REQ.map(n=>c.querySelector('[name="'+n+'"]')).filter(x=>x&&(!x.value.trim()||(x.type==="number"&&n0(x))));
+    if(faltan.length){faltan.forEach(x=>{x.classList.add("falta");x.setAttribute("aria-invalid","true")});
+      er.textContent="Para que quede claro qué es, completá: "+faltan.map(x=>(x.closest("label")?x.closest("label").firstChild.textContent:x.name).replace(/\s*\(\$\)$/,"")).join(", ")+".";faltan[0].focus();return}
     try{b.disabled=true;b.textContent="Guardando…";let msg="",ev=null;
       if(p.tipo==="caja"){const imp=+val("imp"),f=deISO(val("fecha"));need(imp>0,"El importe tiene que ser mayor a 0.");need(f,"Falta la fecha.");
         const nroC=val("tipo")==="Ingreso"&&c.querySelector('[name="nro"]')?val("nro"):"";await R.caja({fecha:aDMY(f),tipo:val("tipo"),cat:val("cat"),quien:val("quien"),med:val("med"),imp,nro:nroC});
