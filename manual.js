@@ -69,6 +69,8 @@ const MANUAL=[
  s:["¿Cómo cargo un gasto?","¿Cómo cargo un cobro?"]},
 {t:"Contar lo del día",c:"contar lo del dia, dictar, dictado, voz, hablar, microfono, cargar varios, resumen del dia, cargar rapido",
  r:"Para cargar todo el día de una:\n1. Tocá Nuevo → «Contar lo del día».\n2. Escribí o dictá, por ejemplo: «Vendí 380 mil en efectivo, pagué 90 mil de harina por transferencia».\n3. Netto separa cada movimiento: revisalo y corregí lo que haga falta.\n4. Tocá «Guardar».\nNada se guarda sin que lo revises."},
+{t:"El micrófono no anda",c:"microfono no anda, no funciona el microfono, no me escucha, no dicta, dictado no funciona, no graba, permiso microfono, microfono bloqueado",
+ r:"Si el micrófono no te escucha:\n• En la compu: tocá el candado al lado de la dirección, en Micrófono elegí «Permitir» y probá de nuevo. Dictar anda en Chrome y en Edge.\n• En iPhone: si el dictado de Safari no responde, Netto usa el micrófono del teclado. Tocá donde se escribe, después el 🎤 de abajo a la derecha, y hablá. Si no ves ese 🎤: Ajustes › General › Teclado › Activar dictado.\n• En Android: tocá donde se escribe y usá el 🎤 del teclado.\nSiempre podés escribirlo."},
 {t:"Foto de factura",c:"foto, factura, qr, codigo qr, arca, afip, escanear, camara, sacar foto, comprobante",
  r:"Para cargar una factura con una foto:\n1. Tocá Nuevo → «Foto de factura» (o la cámara 📷 del chat).\n2. Sacale una foto con el código QR de ARCA bien visible, derecho y con buena luz.\n3. Netto lee el tipo, número, CUIT, fecha e importe.\n4. Elegí si compraste (sale plata) o vendiste (entra plata), revisá y tocá «Guardar».\nLa foto se lee en tu teléfono y no se guarda en ningún lado. Si la factura no tiene QR, cargala a mano."},
 
@@ -186,7 +188,7 @@ const VACIAS=new Set("que como para con por los las del una uno unos unas este e
 const NUMEROS=/\b(como (vengo|vine|me fue|me va|estoy|ando|cerre)|cuanto|cuanta|cuantos|cuantas|quien me debe|quienes me deben|que vence|que se vence|que vendi|para que sirve|que hace|que (cosas )?(sabes|podes|sabe|puede) hacer|que me podes decir)\b/;
 /* ("¿para qué sirve…?" lo contesta la intención "funciones" del chat, que muestra solo las secciones prendidas de ese cliente) */
 /* Palabras que dicen "quiero saber cómo se usa": con estas, el manual gana a los números */
-const INTENCION=/\b(como|donde|se puede|puedo|hago|hacer|para que|que es|que significa|sirve|no puedo|no me deja|no veo|no aparece|no encuentro|error|ayuda|explica|paso a paso|funciona|manual|tutorial|ensen)/;
+const INTENCION=/\b(como|donde|se puede|puedo|hago|hacer|para que|que es|que significa|sirve|no puedo|no me deja|no veo|no aparece|no encuentro|no anda|anda mal|no me escucha|no graba|error|ayuda|explica|paso a paso|funciona|manual|tutorial|ensen)/;
 /* Sinónimos: cada palabra de la pregunta suma también la de su grupo */
 const SIN=[["cobro","cobrar","cobre","cobranza","sena","adelanto","anticipo"],["gasto","egreso","salida","gaste","compre","compra"],["ingreso","entrada","venta","vendi","entro"],
   ["obligacion","vencimiento","vence","impuesto","cuota"],["trabajo","pedido","encargo","orden","presupuesto"],["borrar","eliminar","quitar","sacar","anular"],
@@ -214,7 +216,7 @@ function buscar(t){
      Si no es directa, el chat la usa solo si nada más sirvió y el puntaje es alto (fuerte). */
   const intencion=INTENCION.test(q)&&!NUMEROS.test(q);
   return{txt:mejor.r,sug:mejor.s,tema:mejor.t,pts,directa:intencion&&pts>=4,fuerte:pts>=5}}
-const API={MANUAL,buscar,version:"2026-12-28"};
+const API={MANUAL,buscar,version:"2026-12-29"};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;
 if(raiz)raiz.nettoManual=API;
 })(typeof window!=="undefined"?window:null);
