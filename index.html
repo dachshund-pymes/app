@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-29.4">
+<meta name="netto-version" content="2026-12-29.5">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -99,6 +99,9 @@ h2{font-size:22px;font-weight:800}
 .row:first-child{border-top:0}
 .row .a{font-weight:600;overflow-wrap:anywhere}.row .b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .row .c{grid-column:1/-1;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ob-g{display:grid;gap:10px}
+.row.ob-l .c{grid-column:auto}
+.ob-m summary{cursor:pointer;padding:10px 0;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--vit)}
 .row.clk{cursor:pointer}.row.clk:hover .a{color:var(--vit)}
 .bar2{grid-column:1/-1;height:10px;border-radius:5px;background:var(--vi2)}.bar2 i{display:block;height:100%;border-radius:5px;background:var(--vi)}
 .todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:10px}
@@ -699,9 +702,35 @@ function sepPago(n){n=String(n??"").trim();const m=n.match(RX_PAGO);return m?{no
 function conPago(notas,f,med){return(notas?notas+" · ":"")+"Pagado el "+f+(med?" con "+med:"")}
 async function marcarPagado(v,f,med){const h=await call("get_values",{spreadsheetId:SID,range:"Vencimientos!H"+v._r},{cache:false}),n=sepPago(h.payload?.values?.[0]?.[0]).notas;
   await call("update_values",{spreadsheetId:SID,range:"Vencimientos!G"+v._r+":H"+v._r,values:[["Pagado",conPago(n,f||ddmmyyyy(today),med)]]})}
-const txtPago=v=>"Cancelado"+(v.pagF?" el "+dmy(v.pagF):"")+(v.pagM?" · "+v.pagM:"");
+const txtPago=v=>"Pagado"+(v.pagF?" el "+dmy(v.pagF):"")+(v.pagM?" · "+v.pagM:"");
 const repTxt=v=>v.tipo!=="Fijo"?"Eventual":v.rep==="Siempre"?"Fijo · todos los meses":"Fijo · "+v.rep+" meses";
 async function cabVen(){const r=await call("get_values",{spreadsheetId:SID,range:"Vencimientos!I1:J1"},{cache:false});const h=r.payload?.values?.[0]||[];if(String(h[0]??"").trim()!=="Tipo"||String(h[1]??"").trim()!=="Repetir")await call("update_values",{spreadsheetId:SID,range:"Vencimientos!I1:J1",values:[["Tipo","Repetir"]]})}
+/* Pagos marcados antes de guardar la fecha y el medio: se toman de la salida de plata que se anotó al pagar, solo si hay una única
+   con el mismo importe y un nombre que coincide. Si hay dudas, queda sin completar y se carga con «Editar». */
+function completarPagos(ven,caja){const pal=x=>nrm(x).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!/^(otro|otros|del|las|los|pago|plan|cuota|banco)$/.test(w)),usa={},ya=new Set();
+  /* Las salidas que ya son de un pago con fecha y medio guardados no se vuelven a usar */
+  ven.filter(v=>v.est==="Pagado"&&v.pagF).forEach(v=>{const c=caja.find(c=>!ya.has(c._r)&&c.tipo==="Egreso"&&+c.d===+v.pagF&&c.med===v.pagM&&Math.abs(c.imp-v.monto)<1);if(c)ya.add(c._r)});
+  ven.filter(v=>v.est==="Pagado"&&!v.pagF&&v.monto>0).forEach(v=>{const A=pal(v.con+" "+v.org);
+    const c=caja.filter(c=>c.tipo==="Egreso"&&!ya.has(c._r)&&c.d&&Math.abs(c.imp-v.monto)<1&&pal(c.quien).some(w=>A.some(a=>a===w||a.length>=4&&w.startsWith(a)||w.length>=4&&a.startsWith(w))));
+    if(c.length===1)(usa[c[0]._r]=usa[c[0]._r]||[]).push([v,c[0]])});
+  Object.values(usa).forEach(L=>{if(L.length===1){L[0][0].pagF=L[0][1].d;L[0][0].pagM=L[0][1].med}})}
+/* Una tarjeta por obligación: junta los vencimientos del mismo concepto y organismo (los meses de un pago fijo, las cuotas de un plan
+   y el "Saldo de…" que queda al pagar una parte). Va en la sección de lo más urgente que falte pagar; "Pagado" si no falta nada. */
+function tarjetasPagos(V){const g={},base=v=>v.con.replace(/^Saldo de /,"");
+  V.forEach(v=>{const k=nrm(base(v)).trim()+"|"+nrm(v.org).trim();(g[k]=g[k]||[]).push(v)});
+  return Object.values(g).map(L=>{const pen=L.filter(v=>v.est!=="Pagado").sort((a,b)=>(a.d||9e15)-(b.d||9e15)),pag=L.filter(v=>v.est==="Pagado").sort((a,b)=>(b.d||0)-(a.d||0)||(b.pagF||0)-(a.pagF||0));
+    return{con:base(L[0]),org:L[0].org,pen,pag,sec:pen.length?sem(pen[0])[0]:"Pagado",ord:pen.length?+(pen[0].d||9e15):-(pag[0].pagF||pag[0].d||0)}})}
+function tarjetaPago(t){const s=v=>v.est==="Pagado"?txtPago(v):v.d?"Vence el "+dmy(v.d):"Sin fecha";
+  const info=v=>(v.est==="Pagado"&&v.d?"vencía el "+dmy(v.d):"")+(v.cuota?(v.est==="Pagado"&&v.d?" · ":"")+"cuota "+v.cuota:"")+(/^Saldo de /.test(v.con)?" saldo que quedó":"");
+  if(t.pen.length+t.pag.length===1){const v=t.pen[0]||t.pag[0],i=[v.org,info(v)].filter(Boolean).join(" · ");
+    return'<div class="card"><div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+sem(v)[1]+'">'+esc(s(v))+'</span>'+esc(i)+'</span></div></div>'}
+  const li=v=>'<div class="row clk ob-l" data-ven="'+v._r+'"><span class="c"><span class="tag '+sem(v)[1]+'">'+esc(s(v))+'</span>'+esc(info(v))+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span></div>';
+  const mas=(L,n,txt)=>L.slice(0,n).map(li).join("")+(L.length>n?'<details class="ob-m"><summary>'+esc(txt(L.length-n,L.slice(n).reduce((a,v)=>a+v.monto,0)))+'</summary>'+L.slice(n).map(li).join("")+'</details>':"");
+  /* A la vista: todo lo vencido o por vencer, el próximo vencimiento y el último pago; el resto se despliega */
+  const urg=t.pen.filter(v=>v.d&&days(v.d)<=3).length,falta=t.pen.reduce((a,v)=>a+v.monto,0);
+  return'<div class="card"><div class="row"><span class="a">'+esc(t.con)+'</span><span class="b">'+(falta?"Falta "+esc(fmt(falta)):"")+'</span>'+(t.org?'<span class="c">'+esc(t.org)+'</span>':'')+'</div>'+
+    mas(t.pen,Math.max(1,urg),(n,m)=>"Ver "+n+(n===1?" vencimiento más":" vencimientos más")+(m?" · "+fmt(m):""))+
+    mas(t.pag,1,n=>"Ver "+n+(n===1?" pago anterior":" pagos anteriores"))+'</div>'}
 async function siguienteFijo(v){
   if(v.tipo!=="Fijo"||v.rep!=="Siempre"||!v.d)return false;
   const prox=sumarMes(v.d,1);
@@ -734,6 +763,7 @@ function model(){
     return{_r:t._r,raw:t,nro,cli,serv:String(t["Servicio"]).trim(),desc:String(t["Descripción"]).trim(),cant:String(t["Cantidad"]).trim(),est,pr,mat:money(t["Costo materiales"]),ter:money(t["Tercerizado"]),notas:String(t["Notas"]).trim(),cob:cob[nro]||0,saldo:conf?Math.max(0,pr-(cob[nro]||0)):0,conf,ent,fecha:pd(t["Fecha"]),wa:wa[cli]||"",atr:!!ent&&ent<today&&["En producción","Listo para retirar"].includes(est)}});
   const caja=C.map(c=>({_r:c._r,d:pd(c["Fecha"]),tipo:String(c["Tipo"]).trim(),cat:String(c["Categoría"]).trim(),nro:String(c["Nro trabajo"]).trim(),quien:String(c["Cliente o proveedor"]).trim(),med:String(c["Medio de pago"]).trim(),imp:money(c["Importe"])}));
   const ven=V.map(v=>({_r:v._r,con:String(v["Concepto"]).trim(),org:String(v["Organismo"]).trim(),d:pd(v["Vencimiento"]),monto:money(v["Monto"]),cuota:String(v["Cuota"]).trim(),est:String(v["Estado"]).trim()||"Pendiente",...sepPago(v["Notas"]),tipo:String(v["Tipo"]??"").trim()||"Eventual",rep:String(v["Repetir"]??"").trim()})).filter(v=>v.con);
+  completarPagos(ven,caja);
   const cli=L.map(c=>({_r:c._r,n:String(c["Cliente"]).trim(),wa:waAR(c["WhatsApp"]),tipo:String(c["Tipo"]).trim()})).filter(c=>c.n);
   const m0=new Date(today.getFullYear(),today.getMonth(),1);const mes=caja.filter(c=>c.d&&c.d>=m0);
   const ent=mes.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),sal=mes.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
@@ -749,7 +779,7 @@ const waLink=j=>j.wa?"https://wa.me/"+j.wa+"?text="+encodeURIComponent("¡Hola! 
 function ticket(j,c){const tags=[];if(j.atr)tags.push('<span class="tag r">Atrasado '+(-days(j.ent))+' d</span>');else if(j.ent&&j.est!=="Entregado")tags.push('<span class="tag">Para el '+esc(dmy(j.ent))+'</span>');
   if(j.saldo>0)tags.push('<span class="tag o">Falta '+esc(fmt(j.saldo))+'</span>');else if(j.conf&&j.pr>0)tags.push('<span class="tag v">Cobrado</span>');
   return '<button class="tk" type="button" data-job="'+esc(j.nro)+'" style="--c:'+(j.atr?"var(--red)":c)+'"><span class="n">#'+esc(j.nro)+'</span><div class="t">'+esc(j.cli||"Sin cliente")+'</div><div class="s">'+esc(j.serv)+' · '+esc(fmt(j.pr))+'</div><div class="m">'+tags.join("")+'</div></button>'}
-function sem(v){if(v.est==="Pagado")return["Cancelado","v"];const n=days(v.d);if(v.d&&n<0)return["Vencido","r"];if(v.d&&n<=3)return["Vence pronto","o"];return["En término",""]}
+function sem(v){if(v.est==="Pagado")return["Pagado","v"];const n=days(v.d);if(v.d&&n<0)return["Vencido","r"];if(v.d&&n<=3)return["Vence pronto","o"];return["En término",""]}
 
 function header(M){
   const view=cur();const deb=M.jobs.reduce((a,j)=>a+j.saldo,0);
@@ -1164,10 +1194,10 @@ plata(M){
    '<p class="note" style="margin-top:10px">Saldo de caja total: '+esc(fmt(M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)))+' (sin el saldo inicial de Ajustes).</p>';
 },
 pagos(M){
-  const f=FIL.pagos,V=M.ven.filter(v=>enFil(v.d,f));const g={};V.forEach(v=>{const s=sem(v)[0];(g[s]=g[s]||[]).push(v)});
+  const f=FIL.pagos,V=M.ven.filter(v=>enFil(v.d,f)),g={};tarjetasPagos(V).forEach(t=>(g[t.sec]=g[t.sec]||[]).push(t));
   return '<div class="sech"><h2>Obligaciones</h2><button class="btn a" type="button" data-new="ven">＋ Nueva obligación</button></div>'+
    (M.ven.length?filtro("pagos",M.ven.map(v=>v.d))+'<p class="note fil-n">'+V.length+(V.length===1?" pago":" pagos")+' · vencen '+esc(filTxt(f)==="todo"?"en cualquier fecha":filTxt(f))+(V.length?' · '+esc(fmt(V.reduce((a,v)=>a+v.monto,0))):'')+'</p>'+(V.length?"":'<div class="empty">No hay pagos que venzan en esas fechas.</div>'):'')+
-   ["Vencido","Vence pronto","En término","Cancelado"].filter(k=>g[k]).map(k=>'<h3 style="font-size:16px;margin:16px 0 8px">'+k+'</h3><div class="card">'+g[k].sort((a,b)=>k==="Cancelado"?(b.pagF||b.d||0)-(a.pagF||a.d||0):(a.d||0)-(b.d||0)).map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.est==="Pagado"?txtPago(v):v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+(v.est==="Pagado"&&v.d?" · vencía el "+esc(dmy(v.d)):"")+(v.cuota?" · cuota "+esc(v.cuota):"")+'</span></div>'}).join("")+'</div>').join("")+(M.ven.length?"":'<div class="empty">No hay obligaciones cargadas. Cargá impuestos, planes de pago, gastos fijos, Echeqs y cheques por vencer con "Nueva obligación".</div>');
+   ["Vencido","Vence pronto","En término","Pagado"].filter(k=>g[k]).map(k=>'<h3 style="font-size:16px;margin:16px 0 8px">'+k+'</h3><div class="ob-g">'+g[k].sort((a,b)=>a.ord-b.ord).map(tarjetaPago).join("")+'</div>').join("")+(M.ven.length?"":'<div class="empty">No hay obligaciones cargadas. Cargá impuestos, planes de pago, gastos fijos, Echeqs y cheques por vencer con "Nueva obligación".</div>');
 },
 clientes(M){
   return '<div class="sech"><h2>Clientes</h2><button class="btn b" type="button" data-new="cli">＋ Nuevo cliente</button></div><div class="card">'+(M.cli.map(c=>{const js=M.jobs.filter(j=>j.cli===c.n);const debe=js.reduce((a,j)=>a+j.saldo,0),comp=js.filter(j=>j.conf).reduce((a,j)=>a+j.pr,0);
@@ -1348,9 +1378,9 @@ function detailVen(r){
     /* Primero se anota la salida de plata; la obligación queda pagada recién al guardar (si se cancela, no cambia nada) */
     const chq=v.org==="Echeq"||v.org==="Cheque";
     const revisar=()=>checkRow("Vencimientos",v._r,"B",v.con);
-    const marcar=async(f,med)=>{await marcarPagado(v,f,med);const px=await siguienteFijo(v);setTimeout(()=>toast(px?"Cancelado ✓ · el próximo vence el "+ddmmyyyy(px):"Obligación cancelada ✓"),3300)};
+    const marcar=async(f,med)=>{await marcarPagado(v,f,med);const px=await siguienteFijo(v);setTimeout(()=>toast(px?"Pagado ✓ · el próximo vence el "+ddmmyyyy(px):"Obligación pagada ✓"),3300)};
     close();formCaja({tipo:"Egreso",fijo:true,cat:chq?"":"Impuestos",quien:chq?v.con.replace(/^(Echeq|Cheque)( N° \S+)? · /,""):v.org,imp:v.monto||"",med:chq?v.org:undefined,
-      nota:(chq?"El "+v.org.toLowerCase()+" se cobró: anotá la salida de plata y elegí el motivo. ":"Anotá cómo lo pagaste. ")+"Al guardar, «"+v.con+"» queda como cancelado.",antes:revisar,despues:marcar,soloPagar:async(f,med)=>{await revisar();await marcar(f,med)}});volverA(()=>detailVen(r))};
+      nota:(chq?"El "+v.org.toLowerCase()+" se cobró: anotá la salida de plata y elegí el motivo. ":"Anotá cómo lo pagaste. ")+"Al guardar, «"+v.con+"» queda como pagado.",antes:revisar,despues:marcar,soloPagar:async(f,med)=>{await revisar();await marcar(f,med)}});volverA(()=>detailVen(r))};
 }
 
 /* ---------- conexión con la planilla ---------- */
