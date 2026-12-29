@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-29.2">
+<meta name="netto-version" content="2026-12-29.3">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -606,7 +606,7 @@ async function resolverBurbuja(tok){
   catch(e){r=null}
   window.nettoBurbuja=r;resolverP(r);
   if(!r||r.error==="TOKEN_INVALIDO"||r.error==="ERROR_SERVIDOR")return true; /* sigue como antes; si el ingreso venció, Sheets lo pide de nuevo */
-  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;servDelRubro(r.burbuja.rubro);aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
+  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;servDelRubro(r.burbuja.rubro);vocDelRubro(r.burbuja.rubro);aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
   ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
   $("hh").textContent="Sin burbuja todavía";return false}
 const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:J500",L:"Clientes!A1:C800"};
@@ -628,6 +628,24 @@ const SERV_RUBRO=[
   [/comerc|venta|tienda|almacen|kiosco|negocio/,["Venta en el local","Venta por encargo","Venta mayorista","Venta online","Envío a domicilio","Otros"]]];
 function servDelRubro(rubro){const r=String(rubro||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!r)return;
   const m=SERV_RUBRO.find(([rx])=>rx.test(r));const l=m?m[1]:["Venta","Servicio","Pedido por encargo","Otros"];if(l)SERV.splice(0,SERV.length,...l)}
+/* Palabra para lo que se le hace o vende a un cliente: «trabajo» en rubros con proceso productivo (imprenta, construcción,
+   agro, servicios…) y «pedido» en comercios y gastronomía. Solo cambia lo que se lee en pantalla: la hoja sigue llamándose
+   Trabajos y los valores guardados no cambian. No toca lo que escribió la persona (sus mensajes del chat, lo que tipea). */
+let VOC=null;
+const VOC_RX=/\b([Tt])rabajos?(?![\wáéíóúñ])|\b([Ee])n (?:producción|máquina)(?![\wáéíóúñ])/g;
+const vocTxt=t=>t.replace(VOC_RX,(m,T,E)=>E?E+"n preparación":(T==="T"?"P":"p")+"edido"+(m.endsWith("s")?"s":""));
+function vocNodo(root){if(!VOC||!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(p.tagName)||p.closest(".nc-m.u,[data-novoc]"))return NodeFilter.FILTER_REJECT;
+    VOC_RX.lastIndex=0;return VOC_RX.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+  const L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(n=>{const p=n.parentElement;if(p.tagName==="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",p.textContent);n.nodeValue=vocTxt(n.nodeValue)});
+  (root.querySelectorAll?[root,...root.querySelectorAll("[placeholder],[title],[aria-label]")]:[]).forEach(el=>{if(!el.getAttribute||el.closest(".nc-m.u,[data-novoc]"))return;
+    ["placeholder","title","aria-label"].forEach(a=>{const v=el.getAttribute(a);if(v&&(VOC_RX.lastIndex=0,VOC_RX.test(v)))el.setAttribute(a,vocTxt(v))})})}
+function vocDelRubro(rubro){const r=String(rubro||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  VOC=/comerc|venta|tienda|almacen|kiosco|negocio|gastron|resto|comida|\bbar\b|cafe|rotiser|panader/.test(r)?"pedido":null;
+  if(!VOC||vocDelRubro.obs)return;vocNodo(document.body);
+  vocDelRubro.obs=new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==="characterData")vocNodo(m.target.parentElement);else m.addedNodes.forEach(n=>vocNodo(n.nodeType===3?n.parentElement:n))})});
+  vocDelRubro.obs.observe(document.body,{childList:true,subtree:true,characterData:true})}
+window.nettoVoc=()=>VOC||"trabajo";
 const EST=["Presupuestado","En producción","Listo para retirar","Entregado","Cancelado"];
 const CAT_IN=["Seña","Cobro de trabajo","Otro ingreso"],CAT_OUT=["Papel e insumos","Tercerizados","Alquiler","Servicios (luz, internet)","Impuestos","Sueldos","Mantenimiento","Retiro del dueño","Otros gastos"];
 const MED=["Efectivo","Transferencia","Mercado Pago","Tarjeta","Cuenta corriente","Echeq","Cheque"],CLASE_EG=["Pago o impuesto","Echeq","Cheque"];
@@ -637,6 +655,7 @@ const ORG=["ARCA","Rentas","Municipalidad","Banco","Otro"],TIPCLI=["Comercio","E
 function nomEst(e){return({"En producción":"En proceso","Listo para retirar":"Terminado"})[e]||e}
 const STAGES=[["Presupuestado","Presupuesto","var(--mute)"],["En producción","En proceso","var(--blu)"],["Listo para retirar","Terminado","var(--amb)"],["Entregado","Entregado","var(--grn)"]];
 const D={T:null,C:null,V:null,L:null},ERR={};let mcp=null,busy=false;
+const espera=el=>{if(el)el.textContent="Esperá un segundo: estoy terminando de guardar lo anterior."};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>{if(typeof v==="number")return v;const s=String(v??"").trim();if(!s||s==="-")return 0;const n=Number(s.replace(/[^\d,.-]/g,"").replace(/\./g,"").replace(",","."));return isNaN(n)?0:n};
@@ -1103,7 +1122,7 @@ inicio(M){
   M.jobs.filter(j=>j.atr).forEach(j=>it.push({c:"var(--red)",i:"!",t:"#"+j.nro+" "+j.cli+" está atrasado",s:j.serv+" · se prometió para el "+dmy(j.ent),job:j.nro}));
   M.jobs.filter(j=>j.est==="Listo para retirar").forEach(j=>it.push({c:"var(--amb)",i:"✓",t:"Avisar a "+j.cli+" que el #"+j.nro+" está listo",s:j.wa?"Tocá para avisar por WhatsApp":"Falta su WhatsApp en Clientes",job:j.nro}));
   M.jobs.filter(j=>j.est==="Entregado"&&j.saldo>0).forEach(j=>it.push({c:"var(--vi)",i:"$",t:"Cobrar "+fmt(j.saldo)+" a "+j.cli,s:"#"+j.nro+" ya entregado",job:j.nro}));
-  M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<=3).sort((a,b)=>a.d-b.d).forEach(v=>{const n=days(v.d);it.push({c:n<0?"var(--red)":"var(--amb)",i:"⏰",t:"Pagar "+v.con+(v.monto?" · "+fmt(v.monto):""),s:(v.org?v.org+" · ":"")+(n<0?"venció hace "+(-n)+" d":n===0?"vence hoy":n===1?"vence mañana":"vence en "+n+" días"),ven:v._r})});
+  M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<=3).sort((a,b)=>a.d-b.d).forEach(v=>{const n=days(v.d);it.push({c:n<0?"var(--red)":"var(--amb)",i:"⏰",t:(/^pago\b/i.test(v.con)?v.con:"Pagar "+v.con)+(v.monto?" · "+fmt(v.monto):""),s:(v.org?v.org+" · ":"")+(n<0?"venció hace "+(-n)+" d":n===0?"vence hoy":n===1?"vence mañana":"vence en "+n+" días"),ven:v._r})});
   const deb={};M.jobs.filter(j=>j.saldo>0).forEach(j=>deb[j.cli]=(deb[j.cli]||0)+j.saldo);
   const vs={};M.jobs.filter(j=>j.conf).forEach(j=>vs[j.serv||"Otros"]=(vs[j.serv||"Otros"]||0)+j.pr);const VS=Object.entries(vs).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=VS.length?VS[0][1]:1;
   const pend=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||0)-(b.d||0)).slice(0,6);
@@ -1129,7 +1148,7 @@ plata(M){
   return '<div class="sech"><h2>Movimientos</h2><div class="acts"><button class="btn g" type="button" data-new="cobro">＋ Entró plata</button><button class="btn r" type="button" data-new="mov">＋ Salió plata</button></div></div>'+
    filtro("plata",M.caja.map(c=>c.d))+
    '<div class="res"><div><span>Entró</span><b style="color:var(--grn)">'+esc(fmt(e))+'</b></div><div><span>Salió</span><b style="color:var(--red)">'+esc(fmt(s))+'</b></div><div><span>Quedó</span><b>'+esc(fmt(e-s))+'</b></div></div>'+
-   '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f)==="todo"?"todas las fechas":filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
+   '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f)==="todo"?"todas las fechas":filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row'+(puedeTocarCaja()?' clk" data-cj="'+c._r+'" role="button" tabindex="0" title="Ver, editar o borrar este movimiento':'')+'"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
    '<p class="note" style="margin-top:10px">Saldo de caja total: '+esc(fmt(M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)))+' (sin el saldo inicial de Ajustes).</p>';
 },
 pagos(M){
@@ -1147,17 +1166,50 @@ function render(){const M=model();header(M);const v=cur();document.querySelector
   $("view").querySelectorAll(".sech h2").forEach(h=>{const k=NAVS.find(k=>NOMBRES[k]===h.textContent.trim());if(k)h.textContent=alias(k,NOMBRES[k])})}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
 
+/* Movimientos: verlos, corregirlos o borrarlos desde la app (dueño, auditor y socios; los operadores no).
+   Antes de escribir se confirma que la fila sigue siendo la misma (por su ID, o por fecha e importe si se cargó a mano en la planilla).
+   Borrar deja la fila vacía: la app saltea las filas vacías y no se corre ninguna otra fila. */
+function puedeTocarCaja(){return!BUR||!BUR.usuario||BUR.usuario.rol!=="OPERADOR"}
+window.nettoPuedeTocarCaja=puedeTocarCaja;
+function filaCaja(r){return(D.C||[]).find(c=>String(c._r)===String(r))||null}
+async function mismaFilaCaja(c){const res=await call("get_values",{spreadsheetId:SID,range:"Caja!A"+c._r+":I"+c._r},{cache:false});const v=(res.payload?.values?.[0]||[]).map(x=>String(x??"").trim());
+  const id=String(c["ID"]??"").trim(),ok=id?v[7]===id:(v[0]===String(c["Fecha"]??"").trim()&&money(v[6])===money(c["Importe"]));
+  if(!ok)throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
+function detailCaja(r){const c=filaCaja(r);if(!c||!puedeTocarCaja())return;
+  const tipo=String(c["Tipo"]).trim(),ing=tipo==="Ingreso",imp=money(c["Importe"]);
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML='<div class="sheet"><h3>'+esc(ing?"Entró plata":"Salió plata")+' · '+esc(fmt(imp))+'</h3><div class="kv"><span>Fecha</span><b>'+esc(String(c["Fecha"]||"—"))+'</b><span>Motivo</span><b>'+esc(String(c["Categoría"]||"—"))+'</b><span>'+(ing?"Cliente":"A quién")+'</span><b>'+esc(String(c["Cliente o proveedor"]||"—"))+'</b><span>Medio</span><b>'+esc(String(c["Medio de pago"]||"—"))+'</b>'+(String(c["Nro trabajo"]||"").trim()?'<span>Trabajo</span><b>#'+esc(String(c["Nro trabajo"]))+'</b>':'')+'</div>'+
+    '<div class="err" id="cjerr"></div><div class="acts" style="margin-top:16px"><button class="btn" type="button" id="cje">Editar</button><button class="btn sec" type="button" id="cjb">Borrar</button><button class="btn sec" type="button" id="cjx">Cerrar</button></div></div>';
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#cjx").onclick=close;
+  ov.querySelector("#cje").onclick=()=>{close();formEditCaja(c)};
+  const b=ov.querySelector("#cjb");b.onclick=async()=>{
+    if(!b.dataset.ok){b.dataset.ok="1";b.textContent="Sí, borrar este movimiento";b.classList.remove("sec");b.classList.add("r");ov.querySelector("#cjerr").textContent="Se borra de la planilla. No se puede deshacer desde la app.";return}
+    if(busy){espera(ov.querySelector("#cjerr"));return}busy=true;b.disabled=true;b.textContent="Borrando…";
+    try{await mismaFilaCaja(c);await call("update_values",{spreadsheetId:SID,range:"Caja!A"+c._r+":I"+c._r,values:[["","","","","","","","",""]]});close();toast("Movimiento borrado ✓");busy=false;await refresh()}
+    catch(err){ov.querySelector("#cjerr").textContent=werr(err);b.disabled=false;b.textContent="Reintentar"}finally{busy=false}}}
+function formEditCaja(c){const tipo=String(c["Tipo"]).trim(),ing=tipo==="Ingreso",cats=ing?CAT_IN:CAT_OUT,cat=String(c["Categoría"]).trim();
+  const f=open('<h3>Editar movimiento</h3>'+
+    fld("Fecha",inp("fecha","date",dmy2iso(pd(c["Fecha"]))))+
+    fld("Motivo",chips("cat",cats.includes(cat)||!cat?cats:cats.concat([cat]),cat))+
+    '<div class="two">'+fld("Importe ($)",inp("imp","number",money(c["Importe"]),'inputmode="decimal" min="0"'))+fld("Medio",'<select class="in2" name="med"><option value="">—</option>'+MED.map(m=>'<option value="'+esc(m)+'"'+(m===String(c["Medio de pago"]).trim()?" selected":"")+'>'+esc(m)+'</option>').join("")+'</select>')+'</div>'+
+    fld(ing?"Cliente":"A quién",inp("quien","text",String(c["Cliente o proveedor"]||"")))+
+    (ing?fld("Nro de trabajo",inp("nro","text",String(c["Nro trabajo"]||"")),"Si este cobro es de un trabajo"):''),
+  async val=>{const imp=Number(val("imp"));need(val("imp")!==""&&imp>0,"Falta el importe.");need(val("fecha"),"Falta la fecha.");
+    await mismaFilaCaja(c);const nro=ing?val("nro"):String(c["Nro trabajo"]||"");
+    await call("update_values",{spreadsheetId:SID,range:"Caja!A"+c._r+":G"+c._r,values:[[iso2dmy(val("fecha")),tipo,val("cat")||cat,nro===""?"":(isNaN(+nro)?nro:+nro),val("quien"),val("med"),imp]]})});
+  return f}
 /* ---------- formularios ---------- */
 function open(html,onSubmit){
   const ov=document.createElement("div");ov.className="ov";ov.innerHTML='<form class="sheet" novalidate>'+html+'<div class="err" id="ferr"></div><div class="acts" style="margin-top:16px"><button class="btn" type="submit" id="fok">Guardar</button><button class="btn sec" type="button" id="fx">Cancelar</button></div></form>';
   document.body.appendChild(ov);const f=ov.querySelector("form");
   const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#fx").onclick=close;
   f.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const g=c.parentElement;g.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===c));g.dataset.val=c.dataset.v;g.dispatchEvent(new Event("change",{bubbles:true}))});
-  f.addEventListener("submit",async e=>{e.preventDefault();if(busy)return;const val=n=>{const el=f.querySelector('[name="'+n+'"]');return el?(el.dataset.val!==undefined&&el.classList.contains("chips")?el.dataset.val:el.value.trim()):""};
-    $("ferr").textContent="";busy=true;$("fok").disabled=true;$("fok").textContent="Guardando…";
-    try{const r=await onSubmit(val,f);if(r!==false){close();toast("Guardado en la planilla ✓");await refresh()}}
+  f.addEventListener("submit",async e=>{e.preventDefault();if(busy){espera($("ferr"));return}const val=n=>{const el=f.querySelector('[name="'+n+'"]');return el?(el.dataset.val!==undefined&&el.classList.contains("chips")?el.dataset.val:el.value.trim()):""};
+    const ok=$("fok");$("ferr").textContent="";busy=true;ok.disabled=true;ok.textContent="Guardando…";
+    /* Guardado: se libera enseguida, así lo siguiente que cargues no queda esperando a que se relea la planilla */
+    try{const r=await onSubmit(val,f);if(r!==false){close();toast("Guardado en la planilla ✓");busy=false;await refresh();return}}
     catch(err){$("ferr").textContent=werr(err)}
-    finally{busy=false;const b=$("fok");if(b){b.disabled=false;b.textContent="Guardar"}}});
+    finally{busy=false;ok.disabled=false;ok.textContent="Guardar"}});
   return f;
 }
 const chips=(name,opts,sel,nom)=>'<div class="chips" name="'+name+'" data-val="'+esc(sel||"")+'">'+opts.map(o=>'<button type="button" class="chip'+(o===sel?" on":"")+'" data-v="'+esc(o)+'">'+esc(nom?nom(o):o)+'</button>').join("")+'</div>';
@@ -1205,9 +1257,9 @@ function formCaja(pre){
     if(pre.despues)await pre.despues(iso2dmy(val("fecha")),val("med"));
   });
   let medOk=false;f.addEventListener("change",e=>{if(e.target.closest('.chips[name="med"]'))medOk=true});
-  const solo=f.querySelector("#cjSolo");if(solo)solo.onclick=async()=>{if(busy)return;busy=true;solo.disabled=true;solo.textContent="Guardando…";
+  const solo=f.querySelector("#cjSolo");if(solo)solo.onclick=async()=>{if(busy){espera($("ferr"));return}busy=true;solo.disabled=true;solo.textContent="Guardando…";
     /* El medio de pago viene en "Efectivo" de fábrica: se anota solo si la persona lo eligió (o si es un cheque) */
-    try{await pre.soloPagar(iso2dmy(f.querySelector('[name="fecha"]').value),pre.med||medOk?f.querySelector('.chips[name="med"]').dataset.val:"");f.closest(".ov").remove();await refresh()}catch(err){$("ferr").textContent=werr(err);solo.disabled=false;solo.textContent="Solo marcar como pagada, sin anotar el gasto"}finally{busy=false}};
+    try{await pre.soloPagar(iso2dmy(f.querySelector('[name="fecha"]').value),pre.med||medOk?f.querySelector('.chips[name="med"]').dataset.val:"");f.closest(".ov").remove();busy=false;await refresh()}catch(err){$("ferr").textContent=werr(err);solo.disabled=false;solo.textContent="Solo marcar como pagada, sin anotar el gasto"}finally{busy=false}};
   f.addEventListener("change",e=>{const g=e.target.closest('.chips[name="tipo"]');if(g){const t=g.dataset.val;$("catw").innerHTML=chips("cat",t==="Ingreso"?CAT_IN:CAT_OUT,t==="Ingreso"?"Cobro de trabajo":"");$("jobw").hidden=t!=="Ingreso";f.querySelector("h3").textContent=t==="Ingreso"?"Entró plata":"Salió plata"}
     if(e.target.name==="nro"){const j=model().jobs.find(x=>x.nro===e.target.value);if(j){const q=f.querySelector('[name="quien"]');if(!q.value)q.value=j.cli;const im=f.querySelector('[name="imp"]');if(!im.value&&j.saldo>0)im.value=Math.round(j.saldo)}}});
   if(tipo!=="Ingreso")$("jobw").hidden=true;
@@ -1268,7 +1320,7 @@ function detailJob(nro){
   ov.innerHTML='<div class="sheet"><h3>#'+esc(j.nro)+' · '+esc(j.cli)+'</h3><div class="kv"><span>Estado</span><b>'+esc(nomEst(j.est))+(j.atr?' <span class="tag r">Atrasado</span>':'')+'</b><span>Servicio</span><b>'+esc(j.serv)+'</b>'+(j.desc?'<span>Descripción</span><b>'+esc(j.desc)+'</b>':'')+(j.cant?'<span>Cantidad</span><b>'+esc(j.cant)+'</b>':'')+'<span>Para cuándo</span><b>'+esc(j.ent?dmy(j.ent):"—")+'</b><span>Precio</span><b>'+esc(fmt(j.pr))+'</b><span>Ya cobré</span><b>'+esc(fmt(j.cob))+'</b><span>Falta cobrar</span><b style="color:'+(j.saldo>0?"var(--red)":"inherit")+'">'+esc(fmt(j.saldo))+'</b><span>Me queda</span><b>'+esc(fmt(j.pr-j.mat-j.ter))+(j.pr>0?' ('+Math.round((j.pr-j.mat-j.ter)/j.pr*100)+'%)':'')+'</b>'+(j.notas?'<span>Notas</span><b>'+esc(j.notas)+'</b>':'')+'</div>'+
     '<div class="acts">'+(next?'<button class="btn '+next[2]+'" id="dn">'+next[1]+'</button>':'')+(j.saldo>0?'<button class="btn g" id="dc">Cobrar</button>':'')+(j.est==="Listo para retirar"&&j.wa?'<a class="btn g" href="'+esc(waLink(j))+'" target="_blank" rel="noopener">Avisar al cliente</a>':'')+'<button class="btn sec" id="de">Editar</button>'+(j.est!=="Cancelado"&&j.est!=="Entregado"?'<button class="btn sec" id="dk">Cancelar trabajo</button>':'')+'<button class="btn sec" id="dx">Cerrar</button></div><div class="err" id="derr"></div></div>';
   document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#dx").onclick=close;
-  const setEst=async(e,btn)=>{if(busy)return;busy=true;btn.disabled=true;btn.textContent="Guardando…";try{await checkRow("Trabajos",j._r,"A",j.nro);await call("update_values",{spreadsheetId:SID,range:"Trabajos!H"+j._r,values:[[e]]});close();toast(nomEst(e)+" ✓");await refresh()}catch(err){ov.querySelector("#derr").textContent=werr(err);btn.disabled=false;btn.textContent="Reintentar"}finally{busy=false}};
+  const setEst=async(e,btn)=>{if(busy){espera(ov.querySelector("#derr"));return}busy=true;btn.disabled=true;btn.textContent="Guardando…";try{await checkRow("Trabajos",j._r,"A",j.nro);await call("update_values",{spreadsheetId:SID,range:"Trabajos!H"+j._r,values:[[e]]});close();toast(nomEst(e)+" ✓");busy=false;await refresh()}catch(err){ov.querySelector("#derr").textContent=werr(err);btn.disabled=false;btn.textContent="Reintentar"}finally{busy=false}};
   if(next)ov.querySelector("#dn").onclick=e=>setEst(next[0],e.currentTarget);
   const dk=ov.querySelector("#dk");if(dk)dk.onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){setEst("Cancelado",b)}else{b.dataset.sure=1;b.textContent="¿Seguro? Tocá de nuevo";b.classList.remove("sec");b.classList.add("r")}};
   const dc=ov.querySelector("#dc");if(dc)dc.onclick=()=>{close();formCaja({tipo:"Ingreso",fijo:true,cat:"Cobro de trabajo",nro:j.nro,quien:j.cli,imp:Math.round(j.saldo*100)/100})};
@@ -1394,30 +1446,35 @@ function nettoEntender(txt){
 window.nettoEntender=nettoEntender;
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 /* Dictado con la voz del navegador, sin trabar nunca la pantalla.
-   En iPhone y iPad (Safari y la app instalada) el dictado del navegador queda "grabando" sin escuchar y traba la app,
-   así que ahí no se usa: se abre el teclado para usar su micrófono, que en iPhone funciona bien.
-   En los demás: corta solo si en 8 s no empezó a escuchar, tiene un tope de 60 s, y si "Terminar" no cierra en 1,5 s lo aborta. */
+   Corta solo si en 8 s (7 s en iPhone) no llegó nada, tiene un tope de 60 s, y si "Terminar" no cierra en 1,5 s lo aborta.
+   Si termina sin haber entendido ninguna palabra (y no fue la persona la que lo frenó) avisa «sin-voz», así nunca
+   queda el micrófono apagándose sin decir nada. */
 const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 /* iPhone: se prueba el dictado de verdad. Si en 7 s no llega ninguna palabra, se corta, se usa el teclado
    y ese teléfono queda 3 días en modo teclado para no volver a esperar. */
 const IOS_NO="netto.dictadoIOS";
+/* Para el aviso de dictar con el teclado: iPhone, otro celular o tablet, o compu (sin teclado con micrófono) */
+const dispo=()=>esIOS()?"ios":(navigator.maxTouchPoints>0&&matchMedia("(pointer:coarse)").matches)?"tactil":"compu";
 function dictadoOk(){if(!SR)return false;if(!esIOS())return true;try{const t=+localStorage.getItem(IOS_NO)||0;return Date.now()-t>3*864e5}catch(e){return true}}
 function dictado(o){
   let rec;try{rec=new SR()}catch(e){setTimeout(()=>o.onFin&&o.onFin("no-arranca"),0);return{parar(){},vivo:()=>false}}
-  const ios=esIOS();let vivo=true,oyo=false;const T=[];
+  const ios=esIOS();let vivo=true,oyo=false,palabras=false,frenado=false;const T=[];
   const fin=err=>{if(!vivo)return;vivo=false;T.forEach(clearTimeout);rec.onstart=rec.onaudiostart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort()}catch(e){}
-    if(ios&&err==="no-arranca")try{localStorage.setItem(IOS_NO,String(Date.now()))}catch(e){}
+    if(err==="no-speech"&&!frenado||!err&&!palabras&&!frenado)err="sin-voz";
+    /* iPhone: si no arrancó, no hay permiso o no entendió nada, ese teléfono pasa 3 días a dictar con el teclado.
+       Así el próximo toque abre el teclado enseguida (iPhone solo lo abre si es al instante del toque). */
+    if(ios&&/^(no-arranca|sin-voz|not-allowed|service-not-allowed)$/.test(err||""))try{localStorage.setItem(IOS_NO,String(Date.now()))}catch(e){}
     o.onFin&&o.onFin(err||null)};
   /* En iPhone el modo continuo se cuelga: se dicta una frase por vez y termina solo al callarse */
   rec.lang="es-AR";rec.continuous=!ios;rec.interimResults=!!o.parciales;
   rec.onstart=rec.onaudiostart=()=>{if(!ios)oyo=true;o.onEscucha&&o.onEscucha()};
-  rec.onresult=ev=>{oyo=true;try{o.onResultado(ev)}catch(e){}};
+  rec.onresult=ev=>{oyo=true;try{for(let i=ev.resultIndex;i<ev.results.length;i++)if(String(ev.results[i][0].transcript||"").trim())palabras=true}catch(e){palabras=true}try{o.onResultado(ev)}catch(e){}};
   rec.onerror=ev=>fin(ev&&ev.error||"error");
   rec.onend=()=>fin(null);
   T.push(setTimeout(()=>{if(!oyo)fin("no-arranca")},ios?7000:8000),setTimeout(()=>fin(null),60000));
   try{rec.start()}catch(e){fin("no-arranca")}
-  return{parar(){if(!vivo)return;try{rec.stop()}catch(e){}T.push(setTimeout(()=>fin(null),1500))},vivo:()=>vivo}}
-window.nettoDictado={ok:dictadoOk,iniciar:dictado,ios:esIOS};
+  return{parar(){if(!vivo)return;frenado=true;try{rec.stop()}catch(e){}T.push(setTimeout(()=>fin(null),1500))},vivo:()=>vivo}}
+window.nettoDictado={ok:dictadoOk,iniciar:dictado,ios:esIOS,dispo};
 function vzFila(m,k){const sel=(n,ops,v,ph)=>'<select class="in2" name="'+n+k+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+ops.map(o=>'<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
   return '<div class="vz-r" data-k="'+k+'"><label class="ck"><input type="checkbox" name="ok'+k+'" checked> Cargar este movimiento</label><div class="fr">«'+esc(m.frase)+'»</div><div class="g">'+
     sel("t",["Ingreso","Egreso"],m.tipo,"¿Entra o sale?")+sel("c",m.tipo==="Ingreso"?CAT_IN:m.tipo==="Egreso"?CAT_OUT:[],m.cat,"Motivo")+
@@ -1453,7 +1510,8 @@ function formVoz(){
       mic.classList.add("on");mic.textContent="■ Terminar";mic.setAttribute("aria-pressed","true");
       rec=dictado({onResultado:ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)dicho+=ev.results[i][0].transcript+" ";tx.value=(base+dicho).trim();tx.dispatchEvent(new Event("input"))},
         onFin:err=>{rec=null;quieto();if(err==="not-allowed"||err==="service-not-allowed")toast("Para dictar, permití el micrófono en el navegador o usá el del teclado.");
-          else if(err==="no-arranca")toast("El dictado no arrancó. Usá el micrófono del teclado.");else if(err&&err!=="aborted"&&err!=="no-speech")toast("Se cortó el dictado. Probá de nuevo.");
+          else if(err==="no-arranca")toast(dispo()==="compu"?"El dictado no arrancó. Fijate que la compu tenga micrófono, o escribilo.":"El dictado no arrancó. Usá el micrófono del teclado.");
+          else if(err==="sin-voz")toast("No te escuché. Tocá «Dictar» y hablá cerca del micrófono.");else if(err&&err!=="aborted"&&err!=="no-speech")toast("Se cortó el dictado. Probá de nuevo.");
           if(err)tx.focus()}})};
     f.closest(".ov").addEventListener("click",e=>{if(e.target.id==="fx"||e.target.classList.contains("ov"))parar()})}
   setTimeout(()=>tx.focus(),50)}
@@ -1660,8 +1718,9 @@ addEventListener("visibilitychange",()=>{if(!document.hidden&&MSJ.lista!==null)c
 /* ==== FIN MENSAJES ==== */
 
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-job],[data-ven],[data-new]");if(!t)return;
+  const t=e.target.closest("[data-job],[data-ven],[data-cj],[data-new]");if(!t)return;
   if(t.tagName==="A")e.preventDefault();
+  if(t.dataset.cj){detailCaja(t.dataset.cj);return}
   if(t.dataset.job){detailJob(t.dataset.job);return}
   if(t.dataset.ven){detailVen(t.dataset.ven);return}
   const n=t.dataset.new;if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}
@@ -2462,13 +2521,17 @@ function pararDictado(){if(ncRec)ncRec.parar();else micQuieto()}
 /* iPhone: el dictado del navegador se traba, así que se dicta con el micrófono del teclado. Aviso a la vista, arriba del campo */
 function micAviso(){const m=$("ncMic");if(!m)return;m.classList.remove("aviso");void m.offsetWidth;m.classList.add("aviso");clearTimeout(micAviso.t);micAviso.t=setTimeout(()=>m.classList.remove("aviso"),2200)}
 function cerrarAvisoDictado(){const h=$("ncHint");if(h)h.remove();const t=$("ncTxt");if(t&&t.dataset.ph!==undefined){t.placeholder=t.dataset.ph;delete t.dataset.ph}}
+const dispoChat=()=>{const D=window.nettoDictado;return D&&D.dispo?D.dispo():"tactil"};
 function dictarConTeclado(){
   micAviso();const t=$("ncTxt"),f=$("ncForm");
   let h=$("ncHint");if(!h&&f){h=document.createElement("div");h.id="ncHint";h.className="nc-hint";h.setAttribute("role","status");
-    h.innerHTML='<b>Dictale a Netto con el teclado</b>Se abre el teclado: tocá el micrófono 🎤 que está abajo a la derecha, debajo de las letras, hablá y después tocá la flecha para mandar.<span>¿No ves ese micrófono? Ajustes › General › Teclado › Activar dictado. Versión '+esc(window.NETTO_VER||"")+'</span><button type="button" aria-label="Cerrar aviso">×</button>';
+    const d=dispoChat(),V=' Versión '+esc(window.NETTO_VER||"");
+    h.innerHTML=(d==="ios"?'<b>Dictale a Netto con el teclado</b>Si no se abrió el teclado, tocá donde se escribe. Después tocá el micrófono 🎤 que está abajo a la derecha, debajo de las letras, hablá y tocá la flecha para mandar.<span>¿No ves ese micrófono? Ajustes › General › Teclado › Activar dictado.'+V+'</span>'
+      :d==="tactil"?'<b>Dictale a Netto con el teclado</b>Si no se abrió el teclado, tocá donde se escribe. Después tocá el micrófono 🎤 del teclado, hablá y tocá la flecha para mandar.<span>'+V+'</span>'
+      :'<b>Este navegador no me deja dictar</b>Podés escribirlo acá, o abrir Netto en Chrome o Edge para dictar con el micrófono de la compu.<span>'+V+'</span>')+'<button type="button" aria-label="Cerrar aviso">×</button>';
     h.querySelector("button").onclick=()=>{cerrarAvisoDictado();t&&t.focus()};f.parentNode.insertBefore(h,f)}
   clearTimeout(dictarConTeclado.t);dictarConTeclado.t=setTimeout(cerrarAvisoDictado,20000);
-  if(t){if(t.dataset.ph===undefined)t.dataset.ph=t.placeholder||"";t.placeholder="Tocá 🎤 en el teclado y hablá…";t.focus()}}
+  if(t){if(t.dataset.ph===undefined)t.dataset.ph=t.placeholder||"";t.placeholder=dispoChat()==="compu"?"Escribí acá…":"Tocá 🎤 en el teclado y hablá…";t.focus()}}
 function dictarChat(){
   if(ncRec&&ncRec.vivo()){pararDictado();return}
   const D=window.nettoDictado;if(!D||!D.ok()){dictarConTeclado();return}
@@ -2478,8 +2541,14 @@ function dictarChat(){
   ncRec=D.iniciar({parciales:true,
     onResultado:ev=>{let tmp="";for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)fin+=r[0].transcript+" ";else tmp+=r[0].transcript}t.value=(base+fin+tmp).trim()},
     onFin:err=>{ncRec=null;micQuieto();if(t.dataset.ph!==undefined){t.placeholder=t.dataset.ph;delete t.dataset.ph}
-      if(err==="not-allowed"||err==="service-not-allowed"){burbuja("No tengo permiso para usar el micrófono. Podés darlo en los ajustes del navegador, o dictar con el micrófono del teclado.","a");dictarConTeclado();return}
-      if(err==="no-arranca"){if(D.ios&&D.ios())burbuja("El dictado de este iPhone no me respondió, así que uso el micrófono del teclado.","a");dictarConTeclado();return}
+      if(err==="not-allowed"||err==="service-not-allowed"){
+        if(dispoChat()==="compu"){burbuja("No tengo permiso para usar el micrófono. Tocá el candado o el ícono de ajustes al lado de la dirección, en Micrófono elegí «Permitir» y probá de nuevo.","a");return}
+        burbuja(D.ios&&D.ios()?"El dictado de este iPhone no me dejó escuchar, así que uso el micrófono del teclado.":"No tengo permiso para usar el micrófono. Podés darlo en los ajustes del navegador, o dictar con el micrófono del teclado.","a");dictarConTeclado();return}
+      if(err==="no-arranca"||err==="sin-voz"&&D.ios&&D.ios()){
+        if(dispoChat()==="compu"){burbuja(err==="sin-voz"?"No te escuché. Tocá el micrófono y hablá cerca de la compu.":"El dictado no arrancó. Fijate que la compu tenga un micrófono conectado y probá de nuevo.","a");return}
+        if(D.ios&&D.ios())burbuja("El dictado de este iPhone no me respondió, así que uso el micrófono del teclado.","a");dictarConTeclado();return}
+      if(err==="sin-voz"){burbuja("No te escuché. Tocá el micrófono y hablá cerca "+(dispoChat()==="compu"?"de la compu.":"del teléfono."),"a");return}
+      if(err==="audio-capture"){burbuja("No encuentro un micrófono. Fijate que esté conectado y probá de nuevo.","a");return}
       if(err&&err!=="aborted"&&err!=="no-speech")burbuja("Se cortó el dictado. Probá de nuevo o usá el micrófono del teclado.","a");
       if(t.value.trim())t.focus()}})}
 /* Cámara del chat: lee el QR de ARCA de la factura (window.nettoLeerQr) y abre la carga de Caja ya completa. */
@@ -3177,6 +3246,8 @@ function masDia(t,q,qc,ent,ctx){
   if(!monto&&/\b(me equivoque|cargue mal|anote mal|puse mal|cargue dos veces|esta duplicado|esta repetido|registre mal)\b/.test(qc)||/^(borra|borrar|borrame|elimina|eliminar|saca|deshace|deshacer|anula)\b.*\b(movimiento|gasto|ingreso|pago|venta|lo que (cargue|anote)|lo ultimo)\b/.test(qc)){
     if(/\b(pedido|trabajo)\b/.test(qc))return{re:"quiero cambiar el pedido"};
     const U=plata?M.caja.filter(c=>c.d).sort((a,b)=>b._r-a._r).slice(0,3):[];
+    const lista=U.length?"\nLos últimos que cargaste:\n"+U.map(c=>"• "+dmy(c.d)+": "+(c.tipo==="Ingreso"?"entró ":"salió ")+f(c.imp)+(c.quien?" · "+c.quien:"")+" ("+c.cat+")").join("\n"):"";
+    if(window.nettoPuedeTocarCaja&&window.nettoPuedeTocarCaja())return R("No pasa nada. En Movimientos tocá el que cargaste mal y elegí «Editar» para corregirlo o «Borrar» para sacarlo."+lista,[]);
     return R("No pasa nada. Los movimientos no se borran ni se editan desde la app, para cuidar el historial: los corrige un socio de Netto en tu planilla."+(U.length?"\nLos últimos que cargaste:\n"+U.map(c=>"• "+dmy(c.d)+": "+(c.tipo==="Ingreso"?"entró ":"salió ")+f(c.imp)+(c.quien?" · "+c.quien:"")+" ("+c.cat+")").join("\n"):"")+"\nEscribime cuál es y cómo tendría que quedar, y después tocá «Consultar a un socio».",["Consultar a un socio"])}
 
   /* ---- Pagos ---- */
@@ -3223,6 +3294,9 @@ function diaADia(t,q,qc,ent){
   /* ---- charla de todos los días ---- */
   if(es(/^(che |hola |netto |buenas )*(me das una mano|dame una mano|me ayudas|me podes ayudar|necesito una mano|necesito que me ayudes|te puedo (hacer una pregunta|preguntar algo|consultar algo))( con algo| porfa| por favor)?$/))return R(unoDe(["¡Claro! Contame qué necesitás.","¡Dale! ¿Con qué te ayudo?"])+" Te digo cómo vienen tus números o anoto lo que pasó hoy.",["¿Qué tengo para hoy?","¿Cómo vengo este mes?","¿Cuánto me deben?"]);
   if(es(/^(hola |buenas |che |netto )*(que puedo hacer con vos|que puedo hacer con netto|en que me ayudas|que hacemos con vos|como me ayudas)$/))return Object.assign(respIntent("ayuda",q,{}),{id:"ayuda"});
+  /* Primera vez: «hola, es la primera vez que uso esto, ¿qué puedo hacer?» → la ayuda, no un «¿quisiste decir…?» */
+  if(es(/\b(primera vez|recien empiezo|recien arranco|soy nuev[oa]|no se (como|que|por donde))\b/)&&es(/\b(que (puedo|podes|se puede) hacer|que hago|como (lo |la |te )?(uso|usa)|como funciona|por donde (empiezo|arranco)|para que sirve)\b/)
+    ||es(/\b(que puedo hacer( aca| con (esto|esta app|la app))?|por donde (empiezo|arranco))$/)&&qc.split(" ").length<=12)return Object.assign(respIntent("ayuda",q,{}),{id:"ayuda"});
   if(es(/^(che |hola |netto )*(todo (tranqui|tranquilo|en orden|piola|joya|ok)|que contas|que se cuenta|alguna novedad|novedades|hay novedades|que hay de nuevo)( por ahi| hoy)?$/))
     {const d=lineaDelDia();return R(d?"Por acá todo bien. "+d+" ¿Lo vemos?":"Todo tranquilo: no veo vencimientos ni entregas urgentes. 👍",["¿Qué tengo para hoy?","¿Cómo vengo este mes?"],{oferta:"¿Qué tengo para hoy?"})}
   if(es(/\b(feliz (ano|navidad|dia|cumple|cumpleanos|pascua|pascuas)|felices (fiestas|pascuas)|buen (finde|fin de semana|ano|domingo|feriado|almuerzo|provecho))\b/)&&!monto)return R(unoDe(["¡Igualmente! Que lo disfrutes. 🥂","¡Gracias, igualmente para vos y los tuyos!"])+" Cuando vuelvas, seguimos con los números.");
@@ -3430,7 +3504,7 @@ async function responder(t,opc){
   let man=null;if(!opc.forzar){try{const MN=await cargarManual();man=MN?MN.buscar(t):null}catch(e){man=null}}
   /* El manual contesta directo solo si piden cómo se usa algo, o si la frase no se parece a ninguna pregunta por los números */
   if(man&&man.directa){const c1=C?C.clasificar(q,{n:1})[0]:null;
-    const comoSeUsa=/\b(como (cargo|anoto|agrego|borro|elimino|edito|cambio|instalo|entro|invito|exporto|descargo|marco|hago (para|un|una|el|la)|se (carga|usa|hace|anota))|donde (veo|esta|cargo|encuentro|anoto|toco)|no (puedo|me deja|veo|aparece|encuentro)|paso a paso)\b/.test(qc);
+    const comoSeUsa=/\b(como (cargo|anoto|agrego|borro|elimino|edito|cambio|instalo|entro|invito|exporto|descargo|marco|hago (para|un|una|el|la)|se (carga|usa|hace|anota))|donde (veo|esta|cargo|encuentro|anoto|toco)|no (puedo|me deja|veo|aparece|encuentro|anda|funciona|me escucha|graba)|anda mal)\b/.test(qc);
     if(comoSeUsa||(!/\b(mis numeros|los numeros|como (estoy|vengo|voy|ando))\b/.test(qc)&&(!c1||c1.p<.6||["ayuda","funciones","consulta"].includes(c1.id))))return{txt:man.txt,sug:man.sug}}
   // 4) La intención
   const ent=entCli;
@@ -3673,7 +3747,7 @@ function concepto(q,t,quien){const I=[[/\biva\b/,"IVA"],[/iibb|ingresos brutos/,
   /* «30 mil de seguro» → Seguro; «le debo a la verdulería» → Deuda con verdulería */
   if(!c){const o=t.trim(),f=N(o),rx=/\b(de|del|a|al|por)\s+(?:la |el |los |las )?([a-zñ]{4,})\b/g;let m;while((m=rx.exec(f))){if(/^(pagar|pagos?|pesos|manana|semana|proxim[ao]|este|esta|dias|meses|mes|lunes|martes|miercoles|jueves|viernes|sabado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|deuda|cuota|vencer|fin)$/.test(m[2]))continue;
     const w=o.length===f.length?o.substr(m.index+m[0].length-m[2].length,m[2].length):m[2];c=/^(a|al)$/.test(m[1])?(/\bdebo\b|deuda/.test(q)?"Deuda con ":"Pago a ")+w:w.charAt(0).toUpperCase()+w.slice(1);break}}
-  return c||"Pago pendiente"}
+  return c||"Pago sin nombre"}
 
 /* «3 a 2500 cada una», «2 docenas a 6000 la docena»: multiplica. Sin «cada una» no adivina: avisa cuánto daría por unidad */
 function porCantidad(q){const m=q.match(/\b(\d{1,4}|un|una|dos|tres|cuatro|cinco|seis|media) ?([a-z]{3,}(?: de [a-z]+)?|)(?: [a-z ]*?)? ?\ba \$? ?(\d[\d.]*)(?: ?(mil|k|lucas?)\b)?(?: pesos)?( cada un[oa]?| c ?\/ ?u| la unidad| por unidad| la docena| el kilo| la caja| el metro| el paquete| la bolsa| el pack)?/);
