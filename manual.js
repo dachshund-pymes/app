@@ -88,7 +88,7 @@ const MANUAL=[
 {t:"Ver movimientos",c:"movimientos, ver movimientos, caja, plata, historial, lo que entro y salio, saldo de caja, listado",
  r:"En Movimientos ves cada entrada (verde) y salida (rojo) con fecha, quién, medio de pago y trabajo. Arriba tenés Entró, Salió y Quedó del período elegido (arranca en el mes actual). Al pie figura el saldo de caja total, sin el saldo inicial."},
 {t:"Corregir o borrar un movimiento",c:"borrar movimiento, eliminar, corregir, me equivoque, editar movimiento, anular, cargue mal, duplicado, modificar movimiento",
- r:"Por ahora los movimientos de plata no se editan ni se borran desde la app, para cuidar el historial. Si cargaste algo mal, contámelo acá con el detalle (fecha, importe y qué pasó) y les llega a los socios de Netto para corregirlo en tu planilla."},
+ r:"En Movimientos tocá el movimiento:\n• «Editar»: cambiá la fecha, el motivo, el importe, el medio o a quién, y tocá «Guardar».\n• «Borrar»: tocá «Borrar» y después «Sí, borrar este movimiento». Se borra de la planilla y no se puede deshacer desde la app.\nLo pueden hacer el dueño y los socios de Netto; los operadores no."},
 
 /* --- Trabajos --- */
 {t:"Cargar un trabajo",c:"cargar trabajo, nuevo trabajo, pedido, encargo, orden, presupuesto, agregar trabajo, registrar pedido",

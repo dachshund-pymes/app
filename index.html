@@ -589,7 +589,7 @@ async function resolverBurbuja(tok){
   catch(e){r=null}
   window.nettoBurbuja=r;resolverP(r);
   if(!r||r.error==="TOKEN_INVALIDO"||r.error==="ERROR_SERVIDOR")return true; /* sigue como antes; si el ingreso venció, Sheets lo pide de nuevo */
-  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;servDelRubro(r.burbuja.rubro);aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
+  if(r.ok&&r.status==="ACTIVO"){BUR=r;SID=r.burbuja.sheet_id;servDelRubro(r.burbuja.rubro);vocDelRubro(r.burbuja.rubro);aplicarBurbuja();if(!socioAlCentro())splashBurbuja();return true}
   ERR.x=r.status==="NO_REGISTRADO"?"Completá «Finalizar registro» (arriba) para pedir tu alta en Netto.":r.status==="PENDIENTE_ALTA"?"Tu alta en Netto está en revisión. Te avisamos apenas esté lista tu burbuja.":r.error==="BURBUJA_SIN_PLANILLA"?"Tu burbuja se está preparando: falta que los socios de Netto le carguen la planilla.":"Tu burbuja no está activa ("+(r.status||r.error||"error")+"). Escribile a los socios de Netto.";
   $("hh").textContent="Sin burbuja todavía";return false}
 const RANGES={T:"Trabajos!A1:M800",C:"Caja!A1:I3000",V:"Vencimientos!A1:J500",L:"Clientes!A1:C800"};
@@ -611,6 +611,24 @@ const SERV_RUBRO=[
   [/comerc|venta|tienda|almacen|kiosco|negocio/,["Venta en el local","Venta por encargo","Venta mayorista","Venta online","Envío a domicilio","Otros"]]];
 function servDelRubro(rubro){const r=String(rubro||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!r)return;
   const m=SERV_RUBRO.find(([rx])=>rx.test(r));const l=m?m[1]:["Venta","Servicio","Pedido por encargo","Otros"];if(l)SERV.splice(0,SERV.length,...l)}
+/* Palabra para lo que se le hace o vende a un cliente: «trabajo» en rubros con proceso productivo (imprenta, construcción,
+   agro, servicios…) y «pedido» en comercios y gastronomía. Solo cambia lo que se lee en pantalla: la hoja sigue llamándose
+   Trabajos y los valores guardados no cambian. No toca lo que escribió la persona (sus mensajes del chat, lo que tipea). */
+let VOC=null;
+const VOC_RX=/\b([Tt])rabajos?(?![\wáéíóúñ])|\b([Ee])n (?:producción|máquina)(?![\wáéíóúñ])/g;
+const vocTxt=t=>t.replace(VOC_RX,(m,T,E)=>E?E+"n preparación":(T==="T"?"P":"p")+"edido"+(m.endsWith("s")?"s":""));
+function vocNodo(root){if(!VOC||!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(p.tagName)||p.closest(".nc-m.u,[data-novoc]"))return NodeFilter.FILTER_REJECT;
+    VOC_RX.lastIndex=0;return VOC_RX.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+  const L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(n=>{const p=n.parentElement;if(p.tagName==="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",p.textContent);n.nodeValue=vocTxt(n.nodeValue)});
+  (root.querySelectorAll?[root,...root.querySelectorAll("[placeholder],[title],[aria-label]")]:[]).forEach(el=>{if(!el.getAttribute||el.closest(".nc-m.u,[data-novoc]"))return;
+    ["placeholder","title","aria-label"].forEach(a=>{const v=el.getAttribute(a);if(v&&(VOC_RX.lastIndex=0,VOC_RX.test(v)))el.setAttribute(a,vocTxt(v))})})}
+function vocDelRubro(rubro){const r=String(rubro||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  VOC=/comerc|venta|tienda|almacen|kiosco|negocio|gastron|resto|comida|\bbar\b|cafe|rotiser|panader/.test(r)?"pedido":null;
+  if(!VOC||vocDelRubro.obs)return;vocNodo(document.body);
+  vocDelRubro.obs=new MutationObserver(ms=>{ms.forEach(m=>{if(m.type==="characterData")vocNodo(m.target.parentElement);else m.addedNodes.forEach(n=>vocNodo(n.nodeType===3?n.parentElement:n))})});
+  vocDelRubro.obs.observe(document.body,{childList:true,subtree:true,characterData:true})}
+window.nettoVoc=()=>VOC||"trabajo";
 const EST=["Presupuestado","En producción","Listo para retirar","Entregado","Cancelado"];
 const CAT_IN=["Seña","Cobro de trabajo","Otro ingreso"],CAT_OUT=["Papel e insumos","Tercerizados","Alquiler","Servicios (luz, internet)","Impuestos","Sueldos","Mantenimiento","Retiro del dueño","Otros gastos"];
 const MED=["Efectivo","Transferencia","Mercado Pago","Tarjeta","Cuenta corriente","Echeq","Cheque"],CLASE_EG=["Pago o impuesto","Echeq","Cheque"];
@@ -1000,7 +1018,7 @@ plata(M){
   return '<div class="sech"><h2>Movimientos</h2><div class="acts"><button class="btn g" type="button" data-new="cobro">＋ Entró plata</button><button class="btn r" type="button" data-new="mov">＋ Salió plata</button></div></div>'+
    filtro("plata",M.caja.map(c=>c.d))+
    '<div class="res"><div><span>Entró</span><b style="color:var(--grn)">'+esc(fmt(e))+'</b></div><div><span>Salió</span><b style="color:var(--red)">'+esc(fmt(s))+'</b></div><div><span>Quedó</span><b>'+esc(fmt(e-s))+'</b></div></div>'+
-   '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f)==="todo"?"todas las fechas":filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
+   '<p class="note fil-n">'+L.length+(L.length===1?" movimiento":" movimientos")+' · '+esc(filTxt(f)==="todo"?"todas las fechas":filTxt(f))+'</p><div class="card">'+(L.map(c=>'<div class="row'+(puedeTocarCaja()?' clk" data-cj="'+c._r+'" role="button" tabindex="0" title="Ver, editar o borrar este movimiento':'')+'"><span class="a">'+esc(c.cat||c.tipo)+'</span><span class="b" style="color:'+(c.tipo==="Ingreso"?"var(--grn)":"var(--red)")+'">'+(c.tipo==="Ingreso"?"+":"−")+esc(fmt(c.imp))+'</span><span class="c">'+esc(dmy(c.d))+(c.quien?" · "+esc(c.quien):"")+(c.med?" · "+esc(c.med):"")+(c.nro?" · #"+esc(c.nro):"")+'</span></div>').join("")||'<div class="empty">'+(filActivo(f)?"No hay movimientos en esas fechas.":"Todavía no hay movimientos.")+'</div>')+'</div>'+
    '<p class="note" style="margin-top:10px">Saldo de caja total: '+esc(fmt(M.caja.reduce((a,c)=>a+(c.tipo==="Ingreso"?c.imp:-c.imp),0)))+' (sin el saldo inicial de Ajustes).</p>';
 },
 pagos(M){
@@ -1019,6 +1037,38 @@ function render(){const M=model();header(M);const v=cur();document.querySelector
   if(!modOn("nuevo"))$("view").querySelectorAll('a[href="#nuevo"]').forEach(a=>a.hidden=true)}
 addEventListener("hashchange",()=>{render();scrollTo(0,0);const v=$("view");v.classList.remove("vin");void v.offsetWidth;v.classList.add("vin")});
 
+/* Movimientos: verlos, corregirlos o borrarlos desde la app (dueño, auditor y socios; los operadores no).
+   Antes de escribir se confirma que la fila sigue siendo la misma (por su ID, o por fecha e importe si se cargó a mano en la planilla).
+   Borrar deja la fila vacía: la app saltea las filas vacías y no se corre ninguna otra fila. */
+function puedeTocarCaja(){return!BUR||!BUR.usuario||BUR.usuario.rol!=="OPERADOR"}
+window.nettoPuedeTocarCaja=puedeTocarCaja;
+function filaCaja(r){return(D.C||[]).find(c=>String(c._r)===String(r))||null}
+async function mismaFilaCaja(c){const res=await call("get_values",{spreadsheetId:SID,range:"Caja!A"+c._r+":I"+c._r},{cache:false});const v=(res.payload?.values?.[0]||[]).map(x=>String(x??"").trim());
+  const id=String(c["ID"]??"").trim(),ok=id?v[7]===id:(v[0]===String(c["Fecha"]??"").trim()&&money(v[6])===money(c["Importe"]));
+  if(!ok)throw{code:"moved",message:"La planilla cambió mientras tanto. Tocá Actualizar y volvé a intentar."}}
+function detailCaja(r){const c=filaCaja(r);if(!c||!puedeTocarCaja())return;
+  const tipo=String(c["Tipo"]).trim(),ing=tipo==="Ingreso",imp=money(c["Importe"]);
+  const ov=document.createElement("div");ov.className="ov";
+  ov.innerHTML='<div class="sheet"><h3>'+esc(ing?"Entró plata":"Salió plata")+' · '+esc(fmt(imp))+'</h3><div class="kv"><span>Fecha</span><b>'+esc(String(c["Fecha"]||"—"))+'</b><span>Motivo</span><b>'+esc(String(c["Categoría"]||"—"))+'</b><span>'+(ing?"Cliente":"A quién")+'</span><b>'+esc(String(c["Cliente o proveedor"]||"—"))+'</b><span>Medio</span><b>'+esc(String(c["Medio de pago"]||"—"))+'</b>'+(String(c["Nro trabajo"]||"").trim()?'<span>Trabajo</span><b>#'+esc(String(c["Nro trabajo"]))+'</b>':'')+'</div>'+
+    '<div class="err" id="cjerr"></div><div class="acts" style="margin-top:16px"><button class="btn" type="button" id="cje">Editar</button><button class="btn sec" type="button" id="cjb">Borrar</button><button class="btn sec" type="button" id="cjx">Cerrar</button></div></div>';
+  document.body.appendChild(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});ov.querySelector("#cjx").onclick=close;
+  ov.querySelector("#cje").onclick=()=>{close();formEditCaja(c)};
+  const b=ov.querySelector("#cjb");b.onclick=async()=>{
+    if(!b.dataset.ok){b.dataset.ok="1";b.textContent="Sí, borrar este movimiento";b.classList.remove("sec");b.classList.add("r");ov.querySelector("#cjerr").textContent="Se borra de la planilla. No se puede deshacer desde la app.";return}
+    if(busy){espera(ov.querySelector("#cjerr"));return}busy=true;b.disabled=true;b.textContent="Borrando…";
+    try{await mismaFilaCaja(c);await call("update_values",{spreadsheetId:SID,range:"Caja!A"+c._r+":I"+c._r,values:[["","","","","","","","",""]]});close();toast("Movimiento borrado ✓");busy=false;await refresh()}
+    catch(err){ov.querySelector("#cjerr").textContent=werr(err);b.disabled=false;b.textContent="Reintentar"}finally{busy=false}}}
+function formEditCaja(c){const tipo=String(c["Tipo"]).trim(),ing=tipo==="Ingreso",cats=ing?CAT_IN:CAT_OUT,cat=String(c["Categoría"]).trim();
+  const f=open('<h3>Editar movimiento</h3>'+
+    fld("Fecha",inp("fecha","date",dmy2iso(pd(c["Fecha"]))))+
+    fld("Motivo",chips("cat",cats.includes(cat)||!cat?cats:cats.concat([cat]),cat))+
+    '<div class="two">'+fld("Importe ($)",inp("imp","number",money(c["Importe"]),'inputmode="decimal" min="0"'))+fld("Medio",'<select class="in2" name="med"><option value="">—</option>'+MED.map(m=>'<option value="'+esc(m)+'"'+(m===String(c["Medio de pago"]).trim()?" selected":"")+'>'+esc(m)+'</option>').join("")+'</select>')+'</div>'+
+    fld(ing?"Cliente":"A quién",inp("quien","text",String(c["Cliente o proveedor"]||"")))+
+    (ing?fld("Nro de trabajo",inp("nro","text",String(c["Nro trabajo"]||"")),"Si este cobro es de un trabajo"):''),
+  async val=>{const imp=Number(val("imp"));need(val("imp")!==""&&imp>0,"Falta el importe.");need(val("fecha"),"Falta la fecha.");
+    await mismaFilaCaja(c);const nro=ing?val("nro"):String(c["Nro trabajo"]||"");
+    await call("update_values",{spreadsheetId:SID,range:"Caja!A"+c._r+":G"+c._r,values:[[iso2dmy(val("fecha")),tipo,val("cat")||cat,nro===""?"":(isNaN(+nro)?nro:+nro),val("quien"),val("med"),imp]]})});
+  return f}
 /* ---------- formularios ---------- */
 function open(html,onSubmit){
   const ov=document.createElement("div");ov.className="ov";ov.innerHTML='<form class="sheet" novalidate>'+html+'<div class="err" id="ferr"></div><div class="acts" style="margin-top:16px"><button class="btn" type="submit" id="fok">Guardar</button><button class="btn sec" type="button" id="fx">Cancelar</button></div></form>';
@@ -1535,8 +1585,9 @@ addEventListener("visibilitychange",()=>{if(!document.hidden&&MSJ.lista!==null)c
 /* ==== FIN MENSAJES ==== */
 
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-job],[data-ven],[data-new]");if(!t)return;
+  const t=e.target.closest("[data-job],[data-ven],[data-cj],[data-new]");if(!t)return;
   if(t.tagName==="A")e.preventDefault();
+  if(t.dataset.cj){detailCaja(t.dataset.cj);return}
   if(t.dataset.job){detailJob(t.dataset.job);return}
   if(t.dataset.ven){detailVen(t.dataset.ven);return}
   const n=t.dataset.new;if(!mcp){toast("Primero tocá 'Entrar con Google' (arriba).");return}
@@ -3064,6 +3115,8 @@ function masDia(t,q,qc,ent,ctx){
   if(!monto&&/\b(me equivoque|cargue mal|anote mal|puse mal|cargue dos veces|esta duplicado|esta repetido|registre mal)\b/.test(qc)||/^(borra|borrar|borrame|elimina|eliminar|saca|deshace|deshacer|anula)\b.*\b(movimiento|gasto|ingreso|pago|venta|lo que (cargue|anote)|lo ultimo)\b/.test(qc)){
     if(/\b(pedido|trabajo)\b/.test(qc))return{re:"quiero cambiar el pedido"};
     const U=plata?M.caja.filter(c=>c.d).sort((a,b)=>b._r-a._r).slice(0,3):[];
+    const lista=U.length?"\nLos últimos que cargaste:\n"+U.map(c=>"• "+dmy(c.d)+": "+(c.tipo==="Ingreso"?"entró ":"salió ")+f(c.imp)+(c.quien?" · "+c.quien:"")+" ("+c.cat+")").join("\n"):"";
+    if(window.nettoPuedeTocarCaja&&window.nettoPuedeTocarCaja())return R("No pasa nada. En Movimientos tocá el que cargaste mal y elegí «Editar» para corregirlo o «Borrar» para sacarlo."+lista,[]);
     return R("No pasa nada. Los movimientos no se borran ni se editan desde la app, para cuidar el historial: los corrige un socio de Netto en tu planilla."+(U.length?"\nLos últimos que cargaste:\n"+U.map(c=>"• "+dmy(c.d)+": "+(c.tipo==="Ingreso"?"entró ":"salió ")+f(c.imp)+(c.quien?" · "+c.quien:"")+" ("+c.cat+")").join("\n"):"")+"\nEscribime cuál es y cómo tendría que quedar, y después tocá «Consultar a un socio».",["Consultar a un socio"])}
 
   /* ---- Pagos ---- */
