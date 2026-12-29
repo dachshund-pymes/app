@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-29.1">
+<meta name="netto-version" content="2026-12-29.2">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -419,6 +419,25 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
 .tb-tab th{color:var(--mute);font-weight:600}
 .btn svg{width:18px;height:18px}
 @media(max-width:600px){.tb-k{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-k b{font-size:18px}}
+/* Conceptos del Tablero: botones de arriba y tabla que se ordena y se abre */
+.tb-con{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.tb-con .chip{min-height:42px;font-weight:600}
+.tb-op{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px}.tb-op>div>span{display:block;font-size:12px;font-weight:600;color:var(--mute)}.tb-op .chips{margin-top:3px}
+.tb-card+.tb-card{margin-top:14px}.tb-g .tb-card+.tb-card{margin-top:0}
+.tb-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tb-mas{border:0;background:none;color:var(--vit);font-weight:600;font-size:13px;cursor:pointer;padding:8px 0;white-space:nowrap}
+.tb-sc{overflow-x:auto;margin:0 -16px;padding:0 16px}
+.tb-tab.gr{font-size:14px}.tb-tab.gr th,.tb-tab.gr td{padding:9px 8px}.tb-tab.gr td{vertical-align:middle}
+.tb-tab.gr th:first-child,.tb-tab.gr td.nom{position:sticky;left:-16px;background:var(--card);z-index:1;padding-left:0;white-space:normal;overflow-wrap:anywhere;min-width:8.5em;max-width:20em}
+.tb-tab.gr th button,.tb-tab.gr td.nom button{border:0;background:none;padding:4px 0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}
+.tb-tab.gr td.nom{font-weight:600}.tb-tab.gr td.nom button i{display:inline-block;width:14px;color:var(--vit);font-style:normal;transition:transform .15s}.tb-tab.gr td.nom button[aria-expanded=true] i{transform:rotate(90deg)}
+.tb-tab.gr th[aria-sort] button{color:var(--vit)}
+.tb-tab.gr .pc{display:inline-block;width:64px;height:8px;border-radius:4px;background:var(--vi2);margin-right:8px;overflow:hidden;vertical-align:1px}.tb-tab.gr .pc i{display:block;height:100%;border-radius:4px;background:var(--vi)}
+.tb-tab.gr tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+.tb-tab.gr tr.sub>td{text-align:left;white-space:normal;border-top:0;padding:0 0 12px}
+.tb-sub{position:sticky;left:0;width:min(34em,calc(100vw - max(8vw,32px) - 34px));padding:2px 12px 6px;border-left:3px solid var(--vi);background:var(--bg);border-radius:0 10px 10px 0}
+.tb-sub p{margin:6px 0 0;font-size:13px;color:var(--mute)}.tb-sub .row{padding:7px 0}
+.tb-tab button:focus-visible,.tb-mas:focus-visible{outline:3px solid var(--vi);outline-offset:2px;border-radius:6px}
+@media(max-width:600px){.tb-tab.gr .pc{width:36px}}
 /* Barra de abajo con 7 secciones: en pantallas angostas, letras e íconos un poco más chicos */
 @media(max-width:430px){.nav .in{gap:0}.nav a{font-size:10.5px;padding:6px 0}.nav a svg{width:20px;height:20px}}
 /* ==== FIN TABLERO ==== */
@@ -875,6 +894,104 @@ function grafMeses(ms,f){
 function tbLista(L,tot,vacio){if(!L.length)return'<div class="empty">'+esc(vacio)+'</div>';const mx=L[0][1]||1;
   return L.slice(0,6).map(([k,v])=>'<div class="row"><span class="a">'+esc(k)+'</span><span class="b">'+esc(fmt(v))+(tot>0?'<span class="tb-pct">'+Math.round(v/tot*100)+'%</span>':'')+'</span><div class="bar2"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%"></i></div></div>').join("")+
     (L.length>6?'<p class="note" style="margin:8px 0 0">…y '+(L.length-6)+' más (están en el Excel).</p>':'')}
+/* ---- Conceptos del Tablero: cada uno abre su propia tabla (Clientes, Gastos y servicios, Ventas, Cobros, Obligaciones) ----
+   Clientes: mejores y peores según lo que compran, la ganancia que dejan o lo que deben.
+   Gastos: de qué se compone cada gasto y qué porcentaje pesa. Tocar un título ordena; tocar un renglón lo abre. */
+const TBV={con:"resumen",cli:"todos",crit:"comp",gas:"cat",cob:"med",obl:"con",ord:{},ab:{},todo:{}};
+const TBCON=[["resumen","Resumen",()=>true],["clientes","Clientes",()=>modOn("trabajos")],["gastos","Gastos y servicios",()=>modOn("plata")],["ventas","Ventas",()=>modOn("trabajos")],["cobros","Cobros",()=>modOn("plata")],["obligaciones","Obligaciones",()=>modOn("pagos")]];
+const tbCon=()=>{const c=TBCON.find(c=>c[0]===TBV.con);return c&&c[2]()?c[0]:"resumen"};
+const tbK=(l,v,s,c)=>'<div><span>'+esc(l)+'</span><b'+(c?' style="color:'+c+'"':'')+' title="'+esc(v)+'">'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>';
+const pct1=(v,t)=>{if(!(t>0))return"—";const p=v/t*100;return(p>0&&p<1?"menos de 1":Math.round(p))+"%"};
+/* Período anterior del mismo largo (mes o año); con un rango o con todas las fechas no hay con qué comparar */
+function tbAntes(f){if(f.r||f.y==="")return null;if(f.m==="")return{f:{...f,y:+f.y-1},t:String(+f.y-1)};const d=new Date(+f.y,+f.m-1,1);return{f:{...f,y:d.getFullYear(),m:d.getMonth()},t:MESN[d.getMonth()]}}
+const tbSuma=(a,kf,vf)=>{const o=new Map();a.forEach(x=>{const k=kf(x)||"Sin dato",v=vf(x);if(v)o.set(k,(o.get(k)||0)+v)});return[...o].sort((x,y)=>y[1]-x[1])};
+const tbGrupos=(a,kf)=>{const o=new Map();a.forEach(x=>{const k=kf(x)||"Sin dato";o.has(k)?o.get(k).push(x):o.set(k,[x])});return[...o]};
+/* Trabajos de un cliente o de un servicio: ventas, costos y ganancia. La ganancia sale solo de los trabajos con algún costo
+   cargado: contar los otros como si no hubieran costado nada la inflaría. Sin ninguno, no se sabe (null). */
+function tbTrab(js){const s=(l,k)=>l.reduce((a,j)=>a+j[k],0),K=js.filter(j=>j.mat+j.ter>0),hay=K.length>0,v=s(K,"pr"),cost=s(K,"mat")+s(K,"ter");return{n:js.length,comp:s(js,"pr"),cost:hay?cost:null,gan:hay?v-cost:null,mar:hay&&v>0?(v-cost)/v:null}}
+function tbClientes(M,f){const o=new Map(),de=n=>{n=n||"Sin dato";if(!o.has(n))o.set(n,{k:n,js:[],debe:0,ult:null,tipo:""});return o.get(n)};
+  M.cli.forEach(c=>{de(c.n).tipo=c.tipo});
+  M.jobs.forEach(j=>{const c=de(j.cli);c.debe+=j.saldo;if(!j.conf)return;if(j.fecha&&(!c.ult||j.fecha>c.ult))c.ult=j.fecha;if(enFil(j.fecha,f))c.js.push(j)});
+  const L=[...o.values()].map(c=>({...c,...tbTrab(c.js)})),tot=L.reduce((a,c)=>a+c.comp,0);L.forEach(c=>{c.p=tot>0?c.comp/tot:null});return L}
+function tbGastos(M,f,por){const E=M.caja.filter(c=>c.tipo==="Egreso"&&enFil(c.d,f)),A=tbAntes(f),kf=por==="cat"?x=>x.cat:por==="med"?x=>x.med:x=>x.quien||x.cat,tot=E.reduce((a,c)=>a+c.imp,0);
+  const an=A?new Map(tbSuma(M.caja.filter(c=>c.tipo==="Egreso"&&enFil(c.d,A.f)),kf,x=>x.imp)):null;
+  return{tot,n:E.length,A,totA:an?[...an.values()].reduce((a,v)=>a+v,0):0,filas:tbGrupos(E,kf).map(([k,l])=>{const imp=l.reduce((a,c)=>a+c.imp,0);return{k,imp,p:tot>0?imp/tot:null,n:l.length,prom:imp/l.length,ant:an?an.get(k)||0:null,sub:tbSuma(l,por==="cat"?x=>x.quien||"Sin proveedor cargado":x=>x.cat,x=>x.imp)}}).sort((a,b)=>b.imp-a.imp)}}
+function tbVentas(M,f){const J=M.jobs.filter(j=>j.conf&&enFil(j.fecha,f)),tot=J.reduce((a,j)=>a+j.pr,0);
+  return tbGrupos(J,j=>j.serv).map(([k,l])=>{const t=tbTrab(l);return{k,...t,p:tot>0?t.comp/tot:null,prom:t.comp/l.length,sub:tbSuma(l,j=>j.cli,j=>j.pr)}}).sort((a,b)=>b.comp-a.comp)}
+/* Lo que se paga todos los meses: obligaciones "Fijo" que siguen vigentes, una vez cada una (la próxima a pagar) */
+function tbFijos(M){return tbGrupos(M.ven.filter(v=>v.tipo==="Fijo"),v=>v.con).map(([k,l])=>{const o=l.slice().sort((a,b)=>(a.d||0)-(b.d||0)),x=o.find(v=>v.est!=="Pagado")||(o[o.length-1].rep==="Siempre"?o[o.length-1]:null);return x&&{k,imp:x.monto,org:x.org,d:x.est!=="Pagado"?x.d:null,r:x.rep==="Siempre"?"Todos los meses":x.cuota?"Cuota "+x.cuota:x.rep+" meses"}}).filter(Boolean).sort((a,b)=>b.imp-a.imp)}
+/* Tabla: cols = [clave, título, tipo, suma]; tipo m plata · p porcentaje con barrita · q porcentaje · n número · d fecha · t texto */
+function tbTabla(id,nom,cols,filas,o){o=o||{};if(!filas.length)return'<div class="empty">'+esc(o.vacio||"No hay datos en el período.")+'</div>';
+  const or=TBV.ord[id],F=filas.slice(),val=(x,k)=>x[k] instanceof Date?+x[k]:x[k],nada=v=>v===null||v===undefined||v==="";
+  if(or&&(or[0]==="k"||cols.some(c=>c[0]===or[0])))F.sort((a,b)=>{const x=val(a,or[0]),y=val(b,or[0]);if(nada(x)||nada(y))return nada(x)-nada(y);return(typeof x==="string"?x.localeCompare(y,"es"):x-y)*or[1]});
+  const MAX=12,ver=TBV.todo[id]||F.length<=MAX+2?F:F.slice(0,MAX),mxp=Math.max(...filas.map(x=>x.p||0),.0001);
+  const cel=(x,c)=>{const v=x[c[0]];if(nada(v))return'<span style="color:var(--mute)">—</span>';if(c[2]==="m")return esc(fmt(v));
+    if(c[2]==="p")return'<span class="pc" aria-hidden="true"><i style="width:'+Math.max(3,v/mxp*100).toFixed(1)+'%"></i></span>'+pct1(v,1);if(c[2]==="q")return Math.round(v*100)+"%";if(c[2]==="d")return esc(ddmmyyyy(v));return esc(v)};
+  const th=(k,l)=>{const on=or&&or[0]===k;return'<th scope="col"'+(on?' aria-sort="'+(or[1]>0?"ascending":"descending")+'"':'')+'><button type="button" data-tbo="'+id+'|'+k+'">'+esc(l)+(on?(or[1]>0?" ↑":" ↓"):"")+'</button></th>'};
+  const ab=TBV.ab[id]===undefined?(o.abre&&F[0]?F[0].k:null):TBV.ab[id];
+  return'<div class="tb-sc" data-sc="'+id+'"><table class="tb-tab gr"><thead><tr>'+th("k",nom)+cols.map(c=>th(c[0],c[1])).join("")+'</tr></thead><tbody>'+
+    ver.map(x=>{const op=x.sub&&x.sub.length,on=op&&ab===x.k;
+      return'<tr><td class="nom">'+(op?'<button type="button" data-tba="'+id+'" data-k="'+esc(x.k)+'" aria-expanded="'+on+'"><i aria-hidden="true">›</i>'+esc(x.k)+'</button>':esc(x.k))+'</td>'+cols.map(c=>'<td>'+cel(x,c)+'</td>').join("")+'</tr>'+
+        (on?'<tr class="sub"><td colspan="'+(cols.length+1)+'"><div class="tb-sub"><p>'+esc(o.sub||"De qué se compone")+'</p>'+tbLista(x.sub,x.sub.reduce((a,e)=>a+e[1],0),"")+'</div></td></tr>':'')}).join("")+
+    (o.total&&F.length>1?'<tr class="tot"><td class="nom">Total</td>'+cols.map(c=>'<td>'+(c[3]?(c[2]==="m"?esc(fmt(F.reduce((a,x)=>a+(x[c[0]]||0),0))):F.reduce((a,x)=>a+(x[c[0]]||0),0)):c[2]==="p"&&filas.some(x=>x.p)?"100%":"")+'</td>').join("")+'</tr>':'')+
+    '</tbody></table></div>'+(ver.length<F.length?'<button type="button" class="tb-mas" data-tbt="'+id+'">Ver los '+F.length+'</button>':'')}
+const tbOpc=(k,l,ops)=>'<div role="group" aria-label="'+esc(l)+'"><span>'+esc(l)+'</span><div class="chips">'+ops.map(([v,t])=>'<button type="button" class="chip'+(TBV[k]===v?" on":"")+'" aria-pressed="'+(TBV[k]===v)+'" data-tbv="'+k+'|'+v+'">'+esc(t)+'</button>').join("")+'</div></div>';
+const tbCard=(t,h,op)=>'<div class="card tb-card"><h3>'+esc(t)+'</h3>'+(op?'<div class="tb-op">'+op+'</div>':'')+h+'</div>';
+const TBVIEW={
+clientes(M,f){
+  const T=tbClientes(M,f),C=T.filter(c=>c.n),tot=C.reduce((a,c)=>a+c.comp,0),debe=T.reduce((a,c)=>a+c.debe,0),nd=T.filter(c=>c.debe>0).length,crit=TBV.crit;
+  const O={comp:C.slice().sort((a,b)=>b.comp-a.comp),gan:C.filter(c=>c.gan!==null).sort((a,b)=>b.gan-a.gan),debe:T.filter(c=>c.n||c.debe>0).sort((a,b)=>a.debe-b.debe||b.comp-a.comp)}[crit];
+  const sinC=C.length-C.filter(c=>c.gan!==null).length,m=TBV.cli,mitad=Math.min(5,Math.max(1,Math.floor(O.length/2)));
+  let F=m==="mejores"?O.slice(0,Math.min(5,Math.ceil(O.length/2))):m==="peores"?(O.length>1?O.slice(crit==="debe"?-5:-mitad).reverse():[]):crit==="debe"?O.slice().sort((a,b)=>b.debe-a.debe||b.comp-a.comp):crit==="gan"?O.concat(C.filter(c=>c.gan===null)):O;
+  if(crit==="debe"&&m==="peores")F=F.filter(c=>c.debe>0);if(crit==="debe"&&m==="mejores")F=F.filter(c=>!c.debe);
+  F=F.map(c=>({...c,sub:tbSuma(c.js,j=>j.serv,j=>j.pr)}));
+  const mc=C.slice().sort((a,b)=>b.comp-a.comp),t3=mc.slice(0,3).reduce((a,c)=>a+c.comp,0),md=T.slice().sort((a,b)=>b.debe-a.debe)[0];
+  const tit={todos:"Todos los clientes",mejores:"Tus mejores clientes",peores:"Tus peores clientes"}[m]+{comp:" por lo que compran",gan:" por la ganancia que dejan",debe:" por lo que deben"}[crit];
+  const no=m!=="mejores"&&filActivo(f)?T.filter(c=>!c.n&&c.k!=="Sin dato").sort((a,b)=>(b.ult||0)-(a.ult||0)):[];
+  return'<div class="tb-k">'+tbK("Te compraron",String(C.length),(C.length===1?"cliente":"clientes")+" · "+fmt(tot))+tbK("El que más compró",mc[0]?mc[0].k:"—",mc[0]?fmt(mc[0].comp)+" · "+pct1(mc[0].comp,tot)+" de tus ventas":"")+
+      (C.length>3?tbK("Tus 3 principales",pct1(t3,tot),"de lo que vendiste"):"")+tbK("Te deben hoy",fmt(debe),nd?nd+(nd===1?" cliente":" clientes")+" · el que más: "+md.k:"Nadie te debe",debe>0?"var(--red)":"")+'</div>'+
+    tbCard(tit,tbTabla("cli","Cliente",[["comp","Compró","m",1],["p","% de ventas","p"],["n","Trabajos","n",1],["gan","Ganancia","m",1],["mar","Margen","q"],["debe","Debe hoy","m"],["ult","Última compra","d"]],F,{total:m==="todos",sub:"Qué te compró en el período",
+        vacio:crit==="debe"&&m==="peores"?"Ningún cliente te debe.":crit==="gan"&&C.length?(O.length?"Hace falta más de un cliente con costos cargados para comparar.":"Todavía no se puede calcular: los trabajos del período no tienen cargado lo que gastaste en materiales ni en terceros."):C.length?"No hay clientes para mostrar con ese orden.":"No hubo ventas en el período."})+
+      '<p class="note" style="margin:10px 0 0">«Debe hoy» y «Última compra» no dependen del período. La ganancia es el precio menos los materiales y terceros, y cuenta solo los trabajos que tienen esos costos cargados'+(sinC?"; "+sinC+(sinC===1?" cliente no tiene":" clientes no tienen")+" ningún costo cargado"+(crit==="gan"&&m!=="todos"?" y no entra"+(sinC===1?"":"n")+" en este orden":""):"")+'.</p>',
+      tbOpc("cli","Ver",[["todos","Todos"],["mejores","Los mejores"],["peores","Los peores"]])+tbOpc("crit","Según",[["comp","Lo que compran"],["gan","La ganancia que dejan"],["debe","Lo que deben"]]))+
+    (no.length?tbCard("No te compraron en el período",tbTabla("cno","Cliente",[["ult","Última compra","d"],["debe","Debe hoy","m"]],no)):"")},
+gastos(M,f){
+  const G=tbGastos(M,f,TBV.gas),X=TBV.gas==="cat"?G:tbGastos(M,f,"cat"),t=X.filas[0],Q=TBV.gas==="quien"?G:tbGastos(M,f,"quien"),q=Q.filas[0],dif=G.tot-G.totA;
+  const fi=modOn("pagos")?tbFijos(M):[],tf=fi.reduce((a,x)=>a+x.imp,0);fi.forEach(x=>{x.p=tf>0?x.imp/tf:null});
+  const cols=[["imp","Gastaste","m",1],["p","% del total","p"],["n","Pagos","n",1],["prom","Promedio por pago","m"]];if(G.A)cols.push(["ant","En "+G.A.t.toLowerCase(),"m"]);
+  return'<div class="tb-k">'+tbK("Gastaste",fmt(G.tot),G.n+(G.n===1?" pago":" pagos"),G.tot>0?"var(--red)":"")+tbK("El gasto que más pesa",t?t.k:"—",t?pct1(t.imp,G.tot)+" del total · "+fmt(t.imp):"")+tbK("A quién le pagás más",q?q.k:"—",q?pct1(q.imp,G.tot)+" del total · "+fmt(q.imp):"")+
+      (G.A?tbK("Contra "+G.A.t.toLowerCase(),G.totA?(dif>0?"+":"")+fmt(dif):"—",G.totA?"Habías gastado "+fmt(G.totA):"Sin gastos cargados"):"")+'</div>'+
+    tbCard("De qué se componen tus gastos",tbTabla("gas",{cat:"Tipo de gasto",quien:"Proveedor o servicio",med:"Medio de pago"}[TBV.gas],cols,G.filas,{total:true,abre:true,vacio:"No hubo gastos en el período.",sub:TBV.gas==="cat"?"A quién le pagaste":"En qué"}),
+      tbOpc("gas","Agrupar por",[["cat","Tipo de gasto"],["quien","Proveedor o servicio"],["med","Medio de pago"]]))+
+    (modOn("pagos")?tbCard("Servicios y gastos fijos que estás pagando",tbTabla("fij","Servicio o gasto",[["imp","Por mes","m",1],["p","% de los fijos","p"],["org","Organismo","t"],["r","Se repite","t"],["d","Próximo pago","d"]],fi,{total:true,vacio:"No tenés gastos fijos cargados. Cargá el alquiler, la luz o internet en Obligaciones, como pago «Fijo», y aparecen acá."})+
+      (fi.length?'<p class="note" style="margin:10px 0 0">Son las obligaciones cargadas como pago fijo. No dependen del período.</p>':'')):"")},
+ventas(M,f){
+  const F=tbVentas(M,f),tot=F.reduce((a,x)=>a+x.comp,0),n=F.reduce((a,x)=>a+x.n,0),g=F.filter(x=>x.gan!==null).sort((a,b)=>b.gan-a.gan)[0];
+  return'<div class="tb-k">'+tbK("Vendiste",fmt(tot),n+(n===1?" trabajo":" trabajos"))+tbK("Lo que más vendés",F[0]?F[0].k:"—",F[0]?pct1(F[0].comp,tot)+" de tus ventas":"")+tbK("Lo que más te deja",g?g.k:"—",g?"Ganancia "+fmt(g.gan)+(g.mar!==null?" · margen "+Math.round(g.mar*100)+"%":""):"Faltan costos cargados")+tbK("Promedio por trabajo",n?fmt(tot/n):"—")+'</div>'+
+    tbCard("Qué vendés y cuánto te deja",tbTabla("ven","Producto o servicio",[["comp","Vendiste","m",1],["p","% de ventas","p"],["n","Trabajos","n",1],["cost","Costos","m",1],["gan","Ganancia","m",1],["mar","Margen","q"],["prom","Promedio","m"]],F,{total:true,abre:true,vacio:"No hubo trabajos confirmados en el período.",sub:"Quién te lo compró"})+
+      '<p class="note" style="margin:10px 0 0">Los costos son los materiales y terceros. La ganancia y el margen cuentan solo los trabajos que tienen esos costos cargados; donde dice «—» no hay ninguno.</p>')},
+cobros(M,f){
+  const I=M.caja.filter(c=>c.tipo==="Ingreso"&&enFil(c.d,f)),tot=I.reduce((a,c)=>a+c.imp,0),kf={med:x=>x.med,quien:x=>x.quien,cat:x=>x.cat}[TBV.cob];
+  const F=tbGrupos(I,kf).map(([k,l])=>{const imp=l.reduce((a,c)=>a+c.imp,0);return{k,imp,p:tot>0?imp/tot:null,n:l.length,prom:imp/l.length,sub:tbSuma(l,TBV.cob==="quien"?x=>x.med:x=>x.quien,x=>x.imp)}}).sort((a,b)=>b.imp-a.imp),m=tbSuma(I,x=>x.med,x=>x.imp)[0],c=tbSuma(I,x=>x.quien,x=>x.imp)[0];
+  return'<div class="tb-k">'+tbK("Entró",fmt(tot),I.length+(I.length===1?" cobro":" cobros"),tot>0?"var(--grn)":"")+tbK("Cómo te pagan más",m?m[0]:"—",m?pct1(m[1],tot)+" de lo que entró":"")+tbK("Quién te pagó más",c?c[0]:"—",c?fmt(c[1])+" · "+pct1(c[1],tot):"")+'</div>'+
+    tbCard("De dónde viene la plata",tbTabla("cob",{med:"Medio de pago",quien:"Cliente",cat:"Motivo"}[TBV.cob],[["imp","Entró","m",1],["p","% del total","p"],["n","Cobros","n",1],["prom","Promedio","m"]],F,{total:true,abre:true,vacio:"No entró plata en el período.",sub:TBV.cob==="quien"?"Cómo te pagó":"Quién te pagó"}),
+      tbOpc("cob","Agrupar por",[["med","Medio de pago"],["quien","Cliente"],["cat","Motivo"]]))},
+obligaciones(M,f){
+  const V=M.ven.filter(v=>enFil(v.d,f)),s=l=>l.reduce((a,v)=>a+v.monto,0),pg=l=>s(l.filter(v=>v.est==="Pagado")),vn=l=>s(l.filter(v=>v.est!=="Pagado"&&v.d&&days(v.d)<0)),tot=s(V),kf={con:v=>v.con,org:v=>v.org,tipo:v=>v.tipo==="Fijo"?"Pagos fijos":"Pagos eventuales"}[TBV.obl];
+  const F=tbGrupos(V,kf).map(([k,l])=>({k,imp:s(l),p:tot>0?s(l)/tot:null,n:l.length,pag:pg(l),pen:s(l)-pg(l),ven:vn(l),sub:TBV.obl==="con"?null:tbSuma(l,v=>v.con,v=>v.monto)})).sort((a,b)=>b.imp-a.imp),pen=tot-pg(V),ve=vn(V);
+  return'<div class="tb-k">'+tbK("Total del período",fmt(tot),V.length+(V.length===1?" obligación":" obligaciones"))+tbK("Pagado",fmt(pg(V)),pct1(pg(V),tot)+" del total")+tbK("Falta pagar",fmt(pen),ve?"Vencido: "+fmt(ve):"Nada vencido",ve?"var(--red)":"")+tbK("La más grande",F[0]?F[0].k:"—",F[0]?pct1(F[0].imp,tot)+" del total":"")+'</div>'+
+    tbCard("Qué tenés que pagar",tbTabla("obl",{con:"Obligación",org:"Organismo",tipo:"Tipo"}[TBV.obl],[["imp","Total","m",1],["p","% del total","p"],["n","Pagos","n",1],["pag","Pagado","m",1],["pen","Falta pagar","m",1],["ven","Vencido","m",1]],F,{total:true,vacio:"No hay obligaciones que venzan en el período."}),
+      tbOpc("obl","Agrupar por",[["con","Obligación"],["org","Organismo"],["tipo","Fijas o eventuales"]]))}
+};
+/* Vuelve a dibujar sin perder el botón en foco ni el corrimiento de las tablas */
+function tbRender(sel){const sc={};document.querySelectorAll("[data-sc]").forEach(e=>sc[e.dataset.sc]=e.scrollLeft);render();document.querySelectorAll("[data-sc]").forEach(e=>{if(sc[e.dataset.sc])e.scrollLeft=sc[e.dataset.sc]});
+  const b=sel&&[...document.querySelectorAll("#view button")].find(sel);if(b)b.focus({preventScroll:true})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tbc],[data-tbv],[data-tbo],[data-tba],[data-tbt]");if(!b)return;const d=b.dataset;
+  if(d.tbc){TBV.con=d.tbc;tbRender(x=>x.dataset.tbc===d.tbc&&x.classList.contains("chip"));const c=document.querySelector(".tb-con");if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView();return}
+  if(d.tbv){const[k,v]=d.tbv.split("|"),t={cli:"cli",crit:"cli",gas:"gas",cob:"cob",obl:"obl"}[k];TBV[k]=v;delete TBV.ord[t];delete TBV.ab[t];delete TBV.todo[t];tbRender(x=>x.dataset.tbv===d.tbv);return}
+  if(d.tbo){const[t,k]=d.tbo.split("|"),o=TBV.ord[t],txt=["k","org","r"].includes(k);TBV.ord[t]=o&&o[0]===k?[k,-o[1]]:[k,txt?1:-1];tbRender(x=>x.dataset.tbo===d.tbo);return}
+  if(d.tba){TBV.ab[d.tba]=b.getAttribute("aria-expanded")==="true"?null:d.k;tbRender(x=>x.dataset.tba===d.tba&&x.dataset.k===d.k);return}
+  TBV.todo[d.tbt]=true;tbRender()});
 const sinNumeros=()=>!!BUR&&(BUR.burbuja.permisos||{}).ver_saldos===false;
 const comercioActual=()=>BUR&&BUR.burbuja.comercio?String(BUR.burbuja.comercio):(document.title.replace(/^Netto\s*·?\s*/,"")||"Netto");
 
@@ -926,19 +1043,21 @@ const NettoXlsx=(()=>{
 window.nettoXlsx=NettoXlsx;
 function hojasTablero(M,f){
   const R=resumenTablero(M,f),per=filTxt(f)==="todo"?"Todas las fechas":filTxt(f),P=modOn("plata"),T=modOn("trabajos"),G=modOn("pagos"),mo=v=>({m:v}),num=s=>/^\d{1,9}$/.test(s)?+s:s;
-  const lista=(rows,tit,L)=>{if(!L.length)return;rows.push([{b:tit},{b:"Importe"}]);L.forEach(([k,v])=>rows.push([k,mo(v)]));rows.push([])};
+  const lista=(rows,tit,L)=>{if(!L.length)return;const t=L.reduce((a,e)=>a+e[1],0);rows.push([{b:tit},{b:"Importe"},{b:"%"}]);L.forEach(([k,v])=>rows.push([k,mo(v),t>0?{p:v/t}:""]));rows.push([])};
   const res=[[{b:"Netto · Tablero"}],["Comercio",comercioActual()],["Período",per],["Generado",new Date()],[]];
   if(P)res.push([{b:"Plata"},{b:""}],["Entró",mo(R.ing)],["Salió",mo(R.egr)],["Quedó",mo(R.res)],["Margen",R.mar==null?"—":{p:R.mar}],[]);
   if(T)res.push([{b:"Trabajos (por fecha de carga)"},{b:""}],["Trabajos cargados",R.J.length],["Confirmados",R.Jc.length],["Vendí",mo(R.fac)],["Cobrado",mo(R.cobrado)],["Falta cobrar",mo(R.porCob)],["Promedio por trabajo",mo(R.tick)],[]);
   if(G)res.push([{b:"Pagos (por vencimiento)"},{b:""}],["Pagado",mo(R.pag)],["Pendiente",mo(R.pend)],["Vencidos sin pagar",R.nVenc],[]);
   if(P)lista(res,"En qué se fue la plata",R.gastos);if(T)lista(res,"Qué vendí",R.serv);if(T)lista(res,"Mejores clientes",R.clis);if(P)lista(res,"Cómo me pagaron",R.medios);
   const H=[{name:"Resumen",rows:res}],ord=(a,k)=>a.slice().sort((x,y)=>(x[k]||0)-(y[k]||0));
+  const pc=v=>v===null||v===undefined?"":{p:v},mn=v=>v===null?"":mo(v);
+  if(P){const g=tbGastos(M,f,"cat");if(g.filas.length)H.push({name:"Gastos por concepto",tabla:true,rows:[["Tipo de gasto","Proveedor o servicio","Importe","% de ese tipo","% del total"]].concat(g.filas.flatMap(x=>x.sub.map(([q,v])=>[x.k,q,mo(v),pc(x.imp>0?v/x.imp:null),pc(g.tot>0?v/g.tot:null)])))})}
+  if(T){const v=tbVentas(M,f);if(v.length)H.push({name:"Ventas por servicio",tabla:true,rows:[["Producto o servicio","Trabajos","Vendido","% de ventas","Costos cargados","Ganancia","Margen"]].concat(v.map(x=>[x.k,x.n,mo(x.comp),pc(x.p),mn(x.cost),mn(x.gan),pc(x.mar)]))})}
   if(P)H.push({name:"Movimientos",tabla:true,rows:[["Fecha","Tipo","Categoría","Cliente o proveedor","Medio de pago","Nro trabajo","Importe"]].concat(ord(R.L,"d").map(c=>[c.d||"",c.tipo,c.cat,c.quien,c.med,num(c.nro),mo(c.imp)]))});
   if(T)H.push({name:"Trabajos",tabla:true,rows:[["Nro","Fecha","Cliente","Servicio","Descripción","Cantidad","Estado","Precio","Cobrado","Falta cobrar","Entrega prometida"]].concat(ord(R.J,"fecha").map(j=>[num(j.nro),j.fecha||"",j.cli,j.serv,j.desc,num(j.cant),nomEst(j.est),mo(j.pr),mo(j.cob),mo(j.saldo),j.ent||""]))});
   if(G)H.push({name:"Pagos",tabla:true,rows:[["Vencimiento","Concepto","Organismo","Cuota","Monto","Estado","Fecha de pago","Medio de pago"]].concat(ord(R.V,"d").map(v=>[v.d||"",v.con,v.org,v.cuota,mo(v.monto),sem(v)[0],v.pagF||"",v.pagM]))});
-  if(T&&modOn("clientes")){const k={};M.cli.forEach(c=>k[c.n]={n:c.n,tipo:c.tipo,wa:c.wa,t:0,comp:0,debe:0});
-    M.jobs.forEach(j=>{const o=k[j.cli]||(j.cli?k[j.cli]={n:j.cli,tipo:"",wa:"",t:0,comp:0,debe:0}:null);if(!o)return;o.debe+=j.saldo;if(enFil(j.fecha,f)){o.t++;if(j.conf)o.comp+=j.pr}});
-    H.push({name:"Clientes",tabla:true,rows:[["Cliente","Tipo","WhatsApp","Trabajos en el período","Compró en el período","Debe hoy"]].concat(Object.values(k).sort((a,b)=>b.comp-a.comp||a.n.localeCompare(b.n)).map(o=>[o.n,o.tipo,o.wa,o.t,mo(o.comp),mo(o.debe)]))})}
+  if(T&&modOn("clientes")){const n={};M.jobs.forEach(j=>{if(enFil(j.fecha,f))n[j.cli||"Sin dato"]=(n[j.cli||"Sin dato"]||0)+1});const wa={};M.cli.forEach(c=>wa[c.n]=c.wa);
+    H.push({name:"Clientes",tabla:true,rows:[["Cliente","Tipo","WhatsApp","Trabajos en el período","Compró en el período","% de ventas","Ganancia","Margen","Debe hoy","Última compra"]].concat(tbClientes(M,f).sort((a,b)=>b.comp-a.comp||a.k.localeCompare(b.k)).map(c=>[c.k,c.tipo,wa[c.k]||"",n[c.k]||0,mo(c.comp),pc(c.p),mn(c.gan),pc(c.mar),mo(c.debe),c.ult||""]))})}
   return H}
 function exportarExcel(){
   if(!(D.C||D.T||D.V)){toast("Esperá a que termine de leer la planilla.");return}
@@ -950,7 +1069,7 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-xls]"))return;
 /* Para el chat de Netto: los mismos números del Tablero para cualquier período, el Excel y abrir el Tablero en ese período */
 window.nettoTablero={listo:()=>!!(D.C||D.T||D.V),resumen:f=>resumenTablero(model(),f),mod:k=>modOn(k),sinNumeros,fmt,
   excel:f=>{Object.assign(FIL.tablero,f);try{exportarExcel()}catch(x){toast("No se pudo armar el Excel. Probá de nuevo.")}},
-  ver:f=>{Object.assign(FIL.tablero,f);if(location.hash==="#tablero")render();else location.hash="tablero"}};
+  ver:({con,...f})=>{TBV.con=con||"resumen";Object.assign(FIL.tablero,f);if(location.hash==="#tablero")render();else location.hash="tablero"}};
 /* ==== FIN TABLERO (la vista está en VIEWS.tablero) ==== */
 
 const VIEWS={
@@ -964,18 +1083,20 @@ tablero(M){
   if(G)K.push(k("Obligaciones pendientes",fmt(R.pend),"Pagado "+fmt(R.pag)+(R.nVenc?" · "+R.nVenc+(R.nVenc===1?" vencido":" vencidos"):""),R.nVenc?"var(--red)":""));
   const est=STAGES.concat([["Cancelado","Cancelado","var(--line)"]]).map(([e,l,c])=>{const n=R.J.filter(j=>j.est===e).length;return n?'<div class="row"><span class="a"><i class="dot" style="background:'+c+'"></i>'+esc(l)+'</span><span class="b">'+n+'</span></div>':""}).join("");
   const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  const con=tbCon(),cs=TBCON.filter(c=>c[2]()),cab='<div class="tb-con" role="group" aria-label="Qué querés ver">'+cs.map(([v,t])=>'<button type="button" class="chip'+(v===con?" on":"")+'" aria-pressed="'+(v===con)+'" data-tbc="'+v+'">'+esc(t)+'</button>').join("")+'</div>';
+  const tit=(t,c)=>'<div class="tb-h"><h3>'+t+'</h3><button type="button" class="tb-mas" data-tbc="'+c+'" aria-label="Ver detalle: '+t+'">Ver detalle ›</button></div>';
   return'<div class="sech"><h2>Tablero</h2><button class="btn g" type="button" data-xls>'+ico+'Descargar Excel</button></div>'+
-    filtro("tablero",fechas)+
+    cab+filtro("tablero",fechas)+
     '<p class="note fil-n">Período: '+esc(per)+'. '+[P?"Plata por fecha del movimiento":"",T?"trabajos por fecha de carga":"",G?"pagos por vencimiento":""].filter(Boolean).join(", ")+'.</p>'+
-    '<div class="tb-k">'+K.join("")+'</div>'+
+    (con!=="resumen"?TBVIEW[con](M,f):'<div class="tb-k">'+K.join("")+'</div>'+
     (P?'<div class="card tb-card"><h3>Entradas y salidas por mes</h3>'+grafMeses(mesesTablero(M,f),f)+'</div>':'')+
     '<div class="tb-g">'+
-      (P?'<div class="card tb-card"><h3>En qué se fue la plata</h3>'+tbLista(R.gastos,R.egr,"No hubo gastos en el período.")+'</div>':'')+
-      (T?'<div class="card tb-card"><h3>Qué vendí</h3>'+tbLista(R.serv,R.fac,"No hubo trabajos confirmados en el período.")+'</div>':'')+
-      (T?'<div class="card tb-card"><h3>Mejores clientes</h3>'+tbLista(R.clis,R.fac,"No hubo ventas en el período.")+'</div>':'')+
-      (P?'<div class="card tb-card"><h3>Cómo me pagaron</h3>'+tbLista(R.medios,R.ing,"No entró plata en el período.")+'</div>':'')+
+      (P?'<div class="card tb-card">'+tit("En qué se fue la plata","gastos")+tbLista(R.gastos,R.egr,"No hubo gastos en el período.")+'</div>':'')+
+      (T?'<div class="card tb-card">'+tit("Qué vendí","ventas")+tbLista(R.serv,R.fac,"No hubo trabajos confirmados en el período.")+'</div>':'')+
+      (T?'<div class="card tb-card">'+tit("Mejores clientes","clientes")+tbLista(R.clis,R.fac,"No hubo ventas en el período.")+'</div>':'')+
+      (P?'<div class="card tb-card">'+tit("Cómo me pagaron","cobros")+tbLista(R.medios,R.ing,"No entró plata en el período.")+'</div>':'')+
       (T?'<div class="card tb-card"><h3>Trabajos del período</h3>'+(est||'<div class="empty">No se cargaron trabajos en el período.</div>')+'</div>':'')+
-    '</div>'+
+    '</div>')+
     '<p class="note" style="margin-top:14px">El Excel trae el período elegido: un resumen con estos números y el detalle de '+[P?"movimientos":"",T?"trabajos":"",G?"pagos":"",T&&modOn("clientes")?"clientes":""].filter(Boolean).join(", ")+'.</p>'},
 inicio(M){
   const it=[];
@@ -2453,8 +2574,7 @@ function tableroResp(q,sub){
   if(TB.sinNumeros())return{txt:"Tu usuario no tiene permiso para ver los números del comercio."};
   const P=periodoDe(q),f=P.f,per=P.txt,R=TB.resumen(f),F=TB.fmt,pl=TB.mod("plata"),tr=TB.mod("trabajos"),pg=TB.mod("pagos");
   const pct=(v,t)=>t>0?" ("+Math.round(v/t*100)+"%)":"",top=(L,t,n)=>L.slice(0,n||4).map(([k,v])=>"• "+k+": "+F(v)+pct(v,t)).join("\n")+(L.length>(n||4)?"\n…y "+(L.length-(n||4))+" más (están en el Excel).":"");
-  const out=(txt,sug)=>({txt,excel:f,ver:f,sug}),Per=per.charAt(0).toUpperCase()+per.slice(1),n=sub.detalle?12:4;
-  const id=sub.id;
+  const out=(txt,sug)=>({txt,excel:f,ver:{...f,con:{gastos:"gastos",medios:"cobros",mejores:"clientes",que_vendi:"ventas"}[id]||"resumen"},sug}),Per=per.charAt(0).toUpperCase()+per.slice(1),n=sub.detalle?12:4,id=sub.id;
   if(id==="excel")return out("Listo: te armo el Excel "+(per==="en total"?"con todo":per.replace(/^en /,"de "))+", con un resumen y el detalle de "+[pl?"movimientos":"",tr?"trabajos":"",pg?"pagos":"",tr&&TB.mod("clientes")?"clientes":""].filter(Boolean).join(", ")+". Tocá «Descargar Excel».");
   if(id==="gastos"&&pl)return out(R.E.length?Per+" gastaste "+F(R.egr)+" en "+R.E.length+(R.E.length===1?" gasto":" gastos")+":\n"+top(R.gastos,R.egr,n):"No tengo gastos registrados "+per+".");
   if(id==="medios"&&pl)return out(R.I.length?Per+" entraron "+F(R.ing)+" así:\n"+top(R.medios,R.ing,n):"No entró plata "+per+".");

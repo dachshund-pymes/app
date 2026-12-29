@@ -55,11 +55,15 @@ const MANUAL=[
 /* --- Inicio y Tablero --- */
 {t:"Inicio y para hacer hoy",c:"inicio, para hacer hoy, pendientes del dia, que tengo que hacer, pantalla principal, tareas",
  r:"En Inicio, «Para hacer hoy» te junta lo urgente:\n• Trabajos atrasados.\n• Trabajos listos para avisarle al cliente.\n• Trabajos entregados que falta cobrar.\n• Pagos que vencen en 3 días o menos (o ya vencidos).\nTocá cada uno para resolverlo. Más abajo ves las obligaciones que vencen, quién te debe y qué vendiste más."},
+{t:"Ver los mejores y peores clientes en el Tablero",c:"mejores clientes, peores clientes, ranking de clientes, cliente que mas compra, cliente que menos compra, clientes que dejan ganancia, clientes que mas deben",
+ r:"1. Andá a Tablero y tocá «Clientes».\n2. Elegí «Los mejores», «Los peores» o «Todos».\n3. En «Según» elegí el criterio: lo que compran, la ganancia que dejan o lo que deben.\nTocá un cliente para ver qué te compró, o el título de una columna para ordenar la tabla. La ganancia sale de los materiales y terceros que cargás en cada trabajo."},
+{t:"Ver la composición de los gastos en el Tablero",c:"composicion de gastos, porcentaje de gastos, que servicios pago, servicios que estoy pagando, gastos fijos, gasto que mas pesa, a que proveedor le pago mas",
+ r:"1. Andá a Tablero y tocá «Gastos y servicios».\n2. La tabla muestra cada tipo de gasto con su importe y su porcentaje del total. Tocá uno para ver a quién le pagaste.\n3. En «Agrupar por» podés verlos por proveedor o servicio, o por medio de pago.\nAbajo están los servicios y gastos fijos que pagás todos los meses: salen de las Obligaciones cargadas como pago «Fijo»."},
 {t:"Usar el Tablero",c:"tablero, dashboard, resumen, como me fue, estadisticas, graficos, reportes, informe, analisis",
- r:"El Tablero muestra cómo te fue en el período que elijas:\n1. Elegí arriba Año y Mes, o tocá «Rango de fechas».\n2. Mirá cuánto entró, salió y quedó (con el margen), cuánto vendiste, cuánto falta cobrar y las obligaciones.\n3. Abajo: entradas y salidas por mes, en qué se fue la plata, qué vendiste, tus mejores clientes y cómo te pagaron.\nTambién me lo podés preguntar acá: «¿cómo me fue en noviembre?».",
+ r:"El Tablero muestra cómo te fue en el período que elijas:\n1. Elegí arriba Año y Mes, o tocá «Rango de fechas».\n2. Mirá cuánto entró, salió y quedó (con el margen), cuánto vendiste, cuánto falta cobrar y las obligaciones.\n3. Abajo: entradas y salidas por mes, en qué se fue la plata, qué vendiste, tus mejores clientes y cómo te pagaron.\n4. Con los botones de arriba ves un solo tema en detalle: Clientes, Gastos y servicios, Ventas, Cobros u Obligaciones.\nTambién me lo podés preguntar acá: «¿cómo me fue en noviembre?».",
  s:["¿Cómo descargo el Excel?","¿Cómo me fue este mes?"]},
 {t:"Descargar Excel",c:"excel, descargar, exportar, bajar, informe en excel, planilla excel, reporte, xlsx, contador",
- r:"Para bajar el Excel:\n1. Andá a Tablero.\n2. Elegí el período (Año, Mes o Rango de fechas).\n3. Tocá «Descargar Excel».\nTrae un resumen con los números y el detalle de movimientos, trabajos, pagos y clientes de ese período. También me lo podés pedir acá: «pasame el Excel de noviembre»."},
+ r:"Para bajar el Excel:\n1. Andá a Tablero.\n2. Elegí el período (Año, Mes o Rango de fechas).\n3. Tocá «Descargar Excel».\nTrae un resumen con los números y el detalle de gastos por concepto, ventas por servicio, movimientos, trabajos, pagos y clientes de ese período. También me lo podés pedir acá: «pasame el Excel de noviembre»."},
 {t:"Filtrar por fecha",c:"filtrar, filtro, por fecha, por mes, por año, rango de fechas, ver todo, periodo, desde hasta",
  r:"En Tablero, Movimientos, Trabajos y Obligaciones podés filtrar:\n• Elegí Año y Mes, o\n• Tocá «Rango de fechas» y poné Desde y Hasta.\n• «Ver todo» saca el filtro.\nMovimientos filtra por la fecha del movimiento, Trabajos por la fecha de carga y Obligaciones por el vencimiento."},
 
@@ -77,7 +81,7 @@ const MANUAL=[
  r:"Para cargar plata que salió:\n1. En Movimientos tocá «＋ Salió plata».\n2. Elegí el motivo: Papel e insumos, Tercerizados, Alquiler, Servicios, Impuestos, Sueldos, Mantenimiento, Retiro del dueño u Otros gastos.\n3. Poné el importe, el medio de pago y a quién le pagaste.\n4. Revisá la fecha y tocá «Guardar».\nO contámelo acá: «pagué 30 mil de luz».\nSi es un pago que vence más adelante (impuesto, cuota, cheque), cargalo en Obligaciones.",
  s:["¿Cómo cargo un pago a vencer?","¿Qué es el retiro del dueño?"]},
 {t:"Medios de pago",c:"medio de pago, medios de pago, efectivo, transferencia, mercado pago, tarjeta, cuenta corriente, echeq, cheque, forma de pago",
- r:"Al cargar un movimiento elegís el medio de pago: Efectivo, Transferencia, Mercado Pago, Tarjeta, Cuenta corriente, Echeq o Cheque. Después, en el Tablero, «Cómo me pagaron» te muestra cuánto entró por cada medio."},
+ r:"Al cargar un movimiento elegís el medio de pago: Efectivo, Transferencia, Mercado Pago, Tarjeta, Cuenta corriente, Echeq o Cheque. Después, en el Tablero, «Cobros» te muestra cuánto entró por cada medio."},
 {t:"Retiro del dueño",c:"retiro del dueño, retiro, sacar plata para mi, gastos personales, plata personal, sueldo del dueño, mezclo la plata",
  r:"Cuando sacás plata del negocio para vos, cargala como gasto con el motivo «Retiro del dueño». Así no se mezcla con los gastos del comercio y ves cuánto retirás por mes. Consejo: fijate un monto mensual y respetalo."},
 {t:"Ver movimientos",c:"movimientos, ver movimientos, caja, plata, historial, lo que entro y salio, saldo de caja, listado",
@@ -132,7 +136,7 @@ const MANUAL=[
 {t:"WhatsApp de un cliente",c:"whatsapp del cliente, numero del cliente, formato del telefono, 549, celular del cliente",
  r:"Escribí el WhatsApp del cliente como te salga, con la característica: «362 4123456», «0362 15 412-3456» o «+54 9 362…». Netto lo acomoda solo al formato de WhatsApp. Con eso podés escribirle desde Clientes y avisarle cuando su trabajo está listo."},
 {t:"Ver clientes",c:"clientes, lista de clientes, mis clientes, cuanto compro, mejores clientes, historial del cliente",
- r:"En Clientes ves a cada cliente con lo que te debe (o «Al día»), cuántos trabajos te encargó, cuánto te compró y un acceso para escribirle por WhatsApp. Tus mejores clientes por período están en el Tablero."},
+ r:"En Clientes ves a cada cliente con lo que te debe (o «Al día»), cuántos trabajos te encargó, cuánto te compró y un acceso para escribirle por WhatsApp. Tus mejores y peores clientes por período están en el Tablero, en «Clientes»."},
 
 /* --- Perfil y equipo --- */
 {t:"Mensajes de los socios",c:"mensajes, mensaje, respuesta de los socios, me respondieron, respuesta del contador, consulta, pregunta que no supo, bandeja, marcar como leido, leido, responder a los socios, contestar",
