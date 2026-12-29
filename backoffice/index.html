@@ -345,7 +345,7 @@ const OPC={"Condición IVA":["","Responsable Inscripto","Monotributo","Exento","
 /* Burbujas: cada cliente ve en la app solo sus módulos (columna V "Módulos" de Clientes, claves separadas por coma;
    vacía = todos los de hoy) y con sus nombres (columna W "Alias (JSON)"). Quién entra a cada burbuja: pestaña "Accesos app".
    Los registros nuevos de la app llegan a "Altas pendientes" (los escribe el Router de burbujas). */
-const MODS=[["inicio","Inicio","Me deben, plata del mes, para hacer hoy"],["trabajos","Trabajos","Pedidos con estados y entrega"],["nuevo","+ Nuevo","Carga rápida de un trabajo"],["plata","Plata","Ingresos y gastos"],["pagos","Pagos","Vencimientos con semáforo"],["clientes","Clientes","Deudores y WhatsApp"],["chat","Chat Netto","Agente que responde y registra"],["agenda","Agenda","Vencimientos en Google Calendar"],["stock","Stock","Insumos y faltantes",1],["turnos","Turnos","Reservas de clientes",1]];
+const MODS=[["inicio","Inicio","Me deben, plata del mes, para hacer hoy"],["trabajos","Trabajos","Pedidos con estados y entrega"],["nuevo","Nuevo trabajo","Botón para cargar un trabajo, en Trabajos"],["plata","Plata","Ingresos y gastos"],["pagos","Pagos","Vencimientos con semáforo"],["clientes","Clientes","Deudores y WhatsApp"],["chat","Chat Netto","Agente que responde y registra"],["agenda","Agenda","Vencimientos en Google Calendar"],["stock","Stock","Insumos y faltantes",1],["turnos","Turnos","Reservas de clientes",1]];
 const MODS_HOY=MODS.filter(m=>!m[3]).map(m=>m[0]);
 const ROLES_APP=["Dueño","Operador"];
 const TIPOS=["Nota","Visita","Llamada / WhatsApp","Pedido del dueño","Tarea"];
