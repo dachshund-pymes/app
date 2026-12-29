@@ -47,6 +47,8 @@ const MANUAL=[
  s:["¿Qué muestra el Inicio?","¿Cómo uso el Tablero?"]},
 {t:"No veo una sección",c:"no veo, no aparece la seccion, falta una seccion, desaparecio, no tengo movimientos, no tengo obligaciones, oculta",
  r:"Las secciones que ves dependen de lo que tiene activado tu comercio y de tus permisos. Si entrás como operador, el dueño elige qué podés ver. Si sos el dueño y te falta algo, pedíselo a los socios de Netto."},
+{t:"Volver atrás o salir de una pantalla",c:"volver, volver atras, ir para atras, salir de una pantalla, como salgo, como vuelvo, boton volver, cerrar ventana, regresar, pantalla anterior",
+ r:"Arriba de cada pantalla tenés el botón «← Volver».\n• En una sección te dice a dónde vas, por ejemplo «Volver a Inicio».\n• En una ficha o un formulario, te lleva a lo que estabas viendo antes.\n• En el celular, el chat también tiene «Volver» arriba.\nEl «atrás» del teléfono o del navegador hace lo mismo. Si escribiste algo y no lo guardaste, te avisa antes: tocá Volver otra vez para salir sin guardar."},
 {t:"Indicadores de arriba",c:"indicadores, panel de arriba, saldo del mes, cuentas por cobrar, proximos vencimientos, numeros de arriba, kpi",
  r:"Arriba, cada sección muestra sus 3 indicadores:\n• Inicio: Saldo del mes, Cuentas por cobrar y Próximos vencimientos (de hoy a 7 días).\n• Trabajos: Por cobrar, En curso y Atrasados.\n• Movimientos: Entró, Salió y Saldo (con el margen) del período elegido.\n• Obligaciones: Pendientes, Próximos vencimientos y Vencidas.\n• Clientes: Te deben, Mayor deuda y Con trabajos este mes.\nTocá cualquiera y te lleva a su sección."},
 {t:"Apariencia y modo oscuro",c:"modo oscuro, tema oscuro, fondo blanco, colores, apariencia, cambiar el color, oscuro",
