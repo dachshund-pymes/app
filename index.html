@@ -567,7 +567,7 @@ details.tb-det summary{cursor:pointer;color:var(--vit);font-size:13px;font-weigh
   <a href="#tablero" data-v="tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg>Tablero</a>
   <a href="#trabajos" data-v="trabajos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Trabajos</a>
   <a href="#plata" data-v="plata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg>Movimientos</a>
-  <a href="#pagos" data-v="pagos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Obligaciones</a>
+  <a href="#pagos" data-v="pagos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Pagos</a>
   <a href="#clientes" data-v="clientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6 0 4.6 1.6 5.5 4.5"/></svg>Clientes</a>
   <a href="#mensajes" data-v="mensajes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Mensajes</a>
 </div></nav>
@@ -583,7 +583,7 @@ let SID="1PfkmP9MsFHSrpoomAPuWogBrmSFyfUCStNVZWC59KVY";const SV="Google Sheets";
    Si el Router no responde, la app sigue como antes (planilla de la imprenta) para no dejar a nadie afuera. */
 const ROUTER="https://script.google.com/macros/s/AKfycbxraUftYRZuEXgP6TPcTsEsw6FP9OPLiE6FkJTDo4PuscQ68RWScQDbIt_zTEsOvtvIvw/exec";
 const NAVS=["inicio","tablero","trabajos","plata","pagos","clientes","mensajes"];
-const NOMBRES={inicio:"Inicio",tablero:"Tablero",trabajos:"Trabajos",plata:"Movimientos",pagos:"Obligaciones",clientes:"Clientes",mensajes:"Mensajes"};
+const NOMBRES={inicio:"Inicio",tablero:"Tablero",trabajos:"Trabajos",plata:"Movimientos",pagos:"Pagos",clientes:"Clientes",mensajes:"Mensajes"};
 const BK="netto.burbuja";
 window.NETTO_VER=(document.querySelector('meta[name="netto-version"]')||{}).content||"";
 let BUR=null,resolverP;
@@ -785,7 +785,7 @@ function header(M){
   if(view==="plata"){const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)),e=L.filter(c=>c.tipo==="Ingreso").reduce((a,c)=>a+c.imp,0),s=L.filter(c=>c.tipo==="Egreso").reduce((a,c)=>a+c.imp,0);
     const t=filTxt(f),mesAct=!f.r&&f.y===today.getFullYear()&&f.m===today.getMonth();
     heroVer(true);$("hl").textContent=mesAct?"Plata del mes":t==="todo"?"Plata · todas las fechas":"Plata · "+t;$("hn").textContent=D.C?fmt(e-s):"—";$("hh").textContent=D.C?"Entró "+fmt(e)+" · salió "+fmt(s):"Leyendo…"}
-  else if(view==="pagos"){const p=M.ven.filter(v=>v.est==="Pendiente");heroVer(true);$("hl").textContent="Obligaciones pendientes";$("hn").textContent=D.V?fmt(p.reduce((a,v)=>a+v.monto,0)):"—";$("hh").textContent=D.V?p.length+(p.length===1?" pago":" pagos")+" por hacer":"Leyendo…"}
+  else if(view==="pagos"){const p=M.ven.filter(v=>v.est==="Pendiente");heroVer(true);$("hl").textContent="Pagos pendientes";$("hn").textContent=D.V?fmt(p.reduce((a,v)=>a+v.monto,0)):"—";$("hh").textContent=D.V?p.length+(p.length===1?" pago":" pagos")+" por hacer":"Leyendo…"}
   else{heroVer(false);$("hl").textContent="Me deben";$("hn").textContent=D.T&&D.C?fmt(deb):"—";const n=M.jobs.filter(j=>j.saldo>0).length;$("hh").textContent=D.T?(n?n+(n===1?" trabajo sin cobrar del todo":" trabajos sin cobrar del todo"):"Nadie te debe"):(mcp&&mcp.signedIn()&&!ERR.x?"Leyendo la planilla…":"—")}
   /* El bloque grande de arriba: se muestra en Movimientos y Obligaciones; "Me deben" se saca porque repite Cuentas por cobrar */
   function heroVer(v){const h=$("hl").parentElement;h.style.display=v?"":"none";h.parentElement.classList.toggle("sinHero",!v)}
@@ -798,7 +798,7 @@ function header(M){
   const prox=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)>=0&&days(v.d)<=7),vencidos=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&days(v.d)<0).length;
   const K=[["plata","Saldo del mes",D.C?fmt(M.ent-M.sal):"—",D.C?"Entró "+fmt(M.ent)+" · salió "+fmt(M.sal):""],
     ["trabajos","Me deben",D.T&&D.C?fmt(deb):"—",D.T&&D.C?(nDeb?nDeb+(nDeb===1?" trabajo":" trabajos")+" · "+fmt(debMes)+" de este mes":"Nadie te debe"):""],
-    ["pagos","Próximos vencimientos",D.V?fmt(prox.reduce((a,v)=>a+v.monto,0)):"—",D.V?(prox.length?prox.length+(prox.length===1?" pago":" pagos")+" en 7 días":"Nada en 7 días")+(vencidos?" · "+vencidos+(vencidos===1?" vencido":" vencidos"):""):""]];
+    ["pagos","Próximos pagos",D.V?fmt(prox.reduce((a,v)=>a+v.monto,0)):"—",D.V?(prox.length?prox.length+(prox.length===1?" pago":" pagos")+" en 7 días":"Nada en 7 días")+(vencidos?" · "+vencidos+(vencidos===1?" vencido":" vencidos"):""):""]];
   /* Arriba, cada sección muestra solo lo suyo (pedido de Agustín, 21/12/2026):
    · Inicio: los 3 indicadores generales · Tablero y Mensajes: solo la barra (marca, perfil y botones)
    · Trabajos, Movimientos, Obligaciones y Clientes: 3 indicadores propios de esa sección */
@@ -816,9 +816,9 @@ else if(view==="plata"){const f=FIL.plata,L=M.caja.filter(c=>enFil(c.d,f)),I=L.f
       ["plata","Salió",D.C?fmt(s):"—",D.C?nn(E.length," egreso"," egresos")+" · "+per:""],
       ["plata","Saldo",D.C?fmt(e-s):"—",D.C?(e>0?"Margen "+Math.round((e-s)/e*100)+"% · ":"")+per:""]]}
 else if(view==="pagos"){const P=M.ven.filter(v=>v.est==="Pendiente"),V=P.filter(v=>v.d&&days(v.d)<0),sum=X=>X.reduce((a,v)=>a+v.monto,0);
-  KS=[["pagos","Pendientes",D.V?fmt(sum(P)):"—",D.V?nn(P.length," obligación por pagar"," obligaciones por pagar"):""],
+  KS=[["pagos","Pendientes",D.V?fmt(sum(P)):"—",D.V?nn(P.length," pago pendiente"," pagos pendientes"):""],
       K[2],
-      ["pagos","Vencidas",D.V?fmt(sum(V)):"—",D.V?(V.length?nn(V.length," vencida"," vencidas")+": conviene pagarlas ya":"Ninguna vencida"):""]]}
+      ["pagos","Vencidos",D.V?fmt(sum(V)):"—",D.V?(V.length?nn(V.length," vencida"," vencidas")+": conviene pagarlas ya":"Ninguna vencida"):""]]}
 else if(view==="clientes"){const por={};M.jobs.forEach(j=>{if(j.saldo>0){const k=j.cli||"Sin cliente";por[k]=(por[k]||0)+j.saldo}});
   const deu=Object.entries(por).sort((a,b)=>b[1]-a[1]),act=new Set(M.jobs.filter(j=>j.fecha&&j.fecha>=m0&&j.cli).map(j=>j.cli));
   KS=[["clientes","Me deben",D.T?fmt(deb):"—",D.T?(deu.length?nn(deu.length," cliente con saldo"," clientes con saldo"):"Nadie te debe"):""],
@@ -917,7 +917,7 @@ function tbAnterior(M,f){if(!f||f.r||f.y===""||f.m===""||f.y==null||f.m==null)re
 function tbTitular(R,per,P,T,G){const p=per==="todas las fechas"?"En total":/^(del|desde|hasta)\b/i.test(per)?per.charAt(0).toUpperCase()+per.slice(1)+",":"En "+per.charAt(0).toLowerCase()+per.slice(1);let a="",b=[];
   if(P)a=!R.ing&&!R.egr?p+" no hubo movimientos de plata.":R.res<0?p+" perdiste "+fmt(-R.res)+": entró "+fmt(R.ing)+" y salió "+fmt(R.egr)+".":p+" te quedaron "+fmt(R.res)+": entró "+fmt(R.ing)+" y salió "+fmt(R.egr)+".";
   if(T&&R.porCob>0)b.push("te deben "+fmt(R.porCob)+" de trabajos");
-  if(G&&R.pend>0)b.push("tenés "+fmt(R.pend)+" por pagar"+(R.nVenc?" ("+R.nVenc+(R.nVenc===1?" ya vencido)":" ya vencidos)"):""));
+  if(G&&R.pend>0)b.push("tenés "+fmt(R.pend)+" en pagos pendientes"+(R.nVenc?" ("+R.nVenc+(R.nVenc===1?" ya vencido)":" ya vencidos)"):""));
   const c=b.length?b.join(" y ").replace(/^./,x=>x.toUpperCase())+".":"";
   return a||c?'<div class="tb-tit"'+(R.res<0&&P?' data-neg':'')+'><b>'+esc(a)+'</b>'+(c?'<span>'+esc(c)+'</span>':'')+'</div>':''}
 function resumenTablero(M,f){
@@ -971,7 +971,7 @@ function tbLista(L,tot,vacio){if(!L.length)return'<div class="empty">'+esc(vacio
    Clientes: mejores y peores según lo que compran, la ganancia que dejan o lo que deben.
    Gastos: de qué se compone cada gasto y qué porcentaje pesa. Tocar un título ordena; tocar un renglón lo abre. */
 const TBV={con:"resumen",cli:"todos",crit:"comp",gas:"cat",cob:"med",obl:"con",ord:{},ab:{},todo:{}};
-const TBCON=[["resumen","Resumen",()=>true],["clientes","Clientes",()=>modOn("trabajos")],["gastos","Gastos y servicios",()=>modOn("plata")],["ventas","Ventas",()=>modOn("trabajos")],["cobros","Cobros",()=>modOn("plata")],["obligaciones","Obligaciones",()=>modOn("pagos")]];
+const TBCON=[["resumen","Resumen",()=>true],["clientes","Clientes",()=>modOn("trabajos")],["gastos","Gastos y servicios",()=>modOn("plata")],["ventas","Ventas",()=>modOn("trabajos")],["cobros","Cobros",()=>modOn("plata")],["obligaciones","Pagos",()=>modOn("pagos")]];
 const tbCon=()=>{const c=TBCON.find(c=>c[0]===TBV.con);return c&&c[2]()?c[0]:"resumen"};
 const tbK=(l,v,s,c)=>'<div><span>'+esc(l)+'</span><b'+(c?' style="color:'+c+'"':'')+' title="'+esc(v)+'">'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>';
 const pct1=(v,t)=>{if(!(t>0))return"—";const p=v/t*100;return(p>0&&p<1?"menos de 1":Math.round(p))+"%"};
@@ -1036,8 +1036,8 @@ gastos(M,f){
       (G.A?tbK("Contra "+G.A.t.toLowerCase(),G.totA?(dif>0?"+":"")+fmt(dif):"—",G.totA?"Habías gastado "+fmt(G.totA):"Sin gastos cargados"):"")+'</div>'+
     tbCard("De qué se componen tus gastos",tbTabla("gas",{cat:"Tipo de gasto",quien:"Proveedor o servicio",med:"Medio de pago"}[TBV.gas],cols,G.filas,{total:true,abre:true,vacio:"No hubo gastos en el período.",sub:TBV.gas==="cat"?"A quién le pagaste":"En qué"}),
       tbOpc("gas","Agrupar por",[["cat","Tipo de gasto"],["quien","Proveedor o servicio"],["med","Medio de pago"]]))+
-    (modOn("pagos")?tbCard("Servicios y gastos fijos que estás pagando",tbTabla("fij","Servicio o gasto",[["imp","Por mes","m",1],["p","% de los fijos","p"],["org","Organismo","t"],["r","Se repite","t"],["d","Próximo pago","d"]],fi,{total:true,vacio:"No tenés gastos fijos cargados. Cargá el alquiler, la luz o internet en Obligaciones, como pago «Fijo», y aparecen acá."})+
-      (fi.length?'<p class="note" style="margin:10px 0 0">Son las obligaciones cargadas como pago fijo. No dependen del período.</p>':'')):"")},
+    (modOn("pagos")?tbCard("Servicios y gastos fijos que estás pagando",tbTabla("fij","Servicio o gasto",[["imp","Por mes","m",1],["p","% de los fijos","p"],["org","Organismo","t"],["r","Se repite","t"],["d","Próximo pago","d"]],fi,{total:true,vacio:"No tenés gastos fijos cargados. Cargá el alquiler, la luz o internet en Pagos, como pago «Fijo», y aparecen acá."})+
+      (fi.length?'<p class="note" style="margin:10px 0 0">Son los pagos cargados como fijos. No dependen del período.</p>':'')):"")},
 ventas(M,f){
   const F=tbVentas(M,f),tot=F.reduce((a,x)=>a+x.comp,0),n=F.reduce((a,x)=>a+x.n,0),g=F.filter(x=>x.gan!==null).sort((a,b)=>b.gan-a.gan)[0];
   return'<div class="tb-k">'+tbK("Vendiste",fmt(tot),n+(n===1?" trabajo":" trabajos"))+tbK("Lo que más vendés",F[0]?F[0].k:"—",F[0]?pct1(F[0].comp,tot)+" de tus ventas":"")+tbK("Lo que más te deja",g?g.k:"—",g?"Ganancia "+fmt(g.gan)+(g.mar!==null?" · margen "+Math.round(g.mar*100)+"%":""):"Faltan costos cargados")+tbK("Promedio por trabajo",n?fmt(tot/n):"—")+'</div>'+
@@ -1052,9 +1052,9 @@ cobros(M,f){
 obligaciones(M,f){
   const V=M.ven.filter(v=>enFil(v.d,f)),s=l=>l.reduce((a,v)=>a+v.monto,0),pg=l=>s(l.filter(v=>v.est==="Pagado")),vn=l=>s(l.filter(v=>v.est!=="Pagado"&&v.d&&days(v.d)<0)),tot=s(V),kf={con:v=>v.con,org:v=>v.org,tipo:v=>v.tipo==="Fijo"?"Pagos fijos":"Pagos eventuales"}[TBV.obl];
   const F=tbGrupos(V,kf).map(([k,l])=>({k,imp:s(l),p:tot>0?s(l)/tot:null,n:l.length,pag:pg(l),pen:s(l)-pg(l),ven:vn(l),sub:TBV.obl==="con"?null:tbSuma(l,v=>v.con,v=>v.monto)})).sort((a,b)=>b.imp-a.imp),pen=tot-pg(V),ve=vn(V);
-  return'<div class="tb-k">'+tbK("Total del período",fmt(tot),V.length+(V.length===1?" obligación":" obligaciones"))+tbK("Pagado",fmt(pg(V)),pct1(pg(V),tot)+" del total")+tbK("Falta pagar",fmt(pen),ve?"Vencido: "+fmt(ve):"Nada vencido",ve?"var(--red)":"")+tbK("La más grande",F[0]?F[0].k:"—",F[0]?pct1(F[0].imp,tot)+" del total":"")+'</div>'+
-    tbCard("Qué tenés que pagar",tbTabla("obl",{con:"Obligación",org:"Organismo",tipo:"Tipo"}[TBV.obl],[["imp","Total","m",1],["p","% del total","p"],["n","Pagos","n",1],["pag","Pagado","m",1],["pen","Falta pagar","m",1],["ven","Vencido","m",1]],F,{total:true,vacio:"No hay obligaciones que venzan en el período."}),
-      tbOpc("obl","Agrupar por",[["con","Obligación"],["org","Organismo"],["tipo","Fijas o eventuales"]]))}
+  return'<div class="tb-k">'+tbK("Total del período",fmt(tot),V.length+(V.length===1?" pago":" pagos"))+tbK("Pagado",fmt(pg(V)),pct1(pg(V),tot)+" del total")+tbK("Falta pagar",fmt(pen),ve?"Vencido: "+fmt(ve):"Nada vencido",ve?"var(--red)":"")+tbK("La más grande",F[0]?F[0].k:"—",F[0]?pct1(F[0].imp,tot)+" del total":"")+'</div>'+
+    tbCard("Qué tenés que pagar",tbTabla("obl",{con:"Pago",org:"Organismo",tipo:"Tipo"}[TBV.obl],[["imp","Total","m",1],["p","% del total","p"],["n","Pagos","n",1],["pag","Pagado","m",1],["pen","Falta pagar","m",1],["ven","Vencido","m",1]],F,{total:true,vacio:"No hay pagos que venzan en el período."}),
+      tbOpc("obl","Agrupar por",[["con","Pago"],["org","Organismo"],["tipo","Fijas o eventuales"]]))}
 };
 /* Vuelve a dibujar sin perder el botón en foco ni el corrimiento de las tablas */
 function tbRender(sel){const sc={};document.querySelectorAll("[data-sc]").forEach(e=>sc[e.dataset.sc]=e.scrollLeft);render();document.querySelectorAll("[data-sc]").forEach(e=>{if(sc[e.dataset.sc])e.scrollLeft=sc[e.dataset.sc]});
@@ -1156,7 +1156,7 @@ tablero(M){
   if(P)K.push(k("Entró",fmt(R.ing),R.I.length+(R.I.length===1?" cobro":" cobros")+vs(R.ing,ant.R&&ant.R.ing),R.ing>0?"var(--grn)":""),k("Salió",fmt(R.egr),R.E.length+(R.E.length===1?" gasto":" gastos")+vs(R.egr,ant.R&&ant.R.egr),R.egr>0?"var(--red)":""),
     k(R.res<0?"Perdiste":"Te quedó",fmt(Math.abs(R.res)),R.mar==null?"No entró plata en el período":R.res<0?"Salió más de lo que entró":"De cada $100 que entraron te quedaron $"+Math.round(R.mar*100),R.res<0?"var(--red)":R.res>0?"var(--grn)":""));
   if(T)K.push(k("Trabajos cargados",fmt(R.fac),R.Jc.length+(R.Jc.length===1?" trabajo":" trabajos")+" · lo que valen, cobrados o no"),k("Me deben de esos trabajos",fmt(R.porCob),"Ya te pagaron "+fmt(R.cobrado),R.porCob>0?"var(--red)":""));
-  if(G)K.push(k("Por pagar",fmt(R.pend),"Ya pagaste "+fmt(R.pag)+(R.nVenc?" · "+R.nVenc+(R.nVenc===1?" vencido":" vencidos"):""),R.nVenc?"var(--red)":""));
+  if(G)K.push(k("Pagos pendientes",fmt(R.pend),"Ya pagaste "+fmt(R.pag)+(R.nVenc?" · "+R.nVenc+(R.nVenc===1?" vencido":" vencidos"):""),R.nVenc?"var(--red)":""));
   const est=STAGES.concat([["Cancelado","Cancelado","var(--line)"]]).map(([e,l,c])=>{const n=R.J.filter(j=>j.est===e).length;return n?'<div class="row"><span class="a"><i class="dot" style="background:'+c+'"></i>'+esc(l)+'</span><span class="b">'+n+'</span></div>':""}).join("");
   const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   const con=tbCon(),cs=TBCON.filter(c=>c[2]()),cab='<div class="tb-con" role="group" aria-label="Qué querés ver">'+cs.map(([v,t])=>'<button type="button" class="chip'+(v===con?" on":"")+'" aria-pressed="'+(v===con)+'" data-tbc="'+v+'">'+esc(t)+'</button>').join("")+'</div>';
@@ -1187,7 +1187,7 @@ inicio(M){
   return '<div class="sech"><h2>Para hacer hoy</h2><span class="note">'+(it.length?it.length+(it.length===1?" cosa":" cosas"):"")+'</span></div>'+
    (it.length?'<div class="todo">'+it.slice(0,8).map(x=>'<button class="it" type="button" style="--c:'+x.c+'" '+(x.job?'data-job="'+esc(x.job)+'"':'data-ven="'+x.ven+'"')+'><span class="d">'+esc(x.i)+'</span><span class="x"><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></span></button>').join("")+'</div>':'<div class="ok">✓ Todo al día: nada atrasado, nada por cobrar ni por pagar hoy.</div>')+
    '<div class="grid3" style="margin-top:22px">'+
-   (modOn("pagos")?'<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Obligaciones que vencen</h2>'+(pend.map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+'</span></div>'}).join("")||'<div class="empty">Sin pagos pendientes.</div>')+'</div>':'')+(sinNumeros()?'':
+   (modOn("pagos")?'<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Pagos que vencen</h2>'+(pend.map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+'</span></div>'}).join("")||'<div class="empty">Sin pagos pendientes.</div>')+'</div>':'')+(sinNumeros()?'':
    '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Me deben</h2>'+(Object.entries(deb).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([c,s])=>'<div class="row"><span class="a">'+esc(c)+'</span><span class="b" style="color:var(--red)">'+esc(fmt(s))+'</span></div>').join("")||'<div class="empty">Nadie te debe.</div>')+'</div>'+
    '<div class="card"><h2 style="font-size:19px;margin-bottom:8px">Qué vendí más</h2>'+(VS.map(([s,v])=>'<div class="row"><span class="a">'+esc(s)+'</span><span class="b">'+esc(fmt(v))+'</span><div class="bar2"><i style="width:'+Math.max(3,v/mx*100).toFixed(1)+'%"></i></div></div>').join("")||'<div class="empty">Todavía no hay ventas confirmadas.</div>')+'</div>')+'</div>';
 },
@@ -1211,9 +1211,9 @@ plata(M){
 },
 pagos(M){
   const f=FIL.pagos,V=M.ven.filter(v=>enFil(v.d,f));const g={};V.forEach(v=>{const s=sem(v)[0];(g[s]=g[s]||[]).push(v)});
-  return '<div class="sech"><h2>Obligaciones</h2><button class="btn a" type="button" data-new="ven">＋ Nueva obligación</button></div>'+
+  return '<div class="sech"><h2>Pagos</h2><button class="btn a" type="button" data-new="ven">＋ Nuevo pago</button></div>'+
    (M.ven.length?filtro("pagos",M.ven.map(v=>v.d))+'<p class="note fil-n">'+V.length+(V.length===1?" pago":" pagos")+' · vencen '+esc(filTxt(f)==="todo"?"en cualquier fecha":filTxt(f))+(V.length?' · '+esc(fmt(V.reduce((a,v)=>a+v.monto,0))):'')+'</p>'+(V.length?"":'<div class="empty">No hay pagos que venzan en esas fechas.</div>'):'')+
-   ["Vencido","Vence pronto","En término","Cancelado"].filter(k=>g[k]).map(k=>'<h3 style="font-size:16px;margin:16px 0 8px">'+k+'</h3><div class="card">'+g[k].sort((a,b)=>k==="Cancelado"?(b.pagF||b.d||0)-(a.pagF||a.d||0):(a.d||0)-(b.d||0)).map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.est==="Pagado"?txtPago(v):v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+(v.est==="Pagado"&&v.d?" · vencía el "+esc(dmy(v.d)):"")+(v.cuota?" · cuota "+esc(v.cuota):"")+'</span></div>'}).join("")+'</div>').join("")+(M.ven.length?"":'<div class="empty">No hay obligaciones cargadas. Cargá impuestos, planes de pago, gastos fijos, Echeqs y cheques por vencer con "Nueva obligación".</div>');
+   ["Vencido","Vence pronto","En término","Cancelado"].filter(k=>g[k]).map(k=>'<h3 style="font-size:16px;margin:16px 0 8px">'+k+'</h3><div class="card">'+g[k].sort((a,b)=>k==="Cancelado"?(b.pagF||b.d||0)-(a.pagF||a.d||0):(a.d||0)-(b.d||0)).map(v=>{const s=sem(v);return '<div class="row clk" data-ven="'+v._r+'"><span class="a">'+esc(v.con)+'</span><span class="b">'+esc(v.monto?fmt(v.monto):"")+'</span><span class="c"><span class="tag '+s[1]+'">'+esc(v.est==="Pagado"?txtPago(v):v.d?"Vence el "+dmy(v.d):"Sin fecha")+'</span>'+esc(v.org)+(v.est==="Pagado"&&v.d?" · vencía el "+esc(dmy(v.d)):"")+(v.cuota?" · cuota "+esc(v.cuota):"")+'</span></div>'}).join("")+'</div>').join("")+(M.ven.length?"":'<div class="empty">No hay pagos cargados. Cargá impuestos, planes de pago, gastos fijos, Echeqs y cheques por vencer con «Nuevo pago».</div>');
 },
 clientes(M){
   return '<div class="sech"><h2>Clientes</h2><button class="btn b" type="button" data-new="cli">＋ Nuevo cliente</button></div><div class="card">'+(M.cli.map(c=>{const js=M.jobs.filter(j=>j.cli===c.n);const debe=js.reduce((a,j)=>a+j.saldo,0),comp=js.filter(j=>j.conf).reduce((a,j)=>a+j.pr,0);
@@ -1325,7 +1325,7 @@ function formCaja(pre){
 function formVen(v){
   const tipo0=v?.tipo||"Eventual",rep0=v?.rep||"",dur0=rep0&&rep0!=="Siempre"?"Cantidad de meses":"Siempre";
   const k0=v&&(v.org==="Echeq"||v.org==="Cheque")?v.org:"Pago o impuesto";
-  const f=open('<h3>'+(v?"Editar obligación":"Nueva obligación")+'</h3>'+fld("¿Qué es?",chips("clase",CLASE_EG,k0),"Echeq o cheque: los que diste y todavía no se cobraron")+
+  const f=open('<h3>'+(v?"Editar pago":"Nuevo pago")+'</h3>'+fld("¿Qué es?",chips("clase",CLASE_EG,k0),"Echeq o cheque: los que diste y todavía no se cobraron")+
     '<div id="vchq"><div class="two">'+fld("Número de cheque",inp("nch","text","",'inputmode="numeric"'))+fld("Banco",inp("banco","text",""))+'</div></div>'+
     fld('<span id="vconl">Qué hay que pagar</span>',inp("con","text",v?.con||""),'<span id="vconh">Ej: "Alquiler", "Plan de pago ARCA", "IVA noviembre"</span>')+
     '<div id="vorg">'+fld("Organismo",chips("org",ORG,k0==="Pago o impuesto"?v?.org:""))+'</div><div class="two">'+fld('<span id="vdl">'+(v?"Vence el":"Primer vencimiento")+'</span>',inp("d","date",v?dmy2iso(v.d):""))+fld("Monto ($)",inp("monto","number",v?v.monto:"",'inputmode="decimal" min="0"'))+'</div>'+
@@ -1394,7 +1394,7 @@ function detailVen(r){
     /* Primero se anota la salida de plata; la obligación queda pagada recién al guardar (si se cancela, no cambia nada) */
     const chq=v.org==="Echeq"||v.org==="Cheque";
     const revisar=()=>checkRow("Vencimientos",v._r,"B",v.con);
-    const marcar=async(f,med)=>{await marcarPagado(v,f,med);const px=await siguienteFijo(v);setTimeout(()=>toast(px?"Cancelado ✓ · el próximo vence el "+ddmmyyyy(px):"Obligación cancelada ✓"),3300)};
+    const marcar=async(f,med)=>{await marcarPagado(v,f,med);const px=await siguienteFijo(v);setTimeout(()=>toast(px?"Cancelado ✓ · el próximo vence el "+ddmmyyyy(px):"Pago cancelado ✓"),3300)};
     close();formCaja({tipo:"Egreso",fijo:true,cat:chq?"":"Impuestos",quien:chq?v.con.replace(/^(Echeq|Cheque)( N° \S+)? · /,""):v.org,imp:v.monto||"",med:chq?v.org:undefined,
       nota:(chq?"El "+v.org.toLowerCase()+" se cobró: anotá la salida de plata y elegí el motivo. ":"Anotá cómo lo pagaste. ")+"Al guardar, «"+v.con+"» queda como cancelado.",antes:revisar,despues:marcar,soloPagar:async(f,med)=>{await revisar();await marcar(f,med)}});volverA(()=>detailVen(r))};
 }
@@ -2448,7 +2448,7 @@ function solicitar(p){
 /* ===== Operadores: el dueño suma a su equipo con su Gmail y les tilda qué pueden ver y usar =====
    Se guardan en el backoffice (pestaña "Accesos app", columna "Permisos") a través del Router (action "operadores", versión 6).
    Si el Router todavía es la versión 4, la pantalla avisa que falta publicarlo. */
-const OP_NOM={inicio:"Inicio",trabajos:"Trabajos",nuevo:"Cargar trabajos nuevos",plata:"Movimientos (lo que entró y salió)",pagos:"Obligaciones (impuestos, cheques, gastos fijos)",clientes:"Clientes",chat:"Chat con el asesor Netto",agenda:"Agenda",saldos:"Ver montos y saldos (Inicio y Tablero)"};
+const OP_NOM={inicio:"Inicio",trabajos:"Trabajos",nuevo:"Cargar trabajos nuevos",plata:"Movimientos (lo que entró y salió)",pagos:"Pagos (impuestos, cheques, gastos fijos)",clientes:"Clientes",chat:"Chat con el asesor Netto",agenda:"Agenda",saldos:"Ver montos y saldos (Inicio y Tablero)"};
 const OP_BASE=["inicio","trabajos","nuevo","clientes","chat","agenda"];
 const opNom=k=>{const a=BUR2&&BUR2.burbuja&&BUR2.burbuja.alias;return k!=="saldos"&&a&&a[k]?String(a[k]):OP_NOM[k]||k};
 const OP_ERR={SOLO_DUENO:"Solo el dueño del comercio puede manejar operadores.",GMAIL_INVALIDO:"Revisá el Gmail: tiene que ser una dirección completa, por ejemplo juan@gmail.com.",ES_VOS:"Ese es tu propio Gmail.",ES_DUENO:"Ese Gmail ya es dueño de este comercio.",FALTA_NOMBRE:"Escribí el nombre del operador.",SIN_MODULOS:"Tildá al menos una sección.",NO_ENCONTRADO:"No encontré ese operador. Volvé a abrir la lista y probá de nuevo.",TOKEN_INVALIDO:"Tu ingreso con Google venció. Salí y volvé a entrar.",OCUPADO_REINTENTAR:"El sistema está ocupado. Probá de nuevo en unos segundos."};
@@ -2461,7 +2461,7 @@ async function operadores(p){
   caja('<div class="stp">Tu perfil</div><h3>Operadores</h3><p>Cargando…</p>',async()=>"",true);
   const r=await opPedir(p,{op:"listar"});if(!document.querySelector(".lg"))return;
   const L=r.operadores||[];
-  const fila=(o,i)=>'<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0'+(o.activo?'':';opacity:.65')+'"><b>'+esc(o.nombre||o.gmail)+'</b>'+(o.activo?'':' · sin acceso')+'<br><small>'+esc(o.gmail)+'</small><br><small>'+esc(o.permisos.length?o.permisos.map(opNom).join(" · "):"Lo de siempre: todo menos Movimientos y Obligaciones")+'</small>'
+  const fila=(o,i)=>'<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0'+(o.activo?'':';opacity:.65')+'"><b>'+esc(o.nombre||o.gmail)+'</b>'+(o.activo?'':' · sin acceso')+'<br><small>'+esc(o.gmail)+'</small><br><small>'+esc(o.permisos.length?o.permisos.map(opNom).join(" · "):"Lo de siempre: todo menos Movimientos y Pagos")+'</small>'
     +'<div class="acts" style="margin-top:8px"><button type="button" class="btn sec" data-ope="'+i+'">'+(o.activo?"Editar":"Volver a darle acceso")+'</button>'+(o.activo?'<button type="button" class="btn sec" data-opb="'+i+'">Quitar acceso</button>':'')+'</div></div>';
   const ov=caja('<div class="stp">Tu perfil</div><h3>Operadores</h3><p>Entran a Netto con su propio Gmail y ven solo lo que les tildes. Los montos y saldos los ven únicamente si se lo das.</p>'
     +(r.error?'<p style="color:var(--red);font-weight:600">'+esc(r.error)+'</p>':L.length?L.map(fila).join(""):'<p><b>Todavía no agregaste operadores.</b></p>')
@@ -2966,10 +2966,10 @@ function respIntent(id,q,o){
     if(!J.length)return{txt:"No encontré trabajos de "+ent+"."};
     if(!d.length)return{txt:ent+" no te debe nada. 👍"+(J.length?" Tiene "+J.length+(J.length===1?" trabajo":" trabajos")+" cargados.":"")};
     return{txt:ent+" te debe "+fmt(tot)+":\n"+lista(d,8,j=>"• Trabajo #"+j.nro+" ("+j.serv+"): "+fmt(j.saldo)+(j.cob?" (ya pagó "+fmt(j.cob)+")":""))+(d[0].wa?"\nPodés avisarle por WhatsApp desde Trabajos.":""),wa:d[0].wa?{n:d[0].wa.length===10?"549"+d[0].wa:d[0].wa,txt:"¡Hola! Te escribo de "+chatP.comercio+" por el saldo de "+fmt(tot)+"."}:null}}
-  case"debo":{if(!mod("pagos"))return noMod("obligaciones");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const p=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));const tot=p.reduce((a,v)=>a+v.monto,0),venc=p.filter(v=>v.d&&days(v.d)<0);
+  case"debo":{if(!mod("pagos"))return noMod("pagos");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const p=M.ven.filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));const tot=p.reduce((a,v)=>a+v.monto,0),venc=p.filter(v=>v.d&&days(v.d)<0);
     if(!p.length)return{txt:"No tenés pagos pendientes cargados. 👍"};
     return{txt:"Tenés "+p.length+(p.length===1?" pago pendiente":" pagos pendientes")+(tot?" por "+fmt(tot):"")+(venc.length?", "+venc.length+(venc.length===1?" ya vencido":" ya vencidos"):"")+":\n"+lista(p,det?15:5,v=>"• "+v.con+(v.monto?": "+fmt(v.monto):"")+(v.d?" — "+(days(v.d)<0?"VENCIDO el "+dmy(v.d):days(v.d)===0?"vence HOY":"vence el "+dmy(v.d)):"")),sug:["¿Qué vence esta semana?"]}}
-  case"vence":{if(!mod("pagos"))return noMod("obligaciones");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const H=hoy0();
+  case"vence":{if(!mod("pagos"))return noMod("pagos");{const vn=venNombrado(q,M,fmt,dmy,days);if(vn)return vn}const H=hoy0();
     const enRango=P.dijo?(v=>enPer(v.d,P.f)):(v=>days(v.d)<=7);
     const p=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&enRango(v)).sort((a,b)=>a.d-b.d);const venc=M.ven.filter(v=>v.est==="Pendiente"&&v.d&&v.d<H);
     const cuando=P.dijo?P.txt:"en los próximos 7 días";
@@ -3038,7 +3038,7 @@ const SECCIONES=[
   ["tablero",/\btablero\b|\bgrafic/,"Tablero","cómo te fue en el período que elijas: lo que entró y salió, en qué gastaste, qué vendiste más, tus mejores clientes y cómo te pagaron. Desde ahí bajás el Excel."],
   ["trabajos",/\btrabajos?\b|\bpedidos?\b/,"Trabajos","cada trabajo o pedido con su cliente, precio, fecha de entrega y estado (presupuesto, en proceso, terminado, entregado). Muestra cuánto falta cobrar y te deja avisarle al cliente por WhatsApp."],
   ["plata",/\bmovimientos?\b|\bcaja\b|\bsaldo del mes\b/,"Movimientos","todo lo que entró y salió de plata, con motivo, medio de pago y comprobante. El saldo del mes es lo que entró menos lo que salió."],
-  ["pagos",/\bobligacion|\bvencimient|\bimpuesto/,"Obligaciones","lo que tenés que pagar y cuándo vence (impuestos, cuotas, servicios, deudas). Con «Ya lo pagué» lo marcás pagado y anotás el gasto."],
+  ["pagos",/\bobligacion|\bvencimient|\bimpuesto/,"Pagos","lo que tenés que pagar y cuándo vence (impuestos, cuotas, servicios, deudas). Con «Ya lo pagué» lo marcás pagado y anotás el gasto."],
   ["clientes",/\bclientes?\b|\bcuentas por cobrar\b/,"Clientes","tu lista de clientes con su WhatsApp, cuánto te compró cada uno y cuánto te debe."],
   ["chat",/\bchat\b|\bnetto\b|\basistente\b/,"Chat (Netto)","preguntame tus números en tus palabras («¿cuánto me deben?», «¿cómo vengo?») o contame lo que pasó («pagué 30 mil de luz») y lo anoto con tu confirmación. Aprendo de tus correcciones."]];
 function respFunciones(q){
@@ -3285,7 +3285,7 @@ function plataEspecial(t,q,qc,ent,L){
   if(!pago&&(/\b(deposite|depositamos|lleve|puse|meti)\b.*\b(en el banco|en la cuenta|al banco|en mercado pago|en mp)\b/.test(qc)||/\b(pase|pasamos|movi)\b.*\b(de|del|desde)\b.*\b(a|al)\b.*\b(banco|mercado pago|mp|efectivo|caja|cuenta)\b/.test(qc)||/\b(saque|sacamos|retire|extraje)\b.*\b(del cajero|del banco|de la cuenta|de mercado pago)\b/.test(qc)&&!/\bpara (mi|casa|la casa)\b/.test(qc)))
     return R("Eso es pasar plata tuya de un lado a otro ("+pesos(imp)+"): no es una venta ni un gasto, y tu total no cambia. No lo anoto para no inflar los números. Si una parte la usaste para pagar algo o para vos, contámelo y eso sí va.",{sug:["¿Cuánto tengo en caja?","Últimos movimientos"]});
   if(/\b(me|nos) (prestaron|presto|dieron un prestamo|dio un prestamo)\b|\b(saque|pedi|tome) un (prestamo|credito)\b/.test(qc)){const b=/\bbanco\b/.test(qc);
-    return caja("Ingreso",enLista("Otro ingreso",L.CAT_IN),(b?"Préstamo del banco":"Préstamo"+(ent?" de "+ent:"")),"Un préstamo entra a la caja, pero no es una venta: después lo tenés que devolver. Cuando sepas la fecha, decime «tengo que pagar "+pesos(imp)+" del préstamo el 10/1» y lo sigo en Obligaciones.")}
+    return caja("Ingreso",enLista("Otro ingreso",L.CAT_IN),(b?"Préstamo del banco":"Préstamo"+(ent?" de "+ent:"")),"Un préstamo entra a la caja, pero no es una venta: después lo tenés que devolver. Cuando sepas la fecha, decime «tengo que pagar "+pesos(imp)+" del préstamo el 10/1» y lo sigo en Pagos.")}
   if(/\b(le|les) (preste|prestamos)\b/.test(qc)){const w=ent||sacarQuien(t,[])||((qc.match(/\ba (?:mi |la |el )?([a-z]{3,})$/)||[])[1]||"").replace(/^./,c=>c.toUpperCase());
     return caja("Egreso",L.CAT_OUT[L.CAT_OUT.length-1],"Préstamo"+(w?" a "+w:""),"Lo anoto como plata que salió"+(w?", prestada a "+w:"")+". Cuando te la devuelvan, contámelo y la sumo a la caja.")}
   if(/\b(puse|pusimos|meti|metimos|agregue|aporte|traje)\b.*\b(mi|mio|mios|mia|mias|de mi bolsillo|propia|propios|ahorros)\b/.test(qc))
@@ -3395,12 +3395,12 @@ function masDia(t,q,qc,ent,ctx){
   if(pagos&&!ent&&!anota){const nom=pagosNombrados(q,M).filter(v=>v.est==="Pendiente").sort((a,b)=>(a.d||9e15)-(b.d||9e15));
     if(!monto&&nom.length&&/^(y |che )*(cuando|que dia) (le |les )?(pago|pagamos|tengo que pagar(le|les)?|hay que pagar(le|les)?|toca pagar(le|les)?)\b/.test(qc)){const v=nom[0];return R("«"+v.con+"» "+(v.d?(days(v.d)<0?"venció":"vence")+" el "+dmy(v.d):"no tiene fecha")+(v.monto?": "+f(v.monto):"")+".",["¿Qué pago primero?"])}
     if(monto&&nom.length&&/\b(aumento|subio|me aumentaron|me subieron|ahora (es|sale|cuesta)|paso a)\b/.test(qc)&&!/\?/.test(t)){const v=nom[0];
-      return R("Entendido: «"+v.con+"» "+(v.monto?"pasa de "+f(v.monto)+" a "+f(monto)+(monto>v.monto?" (+"+Math.round((monto/v.monto-1)*100)+"%)":""):"es de "+f(monto))+". Para que quede en la planilla, en Obligaciones tocá «"+v.con+"» → «Editar», cambiá el monto y guardá. Yo todavía no puedo cambiarlo desde acá.",["¿Qué pago primero?"])}
+      return R("Entendido: «"+v.con+"» "+(v.monto?"pasa de "+f(v.monto)+" a "+f(monto)+(monto>v.monto?" (+"+Math.round((monto/v.monto-1)*100)+"%)":""):"es de "+f(monto))+". Para que quede en la planilla, en Pagos tocá «"+v.con+"» → «Editar», cambiá el monto y guardá. Yo todavía no puedo cambiarlo desde acá.",["¿Qué pago primero?"])}
     if(!monto&&nom.length&&/\b(cuantos dias|cuanto|cuanto tiempo)\b.*\b(falta|faltan|queda|quedan)\b.*\b(venza|vencer|pagar|vence|vencimiento)\b/.test(qc)&&!/\bplata\b/.test(qc)){const v=nom[0],n=v.d?days(v.d):null;if(n!==null)return R("«"+v.con+"» "+(n<0?"ya venció hace "+plural(-n,"día","días"):n===0?"vence hoy":"vence en "+plural(n,"día","días"))+" (el "+dmy(v.d)+")"+(v.monto?": "+f(v.monto):"")+".")}
     if(plata&&!monto&&nom.length&&/\bsi (pago|le pago|pagamos)\b|\bpagando\b/.test(qc)&&/\b(cuanto|que) (me |nos )?(queda|quedaria|sobra|tengo)\b/.test(qc)&&!/\btodo\b/.test(qc)){const vistos=new Set(),V=nom.filter(v=>{const k=N(v.con).split(" ")[0];return v.monto&&!vistos.has(k)&&vistos.add(k)}),s=V.reduce((a,v)=>a+v.monto,0);
       if(V.length)return R(cajaTxt+". Si pagás "+V.map(v=>"«"+v.con+"» ("+f(v.monto)+")").join(" y ")+", "+(caja-s>=0?"te quedan "+f(caja-s):"te faltarían "+f(s-caja))+".",["¿Llego a fin de mes?","¿Qué pago primero?"])}
     if(es(/\b(gastos?|costos?) fijos?\b/)&&!es(/\b(que es|que son|como)\b/)){const F=M.ven.filter(v=>v.tipo==="Fijo"&&v.monto),vis={};F.forEach(v=>{const k=N(v.con);if(!vis[k]||v.d>vis[k].d)vis[k]=v});const V=Object.values(vis),m0=M_mes(),cat={};M.caja.filter(c=>c.tipo==="Egreso"&&enPer(c.d,m0)&&/^(Alquiler|Sueldos|Servicios|Impuestos)/.test(c.cat)).forEach(c=>cat[c.cat]=(cat[c.cat]||0)+c.imp);const E=Object.entries(cat).sort((a,b)=>b[1]-a[1]),s=E.reduce((a,x)=>a+x[1],0);
-      return R((V.length?"Marcados para todos los meses en Obligaciones:\n"+V.map(v=>"• "+v.con+": "+f(v.monto)).join("\n"):"No tenés pagos marcados como «todos los meses» en Obligaciones.")+(E.length&&plata?"\nLo que pagaste este mes y suele ser fijo suma "+f(s)+": "+E.map(([k,v])=>k+" "+f(v)).join(", ")+".":"")+"\nPara sumar uno decime, por ejemplo: «todos los meses pago 25 mil de internet el día 5».",["¿Cuánto tengo que vender para cubrir los gastos?"])}}
+      return R((V.length?"Marcados para todos los meses en Pagos:\n"+V.map(v=>"• "+v.con+": "+f(v.monto)).join("\n"):"No tenés pagos marcados como «todos los meses» en Pagos.")+(E.length&&plata?"\nLo que pagaste este mes y suele ser fijo suma "+f(s)+": "+E.map(([k,v])=>k+" "+f(v)).join(", ")+".":"")+"\nPara sumar uno decime, por ejemplo: «todos los meses pago 25 mil de internet el día 5».",["¿Cuánto tengo que vender para cubrir los gastos?"])}}
 
   if(!plata||anota||ent)return null;
   /* ---- Monotributo: no inventa el tope ---- */
@@ -3514,7 +3514,7 @@ function diaADia(t,q,qc,ent){
     {const mi=MESES.findIndex(x=>new RegExp("\\b"+x+"\\b").test(qc));if(mi>=0&&!monto&&!/\d/.test(qc)&&es(/\b(vence|vencen|vencimientos|tengo que pagar|hay que pagar)\b/)&&!es(/\b(vencio|vencieron|pague)\b/)){const a=H.getFullYear()+(mi<H.getMonth()?1:0),L=pend.filter(v=>v.d&&v.d.getFullYear()===a&&v.d.getMonth()===mi).sort((x,y)=>x.d-y.d);
       return R(L.length?"En "+MESES[mi]+" de "+a+" vencen "+plural(L.length,"pago","pagos")+(suma(L)?" por "+f(suma(L)):"")+":\n"+L.slice(0,12).map(v=>"• "+dmy(v.d)+": "+v.con+(v.monto?" ("+f(v.monto)+")":"")).join("\n"):"No tenés pagos cargados que venzan en "+MESES[mi]+" de "+a+".",["¿Qué pago primero?"])}}
     if(!monto&&es(/\b(impuestos|afip|arca)\b/)&&es(/\b(debo|debemos|al dia|pendiente|pendientes|atrasado|falta|faltan|tengo que pagar|hay que pagar|vence|vencen)\b/)&&!es(/\b(que es|que son|como)\b/)){const L=pend.filter(v=>["ARCA","Rentas","Municipalidad"].includes(v.org)).sort((a,b)=>(a.d||9e15)-(b.d||9e15)),ve=L.filter(v=>v.d&&days(v.d)<0);
-      return R(L.length?(ve.length?"Tenés "+plural(ve.length,"impuesto vencido","impuestos vencidos")+". ":"No tenés impuestos vencidos. ")+"Pendientes:\n"+L.slice(0,8).map(v=>"• "+v.con+(v.monto?": "+f(v.monto):"")+" — "+cuando(v)).join("\n"):"No hay impuestos pendientes cargados. Solo veo lo que está anotado en Obligaciones.",["¿Qué pago primero?"])}
+      return R(L.length?(ve.length?"Tenés "+plural(ve.length,"impuesto vencido","impuestos vencidos")+". ":"No tenés impuestos vencidos. ")+"Pendientes:\n"+L.slice(0,8).map(v=>"• "+v.con+(v.monto?": "+f(v.monto):"")+" — "+cuando(v)).join("\n"):"No hay impuestos pendientes cargados. Solo veo lo que está anotado en Pagos.",["¿Qué pago primero?"])}
     if(es(/\b(primero|primera|mas urgente|priorizo|prioridad)\b/)&&es(/\b(pago|pagar|pagos)\b/)&&!es(/\bcobr/)){const L=(nom.filter(v=>v.est==="Pendiente").length>1?nom.filter(v=>v.est==="Pendiente"):pend).slice().sort((a,b)=>(a.d||9e15)-(b.d||9e15));
       if(!L.length)return R("No tenés pagos pendientes cargados. 👍");
       return R("Por fecha, primero va «"+L[0].con+"»: "+cuando(L[0])+(L[0].monto?" ("+f(L[0].monto)+")":"")+"."+(L.length>1?"\nDespués:\n"+L.slice(1,5).map(v=>"• "+v.con+(v.monto?": "+f(v.monto):"")+" — "+cuando(v)).join("\n"):"")+(L[0].d&&days(L[0].d)<0?"\nLo vencido suele sumar intereses o cortes, por eso va adelante.":"")+"\nLa decisión es tuya.",["¿Me alcanza para pagar todo?"])}
@@ -3969,8 +3969,8 @@ function tarjeta(p){
       +'<div class="dos">'+campo("Medio de pago",'<select name="med">'+'<option value="">Elegí…</option>'+opt(L.MED,d.med)+'</select>')+campo("Fecha",fecha("fecha",d.fecha))+'</div>'
       +(d.tipo==="Ingreso"?(()=>{let J=[];try{J=model().jobs.filter(j=>j.saldo>0)}catch(e){}if(!J.length)return"";const sel=d.venta?"":trabajoDelCobro(d.quien,d.imp,d.frase);
         return campo("¿Es el pago de un trabajo?",'<select name="nro"><option value="">No, es otro ingreso</option>'+J.map(j=>'<option value="'+esc(j.nro)+'"'+(j.nro===sel?" selected":"")+'>#'+esc(j.nro)+' · '+esc(j.cli||"Sin cliente")+' · falta '+esc(pesos(j.saldo))+'</option>').join("")+'</select>')})():"")}
-  else if(p.tipo==="ven"){intro="Lo anoto como un pago a vencer. Elegí la fecha y si querés que te lo agende:";
-    h='<h4>Pago a vencer</h4>'+campo("Qué hay que pagar",texto("con",d.con==="Pago sin nombre"?"":d.con,"Ej.: Alquiler, IVA, préstamo del banco"))+'<div class="dos">'+campo("Organismo",'<select name="org">'+'<option value="">Elegí…</option>'+opt(L.ORG,d.org)+'</select>')+campo("Monto ($)",monto("monto",d.monto))+'</div>'
+  else if(p.tipo==="ven"){intro="Lo anoto en Pagos. Elegí la fecha y si querés que te lo agende:";
+    h='<h4>Pago nuevo</h4>'+campo("Qué hay que pagar",texto("con",d.con==="Pago sin nombre"?"":d.con,"Ej.: Alquiler, IVA, préstamo del banco"))+'<div class="dos">'+campo("Organismo",'<select name="org">'+'<option value="">Elegí…</option>'+opt(L.ORG,d.org)+'</select>')+campo("Monto ($)",monto("monto",d.monto))+'</div>'
       +campo("Vence el",fecha("fecha",d.fecha))+campo("¿Se repite?",'<select name="rep"><option value="">No, es por única vez</option><option value="Siempre"'+(d.rep?" selected":"")+'>Sí, todos los meses</option></select>')+agenda(true)}
   else if(p.tipo==="pagoVen"){const v=d.v;intro="Lo marco como pagado y lo anoto como gasto:";ok="Marcar pagado";
     h='<h4>Pagar: '+esc(v.con)+'</h4><p class="sub">'+esc((v.org?v.org+" · ":"")+(v.monto?pesos(v.monto):"sin monto")+(v.d?" · vencía el "+aDMY(v.d):""))+'</p>'
@@ -4015,13 +4015,13 @@ function tarjeta(p){
         msg="Listo: registré "+(val("tipo")==="Ingreso"?"un ingreso":"un gasto")+" de "+pesos(imp)+(val("quien")?(val("tipo")==="Ingreso"?" de ":" a ")+val("quien"):"")+" ("+val("cat")+", "+val("med")+") el "+aDMY(f)+"."+(nroC?" Quedó como pago del trabajo #"+nroC+", así baja lo que te debe.":"")+" Ya está en Movimientos."}
       else if(p.tipo==="ven"){const f=deISO(val("fecha"));need(val("con"),"Falta qué hay que pagar.");need(f,"Falta la fecha de vencimiento.");
         await R.vencimiento({con:val("con"),org:val("org"),fecha:aDMY(f),monto:val("monto"),tipo:val("rep")?"Fijo":"Eventual",rep:val("rep")});
-        msg="Listo: anoté "+val("con")+(val("monto")?" por "+pesos(+val("monto")):"")+", vence el "+aDMY(f)+(val("rep")?" y se repite todos los meses":"")+". Ya está en Obligaciones.";
+        msg="Listo: anoté "+val("con")+(val("monto")?" por "+pesos(+val("monto")):"")+", vence el "+aDMY(f)+(val("rep")?" y se repite todos los meses":"")+". Ya está en Pagos.";
         if(val("cal"))ev=eventoCal("Vence: "+val("con")+(val("monto")?" "+pesos(+val("monto")):""),"Pago a vencer de "+chatP.comercio+(val("org")?" ("+val("org")+")":"")+".",f,+val("aviso"))}
       else if(p.tipo==="pagoVen"){const imp=+val("imp"),f=deISO(val("fecha"));need(imp>0,"El importe tiene que ser mayor a 0.");need(f,"Falta la fecha.");const v=d.v;
         await R.pagarVencimiento(v,aDMY(f),val("med"));await R.caja({fecha:aDMY(f),tipo:"Egreso",cat:catVen(v,L),quien:["ARCA","Rentas","Municipalidad"].includes(v.org)?v.org:v.con,med:val("med"),imp});
         const falta=v.monto&&imp<v.monto-.5&&val("resto")==="si"?v.monto-imp:0;
         if(falta)await R.vencimiento({con:"Saldo de "+v.con,org:v.org,fecha:v.d?aDMY(v.d):aDMY(f),monto:falta,tipo:"Eventual"});
-        msg="Listo: anoté el gasto de "+pesos(imp)+" el "+aDMY(f)+(falta?". Te quedan "+pesos(falta)+" por pagar: lo dejé en Obligaciones como «Saldo de "+v.con+"».":" y "+v.con+" quedó pagado.")}
+        msg="Listo: anoté el gasto de "+pesos(imp)+" el "+aDMY(f)+(falta?". Te quedan "+pesos(falta)+" por pagar: lo dejé en Pagos como «Saldo de "+v.con+"».":" y "+v.con+" quedó pagado.")}
       else if(p.tipo==="cobrar"){const imp=+val("imp"),f=deISO(val("fecha"));need(val("quien"),"Falta quién te tiene que pagar.");need(f,"Falta la fecha.");
         ev=eventoCal("Cobrar a "+val("quien")+(imp?" "+pesos(imp):""),"Recordatorio de cobro de "+chatP.comercio+".",f,+val("aviso"));msg=""}
       else if(p.tipo==="trabajo"){const pr=val("pr");need(val("cli"),"Falta el cliente.");need(val("serv"),"Elegí el servicio.");need(pr!==""&&+pr>=0,"Falta el precio.");
