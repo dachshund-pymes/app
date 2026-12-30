@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Netto">
 <title>Netto</title>
-<meta name="netto-version" content="2026-12-30.1">
+<meta name="netto-version" content="2026-12-30.2">
 <style>/* Sin el bloque "Me deben" (ya está en Cuentas por cobrar) las tarjetas suben y el encabezado queda más bajo */.wrap.sinHero>.kpis{margin-top:22px}</style>
 <script>/* Apariencia elegida en "Tu perfil" (auto = la del teléfono). Va antes del estilo para que no parpadee al abrir. */
 (function(){var t="auto";try{t=localStorage.getItem("netto.tema")||"auto"}catch(e){}if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark";
@@ -1540,28 +1540,43 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 /* iPhone: se prueba el dictado de verdad. Si en 7 s no llega ninguna palabra, se corta, se usa el teclado
    y ese teléfono queda 3 días en modo teclado para no volver a esperar. */
-const IOS_NO="netto.dictadoIOS";
+const IOS_NO="netto.dictadoIOS2"; /* nombre nuevo: los teléfonos que quedaron en modo teclado por error vuelven a probar el dictado */
 /* Para el aviso de dictar con el teclado: iPhone, otro celular o tablet, o compu (sin teclado con micrófono) */
 const dispo=()=>esIOS()?"ios":(navigator.maxTouchPoints>0&&matchMedia("(pointer:coarse)").matches)?"tactil":"compu";
 function dictadoOk(){if(!SR)return false;if(!esIOS())return true;try{const t=+localStorage.getItem(IOS_NO)||0;return Date.now()-t>3*864e5}catch(e){return true}}
+/* Permiso del micrófono antes de dictar. Antes el dictado arrancaba directo y el corte de 7-8 s corría mientras el
+   navegador mostraba «¿Permitir el micrófono?»: si la persona tardaba en tocar «Permitir», se cortaba solo y parecía que
+   el micrófono no andaba (pasaba en la compu, en Android y en iPhone). Ahora primero se pide el permiso, sin apuro, y el
+   corte cuenta recién cuando el dictado ya arrancó. */
+async function permisoMic(o){
+  try{const q=navigator.permissions&&await navigator.permissions.query({name:"microphone"});if(q&&q.state==="granted")return"ok";if(q&&q.state==="denied")return"not-allowed"}catch(e){}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return"ok";
+  o.onPermiso&&o.onPermiso();
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());return"ok"}
+  catch(e){const n=e&&e.name;return n==="NotFoundError"||n==="OverconstrainedError"?"audio-capture":n==="NotAllowedError"||n==="SecurityError"||n==="PermissionDeniedError"?"not-allowed":n==="NotReadableError"?"mic-ocupado":"ok"}}
 function dictado(o){
-  let rec;try{rec=new SR()}catch(e){setTimeout(()=>o.onFin&&o.onFin("no-arranca"),0);return{parar(){},vivo:()=>false}}
-  const ios=esIOS();let vivo=true,oyo=false,palabras=false,frenado=false;const T=[];
-  const fin=err=>{if(!vivo)return;vivo=false;T.forEach(clearTimeout);rec.onstart=rec.onaudiostart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort()}catch(e){}
-    if(err==="no-speech"&&!frenado||!err&&!palabras&&!frenado)err="sin-voz";
-    /* iPhone: si no arrancó, no hay permiso o no entendió nada, ese teléfono pasa 3 días a dictar con el teclado.
-       Así el próximo toque abre el teclado enseguida (iPhone solo lo abre si es al instante del toque). */
-    if(ios&&/^(no-arranca|sin-voz|not-allowed|service-not-allowed)$/.test(err||""))try{localStorage.setItem(IOS_NO,String(Date.now()))}catch(e){}
+  if(!SR){setTimeout(()=>o.onFin&&o.onFin("no-arranca"),0);return{parar(){},vivo:()=>false}}
+  const ios=esIOS();let rec=null,vivo=true,oyo=false,palabras=false,frenado=false;const T=[];
+  const fin=err=>{if(!vivo)return;vivo=false;T.forEach(clearTimeout);if(rec){rec.onstart=rec.onaudiostart=rec.onresult=rec.onerror=rec.onend=null;try{rec.abort()}catch(e){}}
+    if(err==="no-speech"&&!frenado||!err&&rec&&!palabras&&!frenado)err="sin-voz";
+    /* iPhone: solo si el dictado del navegador no arranca o el teléfono no lo permite (Siri y dictado apagados), ese teléfono
+       pasa 3 días a dictar con el teclado. No se marca si la persona no habló o no dio el permiso: en ese caso se le explica. */
+    if(ios&&/^(no-arranca|service-not-allowed)$/.test(err||""))try{localStorage.setItem(IOS_NO,String(Date.now()))}catch(e){}
     o.onFin&&o.onFin(err||null)};
-  /* En iPhone el modo continuo se cuelga: se dicta una frase por vez y termina solo al callarse */
-  rec.lang="es-AR";rec.continuous=!ios;rec.interimResults=!!o.parciales;
-  rec.onstart=rec.onaudiostart=()=>{if(!ios)oyo=true;o.onEscucha&&o.onEscucha()};
-  rec.onresult=ev=>{oyo=true;try{for(let i=ev.resultIndex;i<ev.results.length;i++)if(String(ev.results[i][0].transcript||"").trim())palabras=true}catch(e){palabras=true}try{o.onResultado(ev)}catch(e){}};
-  rec.onerror=ev=>fin(ev&&ev.error||"error");
-  rec.onend=()=>fin(null);
-  T.push(setTimeout(()=>{if(!oyo)fin("no-arranca")},ios?7000:8000),setTimeout(()=>fin(null),60000));
-  try{rec.start()}catch(e){fin("no-arranca")}
-  return{parar(){if(!vivo)return;frenado=true;try{rec.stop()}catch(e){}T.push(setTimeout(()=>fin(null),1500))},vivo:()=>vivo}}
+  const arrancar=()=>{if(!vivo)return;
+    try{rec=new SR()}catch(e){fin("no-arranca");return}
+    /* En iPhone el modo continuo se cuelga: se dicta una frase por vez y termina solo al callarse */
+    rec.lang="es-AR";rec.continuous=!ios;rec.interimResults=!!o.parciales;
+    /* iPhone: el corte por no oír palabras cuenta desde que arrancó a escuchar (después de los permisos de Safari) */
+    let corte=false;rec.onstart=rec.onaudiostart=()=>{if(!ios)oyo=true;else if(!corte){corte=true;T.push(setTimeout(()=>{if(!oyo)fin("no-arranca")},9000))}o.onEscucha&&o.onEscucha()};
+    rec.onresult=ev=>{oyo=true;try{for(let i=ev.resultIndex;i<ev.results.length;i++)if(String(ev.results[i][0].transcript||"").trim())palabras=true}catch(e){palabras=true}try{o.onResultado(ev)}catch(e){}};
+    rec.onerror=ev=>fin(ev&&ev.error||"error");
+    rec.onend=()=>fin(null);
+    T.push(setTimeout(()=>{if(!oyo)fin("no-arranca")},ios?30000:8000),setTimeout(()=>fin(null),90000));
+    try{rec.start()}catch(e){fin("no-arranca")}};
+  /* iPhone: arranca en el mismo toque (Safari pide sus permisos solo); en los demás, primero el permiso */
+  if(ios)arrancar();else permisoMic(o).then(st=>{if(!vivo)return;if(st==="ok")arrancar();else fin(st)});
+  return{parar(){if(!vivo)return;frenado=true;if(!rec){fin("aborted");return}try{rec.stop()}catch(e){}T.push(setTimeout(()=>fin(null),1500))},vivo:()=>vivo}}
 window.nettoDictado={ok:dictadoOk,iniciar:dictado,ios:esIOS,dispo};
 function vzFila(m,k){const sel=(n,ops,v,ph)=>'<select class="in2" name="'+n+k+'" aria-label="'+esc(ph)+'"><option value="">'+esc(ph)+'</option>'+ops.map(o=>'<option'+(o===v?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
   return '<div class="vz-r" data-k="'+k+'"><label class="ck"><input type="checkbox" name="ok'+k+'" checked> Cargar este movimiento</label><div class="fr">«'+esc(m.frase)+'»</div><div class="g">'+
@@ -2708,13 +2723,19 @@ function dictarChat(){
   const D=window.nettoDictado;if(!D||!D.ok()){dictarConTeclado();return}
   const t=$("ncTxt"),base=t.value.trim()?t.value.trim()+" ":"";let fin="";
   const m=$("ncMic");m.classList.add("on");m.setAttribute("aria-pressed","true");m.title="Grabando: tocá de nuevo para terminar";
-  if(t.dataset.ph===undefined)t.dataset.ph=t.placeholder||"";t.placeholder="Te escucho… hablá y tocá el micrófono para terminar";
+  if(t.dataset.ph===undefined)t.dataset.ph=t.placeholder||"";t.placeholder="Preparando el micrófono…";
   ncRec=D.iniciar({parciales:true,
+    onPermiso:()=>{t.placeholder="Tocá «Permitir» para que te escuche…";clearTimeout(dictarChat.tp);
+      /* Si el navegador ya lo había preguntado antes, a veces no abre la ventana y deja solo un ícono chiquito al lado de la dirección */
+      dictarChat.tp=setTimeout(()=>{if(ncRec&&ncRec.vivo()&&t.placeholder.startsWith("Tocá «Permitir»"))burbuja("Para dictar, el navegador te pide permiso para usar el micrófono. Si no ves la ventana, tocá el ícono del micrófono o del candado al lado de la dirección y elegí «Permitir».","a")},6000)},
+    onEscucha:()=>{t.placeholder="Te escucho… hablá y tocá el micrófono para terminar"},
     onResultado:ev=>{let tmp="";for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)fin+=r[0].transcript+" ";else tmp+=r[0].transcript}t.value=(base+fin+tmp).trim()},
     onFin:err=>{ncRec=null;micQuieto();if(t.dataset.ph!==undefined){t.placeholder=t.dataset.ph;delete t.dataset.ph}
       if(err==="not-allowed"||err==="service-not-allowed"){
         if(dispoChat()==="compu"){burbuja("No tengo permiso para usar el micrófono. Tocá el candado o el ícono de ajustes al lado de la dirección, en Micrófono elegí «Permitir» y probá de nuevo.","a");return}
-        burbuja(D.ios&&D.ios()?"El dictado de este iPhone no me dejó escuchar, así que uso el micrófono del teclado.":"No tengo permiso para usar el micrófono. Podés darlo en los ajustes del navegador, o dictar con el micrófono del teclado.","a");dictarConTeclado();return}
+        if(err==="service-not-allowed"&&D.ios&&D.ios()){burbuja("Este iPhone no deja dictar dentro de Netto. Para que ande, prendé Ajustes › General › Teclado › Activar dictado. Mientras tanto uso el micrófono del teclado.","a");dictarConTeclado();return}
+        burbuja(D.ios&&D.ios()?"No tengo permiso para usar el micrófono. En el iPhone: Ajustes › Safari › Micrófono › Permitir (o en la app instalada, tocá «Permitir» cuando te lo pregunte). Mientras tanto podés usar el micrófono del teclado.":"No tengo permiso para usar el micrófono. Tocá el candado al lado de la dirección, en Micrófono elegí «Permitir», o usá el micrófono del teclado.","a");dictarConTeclado();return}
+      if(err==="mic-ocupado"){burbuja("Otra app está usando el micrófono. Cerrala y probá de nuevo.","a");return}
       if(err==="no-arranca"||err==="sin-voz"&&D.ios&&D.ios()){
         if(dispoChat()==="compu"){burbuja(err==="sin-voz"?"No te escuché. Tocá el micrófono y hablá cerca de la compu.":"El dictado no arrancó. Fijate que la compu tenga un micrófono conectado y probá de nuevo.","a");return}
         if(D.ios&&D.ios())burbuja("El dictado de este iPhone no me respondió, así que uso el micrófono del teclado.","a");dictarConTeclado();return}
